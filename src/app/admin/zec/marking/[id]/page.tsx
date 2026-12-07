@@ -120,7 +120,7 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
             <thead>
               <tr className="text-left text-foreground/60">
                 <th className="py-1">Pos.</th>
-                <th>ZIVA ID</th>
+                <th>ZEC ID</th>
                 <th>Total</th>
                 <th>%</th>
                 <th>Grade</th>

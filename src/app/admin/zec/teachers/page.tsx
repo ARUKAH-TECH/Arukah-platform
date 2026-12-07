@@ -13,13 +13,13 @@ import { ZecNav, box, when } from "../ZecNav";
 export const metadata: Metadata = { title: "ZEC teachers" };
 export const dynamic = "force-dynamic";
 
-type T = { id: string; application_no: string; full_name: string; school: string; email: string; wanted_subjects: string; status: string; created_at: string };
+type T = { id: string; teacher_no: string | null; application_no: string; full_name: string; school: string; email: string; wanted_subjects: string; status: string; created_at: string };
 
 export default async function ZecTeachers() {
   const admin = await requireAdmin();
   const s = db();
   const [{ data: teachers }, { data: subjects }, { data: links }, { data: subs }] = await Promise.all([
-    s.from("zec_teachers").select("id, application_no, full_name, school, email, wanted_subjects, status, created_at").order("created_at", { ascending: false }),
+    s.from("zec_teachers").select("id, teacher_no, application_no, full_name, school, email, wanted_subjects, status, created_at").order("created_at", { ascending: false }),
     s.from("zec_subjects").select("id, name, status, maths_science").neq("status", "archived").order("name"),
     s.from("zec_teacher_subjects").select("teacher_id, subject_id"),
     s.from("zec_submissions").select("id, teacher_id, title, status, ref_no, zec_exams!zec_submissions_exam_id_fkey(status)").neq("status", "draft").order("created_at", { ascending: false }),
@@ -76,7 +76,7 @@ export default async function ZecTeachers() {
             return (
               <li key={t.id} className="rounded-xl border border-black/10 p-3 dark:border-white/10">
                 <p className="font-semibold">
-                  {t.full_name}{" "}
+                  {t.full_name}{t.teacher_no && <span className="font-mono text-sm"> · {t.teacher_no}</span>}{" "}
                   <span className={`rounded-full px-2 py-0.5 text-xs ${t.status === "approved" ? "bg-green-100 text-green-900" : "bg-red-100 text-red-900"}`}>
                     {t.status === "approved" ? "active" : t.status}
                   </span>

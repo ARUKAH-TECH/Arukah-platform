@@ -56,7 +56,7 @@ export async function requestDeletion(_: FormState, f: FormData): Promise<FormSt
 export async function requestPasswordHelp(_: FormState, f: FormData): Promise<FormState> {
   const zivaId = normaliseZivaId(text(f, "ziva"));
   const detail = text(f, "detail").slice(0, 600);
-  if (!zivaId) return { error: "Enter your ZIVA ID, for example ZIVA/26/0001." };
+  if (!zivaId) return { error: "Enter your ZEC ID, for example ZEC/26/0001." };
   if (detail.length < 5) return { error: "Tell ZIVA your school and class so they can check it is you." };
   if (await tooManyAttempts("password-help", 10, 60)) return { error: "Too many requests. Please try again later." };
   await recordAttempt("password-help", false); // counts every request towards the limit
@@ -122,7 +122,7 @@ export async function decideRequest(_: DecideState, f: FormData): Promise<Decide
     const { error } = await s.from("zec_learners").delete().eq("id", req.learner_id);
     if (error) return { error: "Could not delete the account." };
     await s.from("zec_deletions").insert({ learner_id: req.learner_id });
-    // Sign-in attempt records that name this learner's ZIVA ID or account.
+    // Sign-in attempt records that name this learner's ZEC ID or account.
     if (who?.ziva_id) await s.from("zec_login_attempts").delete().like("key", `%:${who.ziva_id}`);
     await s.from("zec_login_attempts").delete().like("key", `%:${req.learner_id}`);
   }

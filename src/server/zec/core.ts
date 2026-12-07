@@ -46,11 +46,11 @@ export function randomCode(len: number): string {
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** "ziva/26/1", "ZIVA-26-0001", "26/0001" → "ZIVA/26/0001", or null. */
+/** "zec/26/1", "ZEC-26-PS-0001", "26/ps/1" → "ZEC/26/0001" or "ZEC/26/PS/0001", or null. */
 export function normaliseZivaId(input: string): string | null {
-  const m = input.trim().toUpperCase().match(/^(?:ZIVA)?[\s/-]*(\d{2})[\s/-]+(\d{1,6})$/);
+  const m = input.trim().toUpperCase().match(/^(?:ZEC)?[\s/-]*(\d{2})[\s/-]+(?:(PS)[\s/-]+)?(\d{1,6})$/);
   if (!m) return null;
-  return `ZIVA/${m[1]}/${m[2].padStart(4, "0")}`;
+  return `ZEC/${m[1]}/${m[2] ? "PS/" : ""}${m[3].padStart(4, "0")}`;
 }
 
 export function normaliseApplicationNo(input: string): string | null {

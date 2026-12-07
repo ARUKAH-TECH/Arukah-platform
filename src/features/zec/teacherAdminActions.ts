@@ -27,8 +27,15 @@ export async function decideTeacher(f: FormData) {
     .maybeSingle();
   if (data) {
     await logActivity(null, "admin", `teacher ${decision}`, { teacher: data.full_name });
-    if (decision === "approved")
-      await notifyTeacher(id, "Welcome to ZEC", "Your teacher contributor account is active. The administrator will assign your subjects; then you can submit examinations.", "/zec/teacher/home");
+    if (decision === "approved") {
+      const { data: no } = await db().rpc("zec_teacher_number", { p_teacher: id });
+      await notifyTeacher(
+        id,
+        "Welcome to ZEC",
+        `Your teacher contributor account is active. Your teacher ID is ${no ?? "shown in My account"}. You can now submit examinations for your subjects.`,
+        "/zec/teacher/home",
+      );
+    }
   }
   revalidatePath("/admin/zec/teachers");
 }
