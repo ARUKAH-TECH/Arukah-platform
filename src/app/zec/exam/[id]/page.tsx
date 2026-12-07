@@ -5,6 +5,7 @@ import { db, requireLearner } from "@/server/zec/core";
 import { advance } from "@/server/zec/attempt";
 import { startExam } from "@/features/zec/examRoomActions";
 import { ExamRoom, type RoomQuestion } from "@/features/zec/ExamRoom";
+import { ScreenGuard } from "@/features/zec/ScreenGuard";
 import { Card } from "../../Card";
 
 export const metadata: Metadata = { title: "Examination" };
@@ -48,6 +49,7 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
             <li>When the time ends, your saved answers are submitted automatically.</li>
             <li>If your internet drops, the questions are hidden and the clock pauses for up to 10 minutes in total. Answers you already saved are kept.</li>
             <li>Leaving this page is recorded. Stay on the examination until you finish.</li>
+            <li>Screenshots, copying and printing are not allowed. Your ZEC ID is printed across the questions, so any picture taken of them shows whose it is. Pressing a computer screenshot key is recorded.</li>
             <li>You can write this examination only once.</li>
             {(drawing ?? 0) > 0 && <li>Drawing questions are answered in your exercise book or on drawing paper and shown to your teacher. They are not part of this score.</li>}
           </ul>
@@ -90,6 +92,7 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
     questions.push({ id: q.id, parent: q.parent_eq_id, label: q.label, qtype: q.qtype, prompt: q.prompt, options: (q.options as string[]) ?? [], marks: Number(q.marks), drawing: q.is_drawing, image });
   }
   return (
+    <ScreenGuard label={me.ziva_id ?? "ZEC"} attemptId={attempt.id}>
     <ExamRoom
       attemptId={attempt.id}
       examId={id}
@@ -100,5 +103,6 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
       questions={questions}
       saved={(answers ?? []).map((a) => ({ id: a.question_id, text: a.answer_text, choice: a.choice, flagged: a.flagged }))}
     />
+    </ScreenGuard>
   );
 }

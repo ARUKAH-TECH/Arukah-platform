@@ -23,6 +23,7 @@ type Attempt = {
   submitted_at: string | null;
   submit_kind: string | null;
   exits: number;
+  screenshots: number;
   returns: number;
   disconnects: number;
   zec_learners: { ziva_id: string; zec_classes: { name: string } } | null;
@@ -47,7 +48,7 @@ export default async function ZecMonitor({ searchParams }: PageProps<"/admin/zec
   const { data } = exam
     ? await s
         .from("zec_attempts")
-        .select("id, status, started_at, last_beat_at, used_ms, paused_ms, offline, submitted_at, submit_kind, exits, returns, disconnects, zec_learners(ziva_id, zec_classes(name)), zec_attempt_events(kind, at)")
+        .select("id, status, started_at, last_beat_at, used_ms, paused_ms, offline, submitted_at, submit_kind, exits, returns, screenshots, disconnects, zec_learners(ziva_id, zec_classes(name)), zec_attempt_events(kind, at)")
         .eq("exam_id", examId)
         .order("started_at", { ascending: true })
     : { data: [] };
@@ -78,7 +79,7 @@ export default async function ZecMonitor({ searchParams }: PageProps<"/admin/zec
         </p>
       )}
       <p className="mt-2 text-xs text-foreground/60">
-        Page exits and disconnections are evidence for your review, not proof of cheating: a phone call, a low battery or a weak network can also cause them. Time cannot be
+        Page exits, screenshot keys and disconnections are evidence for your review, not proof of cheating: a phone call, a low battery or a weak network can also cause them. Time cannot be
         added from here.
       </p>
       <ul className="mt-4 flex flex-col gap-3">
@@ -105,6 +106,7 @@ export default async function ZecMonitor({ searchParams }: PageProps<"/admin/zec
                 <p className="mt-1 text-sm">
                   Started {time(r.started_at)} · {live ? `time left ${mins(left)}` : `submitted ${time(r.submitted_at)}`} · paused {mins(r.paused_ms)} of 10:00 · left page{" "}
                   {r.exits}× · came back {r.returns}× · disconnections {r.disconnects}
+                  {r.screenshots > 0 && <strong className="text-red-700"> · screenshot keys {r.screenshots}×</strong>}
                 </p>
               )}
               {r.zec_attempt_events.length > 1 && (
