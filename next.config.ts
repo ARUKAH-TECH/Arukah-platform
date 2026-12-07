@@ -32,6 +32,7 @@ const nextConfig: NextConfig = {
   // The ZIVA logo is drawn into ZEC result slips and reports.
   outputFileTracingIncludes: {
     "/zec/results/[id]/slip": ["./public/branding/ziva/ziva-logo.jpg"],
+    "/zec/results/[id]/paper": ["./public/branding/ziva/ziva-logo.jpg"],
     "/api/zec/export": ["./public/branding/ziva/ziva-logo.jpg"],
   },
   outputFileTracingExcludes: {
