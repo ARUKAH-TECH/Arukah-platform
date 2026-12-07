@@ -67,7 +67,14 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
               Approved {when(r.decided_at)} · last sign-in {r.last_login_at ? when(r.last_login_at) : "never"} · invited by {r.inviter?.ziva_id ?? "general code"} · missed in a row: {r.missed_count}
             </p>
             <p className="mt-1 text-xs">
-              Referral code: <span className="font-mono font-semibold">{refOf.get(r.id) ?? "none"}</span>
+              Referral code: <span className="font-mono font-semibold">{refOf.get(r.id) ?? "none"}</span> · Report:{" "}
+              <a href={`/api/zec/export?type=learner&learner=${r.id}&format=pdf`} className="underline">
+                PDF
+              </a>{" "}
+              ·{" "}
+              <a href={`/api/zec/export?type=learner&learner=${r.id}&format=xlsx`} className="underline">
+                Excel
+              </a>
             </p>
             <details className="mt-2">
               <summary className="cursor-pointer text-sm font-medium">Manage</summary>

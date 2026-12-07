@@ -6,6 +6,7 @@ import { markNotificationsRead } from "@/features/zec/requestActions";
 import { ChangePasswordForm } from "@/features/zec/forms";
 import { CorrectionForm, DeletionForm } from "@/features/zec/requestForms";
 import { Card } from "../Card";
+import { InstallZec } from "@/features/zec/ZecApp";
 
 export const metadata: Metadata = { title: "My dashboard" };
 export const dynamic = "force-dynamic";
@@ -111,6 +112,8 @@ export default async function LearnerHome() {
           </button>
         </form>
       </div>
+
+      <InstallZec />
 
       <nav className="flex flex-wrap gap-2 text-sm" aria-label="Dashboard sections">
         {[

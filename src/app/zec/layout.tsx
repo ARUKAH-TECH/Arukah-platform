@@ -2,11 +2,15 @@ import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { brands } from "@/config/brands";
+import { ZecAppSetup } from "@/features/zec/ZecApp";
 
 export const metadata: Metadata = {
   title: { default: "ZIVA EXAMINATION CONSULT (ZEC)", template: "%s · ZEC" },
   description: "ZIVA EXAMINATION CONSULT: online class tests, mock examinations and BECE practice for JHS learners, by ZIVA Online and Special Classes.",
   robots: { index: false, follow: false },
+  manifest: "/zec.webmanifest",
+  appleWebApp: { capable: true, title: "ZEC", statusBarStyle: "default" },
+  icons: { apple: "/zec-icons/apple-180.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#0b3d91" };
@@ -16,6 +20,7 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
   const logo = brands.ziva.logo;
   return (
     <div className="flex min-h-full flex-1 flex-col bg-[#f4f7fc] text-foreground dark:bg-zinc-950">
+      <ZecAppSetup />
       <header className="border-b-[3px] border-[#f2b705] bg-[#0b3d91] text-white">
         <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3">
           <Link href="/zec" className="flex items-center gap-3">

@@ -1,0 +1,104 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { db, requireLearner } from "@/server/zec/core";
+import { advance } from "@/server/zec/attempt";
+import { startExam } from "@/features/zec/examRoomActions";
+import { ExamRoom, type RoomQuestion } from "@/features/zec/ExamRoom";
+import { Card } from "../../Card";
+
+export const metadata: Metadata = { title: "Examination" };
+export const dynamic = "force-dynamic";
+
+export default async function ExamPage({ params, searchParams }: PageProps<"/zec/exam/[id]">) {
+  const me = await requireLearner();
+  const { id } = await params;
+  const sp = await searchParams;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const s = db();
+  const { data: exam } = await s
+    .from("zec_exams")
+    .select("id, title, class_id, status, opens_at, closes_at, duration_min, instructions, zec_subjects(name), zec_categories(name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!exam || exam.class_id !== me.class_id || !["published", "closed"].includes(exam.status)) notFound();
+  const subj = (exam.zec_subjects as unknown as { name: string }).name;
+  const { data: attempt } = await s.from("zec_attempts").select("id, status").eq("exam_id", id).eq("learner_id", me.id).maybeSingle();
+
+  if (attempt && attempt.status !== "in_progress") redirect(`/zec/results/${id}`);
+
+  if (!attempt) {
+    const now = Date.now();
+    const open = exam.status === "published" && Date.parse(exam.opens_at) <= now && Date.parse(exam.closes_at) > now;
+    const { count: drawing } = await s.from("zec_exam_questions").select("id", { count: "exact", head: true }).eq("exam_id", id).eq("is_drawing", true);
+    return (
+      <div className="flex flex-col gap-5">
+        <h1 className="text-2xl font-bold tracking-tight">{exam.title}</h1>
+        <p className="text-sm text-foreground/70">
+          {subj} · {(exam.zec_categories as unknown as { name: string }).name} · {exam.duration_min} minutes
+        </p>
+        {sp.problem && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{String(sp.problem)}</p>}
+        <Card title="Instructions">
+          {exam.instructions && <p className="mb-4 whitespace-pre-line leading-7">{exam.instructions}</p>}
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-6">
+            <li>
+              You have <strong>{exam.duration_min} minutes</strong> from the moment you press Start. The clock is kept by ZIVA&apos;s server.
+            </li>
+            <li>Your answers are saved as you type or choose. You can go back and change answers until you submit or the time ends.</li>
+            <li>When the time ends, your saved answers are submitted automatically.</li>
+            <li>If your internet drops, the questions are hidden and the clock pauses for up to 10 minutes in total. Answers you already saved are kept.</li>
+            <li>Leaving this page is recorded. Stay on the examination until you finish.</li>
+            <li>You can write this examination only once.</li>
+            {(drawing ?? 0) > 0 && <li>Drawing questions are answered in your exercise book or on drawing paper and shown to your teacher. They are not part of this score.</li>}
+          </ul>
+        </Card>
+        {open ? (
+          <form action={startExam} className="flex flex-col gap-4">
+            <input type="hidden" name="exam" value={id} />
+            <label className="flex items-start gap-3 rounded-xl border border-black/15 bg-white p-4 text-sm dark:border-white/15 dark:bg-zinc-900">
+              <input type="checkbox" name="read" value="yes" required className="mt-0.5 h-5 w-5" />
+              <span>I have read and understood the instructions.</span>
+            </label>
+            {sp.confirm && <p className="text-sm text-red-700">Tick the box to confirm you have read the instructions.</p>}
+            <button className="rounded-full bg-[#0b3d91] px-6 py-3 text-base font-semibold text-white">Start the examination</button>
+          </form>
+        ) : (
+          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">This examination is not open now.</p>
+        )}
+        <Link href="/zec/home" className="text-center text-sm underline">
+          Back to my dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  const clock = await advance(attempt.id);
+  if (clock.status !== "in_progress") redirect(`/zec/results/${id}`);
+  const [{ data: qs }, { data: answers }] = await Promise.all([
+    s.from("zec_exam_questions").select("id, parent_eq_id, label, qtype, prompt, options, marks, is_drawing, image_path").eq("exam_id", id).order("sort"),
+    s.from("zec_answers").select("question_id, answer_text, choice, flagged").eq("attempt_id", attempt.id),
+  ]);
+  const expiry = Math.ceil(clock.remaining / 1000) + 1800;
+  const questions: RoomQuestion[] = [];
+  for (const q of qs ?? []) {
+    let image: string | null = null;
+    if (q.image_path) {
+      const { data } = await s.storage.from("zec-files").createSignedUrl(q.image_path, expiry);
+      image = data?.signedUrl ?? null;
+    }
+    // Answer keys and marking points are never sent to the learner's phone.
+    questions.push({ id: q.id, parent: q.parent_eq_id, label: q.label, qtype: q.qtype, prompt: q.prompt, options: (q.options as string[]) ?? [], marks: Number(q.marks), drawing: q.is_drawing, image });
+  }
+  return (
+    <ExamRoom
+      attemptId={attempt.id}
+      examId={id}
+      title={exam.title}
+      subject={subj}
+      instructions={exam.instructions}
+      remaining={clock.remaining}
+      questions={questions}
+      saved={(answers ?? []).map((a) => ({ id: a.question_id, text: a.answer_text, choice: a.choice, flagged: a.flagged }))}
+    />
+  );
+}
