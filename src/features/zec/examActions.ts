@@ -178,7 +178,7 @@ export async function publishExam(_: ExamState, f: FormData): Promise<ExamState>
   const backup = await backupZec(id);
   const { error } = await s.from("zec_exams").update({ status: "published", published_at: new Date().toISOString() }).eq("id", id).eq("status", "draft");
   if (error) return { error: error.message };
-  await notifyClass(exam.class_id, `New examination: ${exam.title}`, `Opens ${show(exam.opens_at)}, closes ${show(exam.closes_at)}.`, "/zec/home#exams");
+  await notifyClass(exam.class_id, `New examination: ${exam.title}`, `Opens ${show(exam.opens_at)}, closes ${show(exam.closes_at)}.`, "/zec/home?tab=exams");
   await logActivity(null, "admin", "examination published", { title: exam.title, backup: backup.detail });
   if (exam.submission_id) {
     const { data: sub } = await s.from("zec_submissions").select("teacher_id").eq("id", exam.submission_id).maybeSingle();
@@ -206,7 +206,7 @@ export async function postponeExam(_: ExamState, f: FormData): Promise<ExamState
     .update({ opens_at: opens.toISOString(), closes_at: closes.toISOString(), postponed_count: exam.postponed_count + 1 })
     .eq("id", id);
   if (error) return { error: error.message };
-  await notifyClass(exam.class_id, `Postponed: ${exam.title}`, `New time: opens ${show(opens)}, closes ${show(closes)}.`, "/zec/home#exams");
+  await notifyClass(exam.class_id, `Postponed: ${exam.title}`, `New time: opens ${show(opens)}, closes ${show(closes)}.`, "/zec/home?tab=exams");
   await logActivity(null, "admin", "examination postponed", { title: exam.title, opens: opens.toISOString(), closes: closes.toISOString() });
   if (exam.submission_id) {
     const { data: sub } = await s.from("zec_submissions").select("teacher_id").eq("id", exam.submission_id).maybeSingle();
@@ -228,7 +228,7 @@ export async function cancelExam(_: ExamState, f: FormData): Promise<ExamState> 
   if (exam.status === "published" && Date.parse(exam.opens_at) <= Date.now()) return { error: "This examination has already begun, so it cannot be cancelled." };
   const { error } = await s.from("zec_exams").update({ status: "cancelled", cancel_reason: reason, cancelled_at: new Date().toISOString() }).eq("id", id);
   if (error) return { error: error.message };
-  if (exam.status === "published") await notifyClass(exam.class_id, `Cancelled: ${exam.title}`, reason, "/zec/home#exams");
+  if (exam.status === "published") await notifyClass(exam.class_id, `Cancelled: ${exam.title}`, reason, "/zec/home?tab=exams");
   await logActivity(null, "admin", "examination cancelled", { title: exam.title, reason });
   revalidatePath(`/admin/zec/exams/${id}`);
   return { ok: "Cancelled and archived. Its questions and marking scheme are kept." };

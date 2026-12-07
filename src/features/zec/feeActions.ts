@@ -8,6 +8,6 @@ import { startFee } from "@/server/zec/fees";
 export async function payFee() {
   const me = await requireLearner();
   const r = await startFee(me.id, me.ziva_id);
-  if (!r.ok) redirect(`/zec/home?feeproblem=${encodeURIComponent(r.message)}#fee`);
+  if (!r.ok) redirect(`/zec/home?tab=exams&feeproblem=${encodeURIComponent(r.message)}`);
   redirect(r.url);
 }

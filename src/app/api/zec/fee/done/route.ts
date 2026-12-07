@@ -6,5 +6,5 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const reference = (url.searchParams.get("reference") ?? url.searchParams.get("trxref") ?? "").toUpperCase();
   const { state } = await confirmFee(reference);
-  return Response.redirect(new URL(`/zec/home?paid=${state}#fee`, url.origin), 303);
+  return Response.redirect(new URL(`/zec/home?tab=exams&paid=${state}`, url.origin), 303);
 }

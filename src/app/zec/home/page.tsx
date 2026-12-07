@@ -24,6 +24,7 @@ type Exam = {
   results_status: string;
   zec_subjects: { name: string };
   zec_categories: { name: string };
+  zec_classes: { name: string } | null;
 };
 
 function when(iso: string) {
@@ -36,7 +37,7 @@ function ExamLine({ e, right }: { e: Exam; right: React.ReactNode }) {
       <div className="min-w-0">
         <p className="font-semibold">{e.title}</p>
         <p className="text-xs text-foreground/60">
-          {e.zec_subjects.name} · {e.zec_categories.name} · {e.duration_min} min
+          {e.zec_subjects.name} · {e.zec_classes?.name ?? ""} · {e.zec_categories.name} · {e.duration_min} min
         </p>
       </div>
       {right}
@@ -47,6 +48,8 @@ function ExamLine({ e, right }: { e: Exam; right: React.ReactNode }) {
 export default async function LearnerHome({ searchParams }: PageProps<"/zec/home">) {
   const me = await requireLearner();
   const sp = await searchParams;
+  const TABS = ["announcements", "exams", "results", "invite", "account"] as const;
+  const tab = (TABS as readonly string[]).includes(String(sp.tab)) ? (String(sp.tab) as (typeof TABS)[number]) : "exams";
   const [fee, feeAmount] = await Promise.all([feeState(me.id), monthlyFee()]);
   const paidNote =
     sp.paid === "paid" ? "Payment received. Thank you!" : sp.paid === "pending" ? "Your payment is still being confirmed. Refresh this page in a minute." : sp.paid === "failed" ? "The payment did not go through. You were not charged for a month. Please try again." : "";
@@ -57,8 +60,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
     s.from("zec_invite_codes").select("code").eq("owner_learner_id", me.id).eq("kind", "referral").is("revoked_at", null).maybeSingle(),
     s
       .from("zec_exams")
-      .select("id, title, opens_at, closes_at, duration_min, status, results_status, zec_subjects(name), zec_categories(name)")
-      .eq("class_id", me.class_id)
+      .select("id, title, opens_at, closes_at, duration_min, status, results_status, zec_subjects(name), zec_categories(name), zec_classes(name)")
       .in("status", ["published", "closed"])
       .order("opens_at", { ascending: false })
       .limit(100),
@@ -123,20 +125,33 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
 
       <InstallZec />
 
-      <nav className="flex flex-wrap gap-2 text-sm" aria-label="Dashboard sections">
-        {[
-          ["#exams", "Examinations"],
-          ["#results", "My results"],
-          ["#performance", "Performance"],
-          ["#notifications", `Notifications${unread ? ` (${unread})` : ""}`],
-          ["#comments", "Comments"],
-          ["#account", "My account"],
-        ].map(([href, label]) => (
-          <a key={href} href={href} className="rounded-full border border-black/15 bg-white px-3 py-1.5 font-semibold dark:border-white/20 dark:bg-zinc-900">
+      <nav className="grid grid-cols-2 gap-3" aria-label="My ZEC">
+        {(
+          [
+            ["announcements", "📢", "Announcements", unread ? String(unread) : ""],
+            ["exams", "📝", "Take exams", available.length + ongoing.length ? String(available.length + ongoing.length) : ""],
+            ["results", "📊", "Results", ""],
+            ["invite", "🎟️", "Invite link", ""],
+          ] as const
+        ).map(([id, icon, label, badge]) => (
+          <Link
+            key={id}
+            href={`/zec/home?tab=${id}`}
+            className={`relative flex flex-col items-center justify-center gap-1 rounded-2xl p-4 text-center font-semibold shadow-sm ${tab === id ? "bg-[#0b3d91] text-white" : "bg-white dark:bg-zinc-900"}`}
+          >
+            <span className="text-3xl" aria-hidden="true">
+              {icon}
+            </span>
             {label}
-          </a>
+            {badge && <span className="absolute right-2 top-2 rounded-full bg-red-600 px-2 text-xs text-white">{badge}</span>}
+          </Link>
         ))}
       </nav>
+      <p className="text-right text-sm">
+        <Link href="/zec/home?tab=account" className={`underline ${tab === "account" ? "font-bold" : ""}`}>
+          👤 My account, password &amp; comments
+        </Link>
+      </p>
 
       {me.status === "inactive" && (
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
@@ -144,6 +159,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
         </p>
       )}
 
+      {tab === "exams" && (
       <div id="fee" className="scroll-mt-4">
         {fee.exempt ? (
           <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">✅ No monthly fee for you.</p>
@@ -187,6 +203,9 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
         )}
       </div>
 
+)}
+
+      {tab === "exams" && (
       <div id="exams" className="grid scroll-mt-4 gap-5">
         {ongoing.length > 0 && (
           <Card title="▶ Ongoing examination">
@@ -268,6 +287,10 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
         </Card>
       </div>
 
+)}
+
+      {tab === "results" && (
+      <>
       <div id="results" className="scroll-mt-4">
         <Card title="My results and marking schemes">
           {released.length === 0 ? (
@@ -331,12 +354,39 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
         </Card>
       </div>
 
-      <MyComments who="learner" id={me.id} />
+      </>
+      )}
 
+      {tab === "invite" && (
+        <Card title="Invite a friend">
+          {ref?.code ? (
+            <>
+              <p className="text-sm">Your invitation code:</p>
+              <p className="mt-1 rounded-xl bg-[#0b3d91]/10 px-4 py-3 text-center font-mono text-2xl font-bold tracking-wider">{ref.code}</p>
+              <p className="mt-3 text-sm">Your invite link (the code is filled in for your friend):</p>
+              <p className="mt-1 break-all rounded-lg bg-black/5 p-2 font-mono text-sm dark:bg-white/10">https://zivarukah.com/zec/register?code={ref.code}</p>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`Join me on ZIVA EXAMINATION CONSULT (ZEC) for JHS exams. Register here: https://zivarukah.com/zec/register?code=${ref.code}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 flex w-full items-center justify-center rounded-full bg-[#25D366] px-5 py-3 font-semibold text-white"
+              >
+                Share on WhatsApp
+              </a>
+            </>
+          ) : (
+            <p className="text-sm">You do not have an invitation code yet.</p>
+          )}
+        </Card>
+      )}
+
+      {tab === "account" && <MyComments who="learner" id={me.id} />}
+
+      {tab === "announcements" && (
       <div id="notifications" className="scroll-mt-4">
-        <Card title="Notifications">
+        <Card title="Announcements">
           {(notes ?? []).length === 0 ? (
-            <p className="text-sm text-foreground/60">No notifications yet.</p>
+            <p className="text-sm text-foreground/60">No announcements yet.</p>
           ) : (
             <>
               <ul className="flex flex-col gap-2">
@@ -366,6 +416,9 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
         </Card>
       </div>
 
+)}
+
+      {tab === "account" && (
       <div id="account" className="grid scroll-mt-4 gap-5">
         <Card title="My account">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -393,7 +446,13 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
         <Card title="Delete my account">
           <DeletionForm />
         </Card>
+        <form action={logout}>
+          <button type="submit" className="w-full rounded-full border border-black/15 px-4 py-3 font-semibold dark:border-white/20">
+            Sign out
+          </button>
+        </form>
       </div>
+      )}
     </div>
   );
 }
