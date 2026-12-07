@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { changePassword, checkStatus, login, lookupInvite, recover, register, type FormState } from "@/features/zec/actions";
 
@@ -50,9 +50,13 @@ export function LoginForm() {
   );
 }
 
-export function RegisterForm({ classes }: { classes: { id: string; name: string }[] }) {
+export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: string; name: string }[]; code?: string }) {
   const [state, action, busy] = useActionState(register, undefined);
   const [inviter, setInviter] = useState<{ ok: boolean; text: string } | null>(null);
+  // A shared link (…/zec/register?code=XYZ) fills in the code and shows who invited them.
+  useEffect(() => {
+    if (linkCode) void lookupInvite(linkCode).then((r) => setInviter({ ok: r.ok, text: r.ok ? (r.inviter ?? "") : (r.message ?? "") }));
+  }, [linkCode]);
 
   if (state?.ok && state.data?.recovery) {
     return (
@@ -133,7 +137,7 @@ export function RegisterForm({ classes }: { classes: { id: string; name: string 
           name="code"
           required
           autoCapitalize="characters"
-          defaultValue={state?.data?.code}
+          defaultValue={state?.data?.code ?? linkCode}
           onBlur={(e) => void check(e.target.value)}
           className={`${field} uppercase`}
         />
