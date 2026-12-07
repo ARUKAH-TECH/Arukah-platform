@@ -120,7 +120,7 @@ export function ExamRoom({
 
   function change(qid: string, patch: Partial<Ans>, delay = 700) {
     if (!online) return;
-    setAnswers((x) => ({ ...x, [qid]: { text: "", choice: null, flagged: false, ...x[qid], ...patch, state: "unsaved" } }));
+    setAnswers((x) => ({ ...x, [qid]: { ...(x[qid] ?? { text: "", choice: null, flagged: false }), ...patch, state: "unsaved" } }));
     clearTimeout(timers.current[qid]);
     timers.current[qid] = setTimeout(() => void save(qid), delay);
   }
