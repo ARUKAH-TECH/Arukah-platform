@@ -6,6 +6,7 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { ActionForm } from "@/features/zec/ActionForm";
 import { decideTeacher, resetTeacherPassword, setTeacherActive, setTeacherSubjects } from "@/features/zec/teacherAdminActions";
 import { subStatus } from "@/features/zec/submissionStatus";
+import { deleteTeacher } from "@/features/zec/deleteActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { ZecNav, box, when } from "../ZecNav";
 
@@ -110,6 +111,16 @@ export default async function ZecTeachers() {
                     </ActionForm>
                   </>
                 )}
+                <details className="mt-3 text-sm">
+                  <summary className="cursor-pointer font-semibold text-red-700">Delete this teacher</summary>
+                  <ActionForm action={deleteTeacher} submit="Delete" className="mt-2 flex flex-col gap-1" buttonClass="self-start rounded-full border border-red-400 px-4 py-1.5 font-semibold text-red-700">
+                    <input type="hidden" name="id" value={t.id} />
+                    <label>
+                      Type DELETE to remove {t.full_name}. Their approved questions and examinations stay in the bank.
+                      <input name="confirm" autoComplete="off" className={fieldClasses} />
+                    </label>
+                  </ActionForm>
+                </details>
                 {theirs.length > 0 && (
                   <details className="mt-3 text-sm">
                     <summary className="cursor-pointer font-semibold">Submissions ({theirs.length})</summary>

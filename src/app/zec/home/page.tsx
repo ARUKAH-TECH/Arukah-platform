@@ -9,6 +9,7 @@ import { Card } from "../Card";
 import { InstallZec } from "@/features/zec/ZecApp";
 import { feePaymentsOn, feeState, monthlyFee } from "@/server/zec/fees";
 import { payFee } from "@/features/zec/feeActions";
+import { MyComments } from "@/features/zec/MyComments";
 
 export const metadata: Metadata = { title: "My dashboard" };
 export const dynamic = "force-dynamic";
@@ -128,6 +129,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
           ["#results", "My results"],
           ["#performance", "Performance"],
           ["#notifications", `Notifications${unread ? ` (${unread})` : ""}`],
+          ["#comments", "Comments"],
           ["#account", "My account"],
         ].map(([href, label]) => (
           <a key={href} href={href} className="rounded-full border border-black/15 bg-white px-3 py-1.5 font-semibold dark:border-white/20 dark:bg-zinc-900">
@@ -324,6 +326,8 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
           )}
         </Card>
       </div>
+
+      <MyComments who="learner" id={me.id} />
 
       <div id="notifications" className="scroll-mt-4">
         <Card title="Notifications">

@@ -9,7 +9,7 @@ const TABLES = [
   "zec_academic_years", "zec_classes", "zec_subjects", "zec_class_subjects", "zec_categories", "zec_grades", "zec_invite_codes", "zec_learners",
   "zec_id_counters", "zec_requests", "zec_notifications", "zec_papers", "zec_questions", "zec_exams", "zec_exam_questions", "zec_attempts",
   "zec_attempt_events", "zec_answers", "zec_results", "zec_mark_audit", "zec_deletions", "zec_activity",
-  "zec_settings", "zec_teachers", "zec_teacher_subjects", "zec_teacher_notifications", "zec_submissions", "zec_submission_events", "zec_fee_payments",
+  "zec_settings", "zec_teachers", "zec_teacher_subjects", "zec_teacher_notifications", "zec_submissions", "zec_submission_events", "zec_fee_payments", "zec_comments",
 ];
 
 export async function backupZec(examId: string | null): Promise<{ ok: boolean; detail: string }> {

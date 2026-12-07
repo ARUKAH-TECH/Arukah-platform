@@ -45,6 +45,17 @@ export const getHouseAds = cache(async (): Promise<HouseAd[]> => {
   ]);
   const ads: HouseAd[] = [
     {
+      key: "zec",
+      kicker: "🆕 NEW · ZIVA Examination Consult",
+      title: "JHS exams & BECE practice on your phone",
+      text: "B7 to B9 learners write exams online and get marked results. Teachers can contribute papers.",
+      cta: "Open ZEC",
+      href: "/zec",
+      image: { url: "/branding/ziva/ziva-logo.jpg", width: 272, height: 278, fit: "contain" },
+      emoji: "📝",
+      theme: "from-[#0b3d91] to-[#f2b705]",
+    },
+    {
       key: "literacy",
       kicker: "ZIVA Learning · Free app",
       title: "Read, spell & write, with stars ⭐⭐⭐⭐⭐",

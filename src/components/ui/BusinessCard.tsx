@@ -9,13 +9,16 @@ interface BusinessCardProps {
   brand: "tech" | "footwear" | "ziva" | "literacy" | "books";
 }
 
-export function BusinessCard({ name, description, href, logo, brand }: BusinessCardProps) {
+export function BusinessCard({ name, description, href, logo, brand, badge }: BusinessCardProps & { badge?: string }) {
   return (
     <Link
       href={href}
       data-brand={brand === "literacy" || brand === "books" ? undefined : brand}
-      className="group flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-6 transition-colors hover:border-brand-primary-text dark:border-white/10 dark:bg-zinc-900"
+      className={`group relative flex flex-col gap-4 rounded-2xl border bg-white p-6 transition-colors hover:border-brand-primary-text dark:bg-zinc-900 ${badge ? "border-2 border-[#f2b705]" : "border-black/10 dark:border-white/10"}`}
     >
+      {badge && (
+        <span className="absolute right-4 top-4 animate-pulse rounded-full bg-red-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">{badge}</span>
+      )}
       <Image
         src={logo.src}
         alt={`${name} logo`}

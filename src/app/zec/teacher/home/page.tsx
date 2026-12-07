@@ -5,6 +5,7 @@ import { allowedSubjects, requireTeacher } from "@/server/zec/teacher";
 import { teacherMarkRead } from "@/features/zec/teacherActions";
 import { ghanaShow, subStatus, type SubGroup } from "@/features/zec/submissionStatus";
 import { Card } from "../../Card";
+import { MyComments } from "@/features/zec/MyComments";
 
 export const metadata: Metadata = { title: "Teacher dashboard" };
 export const dynamic = "force-dynamic";
@@ -63,6 +64,7 @@ export default async function TeacherHome() {
           ["#schedules", "Schedules"],
           ["#results", "Results"],
           ["#notifications", `Notifications${unread ? ` (${unread})` : ""}`],
+          ["#comments", "Comments"],
           ["/zec/teacher/account", "My account"],
         ].map(([href, label]) => (
           <Link key={href} href={href} className="rounded-full border border-black/15 bg-white px-3 py-1.5 dark:border-white/15 dark:bg-zinc-900">
@@ -158,6 +160,8 @@ export default async function TeacherHome() {
           )}
         </Card>
       </div>
+
+      <MyComments who="teacher" id={me.id} />
 
       <div id="notifications" className="scroll-mt-4">
         <Card title="Notifications">
