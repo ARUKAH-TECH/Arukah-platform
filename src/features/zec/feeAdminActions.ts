@@ -48,3 +48,13 @@ export async function setFeeExempt(f: FormData) {
   await logActivity(id, "admin", on ? "fee exemption given" : "fee exemption removed");
   revalidatePath("/admin/zec/learners");
 }
+
+/** The day the monthly fee begins (nobody pays before it). */
+export async function saveFeesStart(f: FormData) {
+  await requireAdmin();
+  const v = text(f, "start");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  await db().from("zec_settings").upsert({ key: "fees_start", value: `${v}T00:00:00Z`, updated_at: new Date().toISOString() });
+  await logActivity(null, "admin", "fee start date changed", { start: v });
+  revalidatePath("/admin/zec/fees");
+}

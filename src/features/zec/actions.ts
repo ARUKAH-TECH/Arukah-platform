@@ -18,6 +18,7 @@ import {
   tooManyAttempts,
   verifySecret,
 } from "@/server/zec/core";
+import { feesStart } from "@/server/zec/fees";
 
 export type FormState = { error?: string; ok?: string; data?: Record<string, string> } | undefined;
 
@@ -65,7 +66,7 @@ export async function lookupInvite(code: string): Promise<{ ok: boolean; inviter
     ok: true,
     inviter:
       row!.kind === "free"
-        ? `${row!.label || "ZIVA EXAMINATION CONSULT"} (free code: no monthly fee)`
+        ? `${row!.label || "ZIVA EXAMINATION CONSULT"} (free code)`
         : row!.kind === "general"
           ? "ZIVA EXAMINATION CONSULT (general code)"
           : row!.kind === "teacher"
@@ -126,7 +127,9 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
         inviter_teacher_id: invite!.kind === "teacher" ? invite!.owner_teacher_id : null,
         password_hash,
         parent_consent: true,
-        fee_exempt: invite!.kind === "free",
+        // Paradise Hope (free code) learners keep the PS numbers; they are free only if they join before fees start.
+        is_ps: invite!.kind === "free",
+        fee_exempt: invite!.kind === "free" && Date.now() < (await feesStart()).getTime(),
       })
       .select("id")
       .single();
@@ -142,7 +145,15 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
       const recovery = `${randomCode(4)}-${randomCode(4)}-${randomCode(4)}`;
       await s.from("zec_learners").update({ recovery_hash: await hashSecret(recovery) }).eq("id", row.id);
       await notify(row.id, "Welcome to ZEC", `Your ZEC ID is ${zid}. Keep your recovery code safe.`, "/zec/home");
-      return { ok: String(zid), data: { recovery, free: invite!.kind === "free" ? "1" : "" } };
+      const start = await feesStart();
+      return {
+        ok: String(zid),
+        data: {
+          recovery,
+          free: invite!.kind === "free" && Date.now() < start.getTime() ? "1" : "",
+          feesFrom: Date.now() < start.getTime() ? start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" }) : "",
+        },
+      };
     }
     if (error && error.code !== "23505") {
       console.error("[zec] register failed", error.message);
