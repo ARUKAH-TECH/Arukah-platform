@@ -5,6 +5,8 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { newReferral, promoteLearner, revokeReferral, setLearnerStatus } from "@/features/zec/adminActions";
 import { setFeeExempt } from "@/features/zec/feeAdminActions";
+import { deleteLearner } from "@/features/zec/deleteActions";
+import { ActionForm } from "@/features/zec/ActionForm";
 import { ZecNav, box, when } from "../ZecNav";
 
 export const metadata: Metadata = { title: "ZEC learners" };
@@ -134,6 +136,13 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
                   )
                 )}
               </div>
+              <ActionForm action={deleteLearner} submit="Delete this learner" className="mt-4 flex flex-col gap-1 border-t border-black/10 pt-3 text-sm dark:border-white/10" buttonClass="self-start rounded-full border border-red-400 px-4 py-1.5 font-semibold text-red-700">
+                <input type="hidden" name="id" value={r.id} />
+                <label>
+                  Type DELETE to remove {r.ziva_id} and all their records (questions and payment totals are kept)
+                  <input name="confirm" autoComplete="off" className={fieldClasses} />
+                </label>
+              </ActionForm>
             </details>
           </li>
         ))}
