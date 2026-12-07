@@ -56,7 +56,7 @@ async function build(sp: URLSearchParams): Promise<Table | null> {
       .select("status, started_at, submitted_at, submit_kind, exits, returns, disconnects, zec_learners(ziva_id)")
       .eq("exam_id", exam)
       .order("started_at");
-    const t = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" }) : "-");
+    const t = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" }) : "-");
     const rows = ((data ?? []) as unknown as { status: string; started_at: string | null; submitted_at: string | null; submit_kind: string | null; exits: number; returns: number; disconnects: number; zec_learners: { ziva_id: string } | null }[]).map((r) => [
       r.zec_learners?.ziva_id ?? "(deleted)",
       r.status === "submitted" ? `submitted (${r.submit_kind === "auto" ? "time up" : "learner"})` : r.status,

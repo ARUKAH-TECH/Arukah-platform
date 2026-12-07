@@ -18,7 +18,7 @@ export function ScreenGuard({ label, attemptId, children }: { label: string; att
 
   useEffect(() => {
     const tick = () =>
-      setStamp(new Date().toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" }));
+      setStamp(new Date().toLocaleString("en-GB", { day: "numeric", month: "short", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" }));
     tick();
     const t = setInterval(tick, 30_000);
     return () => clearInterval(t);

@@ -9,7 +9,7 @@ import { ZecNav, box, when } from "../ZecNav";
 export const metadata: Metadata = { title: "ZEC live monitoring" };
 export const dynamic = "force-dynamic";
 
-const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Africa/Accra" }) : "—");
+const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-GB", { hour12: true, hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "Africa/Accra" }) : "—");
 const mins = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
 
 type Attempt = {

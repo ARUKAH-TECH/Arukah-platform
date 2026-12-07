@@ -62,5 +62,5 @@ export const box = "rounded-2xl border border-black/10 bg-white p-4 dark:border-
 
 export function when(iso: string | null) {
   if (!iso) return "";
-  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
+  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
 }

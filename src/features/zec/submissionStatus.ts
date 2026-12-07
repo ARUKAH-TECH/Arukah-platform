@@ -32,7 +32,7 @@ export function subStatus(status: string, examStatus?: string | null): { label: 
 
 export const ghanaShow = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" })
+    ? new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" })
     : "—";
 
 /** ISO → "yyyy-mm-ddThh:mm" in Ghana time (UTC) for a datetime-local field. */

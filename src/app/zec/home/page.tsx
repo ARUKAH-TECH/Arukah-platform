@@ -28,7 +28,7 @@ type Exam = {
 };
 
 function when(iso: string) {
-  return new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
+  return new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
 }
 
 function ExamLine({ e, right }: { e: Exam; right: React.ReactNode }) {
