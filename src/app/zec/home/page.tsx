@@ -50,13 +50,15 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
   const sp = await searchParams;
   const TABS = ["announcements", "exams", "results", "invite", "account"] as const;
   const tab = (TABS as readonly string[]).includes(String(sp.tab)) ? (String(sp.tab) as (typeof TABS)[number]) : "exams";
-  const [fee, feeAmount] = await Promise.all([feeState(me.id), monthlyFee()]);
   const paidNote =
     sp.paid === "paid" ? "Payment received. Thank you!" : sp.paid === "pending" ? "Your payment is still being confirmed. Refresh this page in a minute." : sp.paid === "failed" ? "The payment did not go through. You were not charged for a month. Please try again." : "";
   const showDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" });
   const s = db();
   const now = Date.now();
-  const [{ data: ref }, { data: examsData }, { data: attempts }, { data: notes }, { data: classes }, { data: pending }] = await Promise.all([
+  // Everything this page needs is asked for at the same time (one wait, not several).
+  const [fee, feeAmount, { data: ref }, { data: examsData }, { data: attempts }, { data: notes }, { data: classes }, { data: pending }, { data: myResults }] = await Promise.all([
+    feeState(me.id),
+    monthlyFee(),
     s.from("zec_invite_codes").select("code").eq("owner_learner_id", me.id).eq("kind", "referral").is("revoked_at", null).maybeSingle(),
     s
       .from("zec_exams")
@@ -68,17 +70,18 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
     s.from("zec_notifications").select("id, title, body, link, created_at, read_at").eq("learner_id", me.id).order("created_at", { ascending: false }).limit(20),
     s.from("zec_classes").select("id, name").eq("is_active", true).order("sort"),
     s.from("zec_requests").select("kind").eq("learner_id", me.id).eq("status", "pending"),
+    // Results only for released examinations, read through the learner's own attempts.
+    s
+      .from("zec_results")
+      .select("exam_id, total, max_total, pct, grade, position, zec_attempts!inner(learner_id), zec_exams!inner(title, released_at, results_status, zec_subjects(name))")
+      .eq("zec_attempts.learner_id", me.id)
+      .eq("zec_exams.results_status", "released")
+      .order("computed_at", { ascending: false }),
   ]);
   const exams = (examsData ?? []) as unknown as Exam[];
   const attemptOf = new Map((attempts ?? []).map((a) => [a.exam_id as string, a]));
 
-  // Results only for released examinations, read through the learner's own attempts.
-  const { data: myResults } = await s
-    .from("zec_results")
-    .select("exam_id, total, max_total, pct, grade, position, zec_attempts!inner(learner_id), zec_exams!inner(title, released_at, results_status, zec_subjects(name))")
-    .eq("zec_attempts.learner_id", me.id)
-    .eq("zec_exams.results_status", "released")
-    .order("computed_at", { ascending: false });
+
   const released = (myResults ?? []) as unknown as {
     exam_id: string;
     total: number;

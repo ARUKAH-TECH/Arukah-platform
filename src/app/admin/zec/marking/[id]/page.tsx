@@ -38,7 +38,7 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
     .eq("exam_id", id)
     .order("submitted_at");
   const subs = (attempts ?? []).filter((a) => a.status === "submitted") as unknown as { id: string; submitted_at: string; submit_kind: string; zec_learners: { ziva_id: string } }[];
-  for (const a of subs) await autoMark(a.id); // idempotent: keeps your own marks
+  await Promise.all(subs.map((a) => autoMark(a.id))); // idempotent: keeps your own marks
   // Provisional results for you (and the teacher) to check before release.
   if (subs.length && exam.results_status !== "released") await computeResults(id);
   const [{ data: qsData }, { data: ansData }, { data: results }] = await Promise.all([

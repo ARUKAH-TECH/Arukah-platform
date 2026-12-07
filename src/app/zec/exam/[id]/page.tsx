@@ -84,16 +84,13 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
     s.from("zec_answers").select("question_id, answer_text, choice, flagged").eq("attempt_id", attempt.id),
   ]);
   const expiry = Math.ceil(clock.remaining / 1000) + 1800;
-  const questions: RoomQuestion[] = [];
-  for (const q of qs ?? []) {
-    let image: string | null = null;
-    if (q.image_path) {
-      const { data } = await s.storage.from("zec-files").createSignedUrl(q.image_path, expiry);
-      image = data?.signedUrl ?? null;
-    }
-    // Answer keys and marking points are never sent to the learner's phone.
-    questions.push({ id: q.id, parent: q.parent_eq_id, label: q.label, qtype: q.qtype, prompt: q.prompt, options: (q.options as string[]) ?? [], marks: Number(q.marks), drawing: q.is_drawing, image });
-  }
+  // Picture links are made all at once. Answer keys and marking points are never sent to the learner's phone.
+  const questions: RoomQuestion[] = await Promise.all(
+    (qs ?? []).map(async (q) => {
+      const image = q.image_path ? ((await s.storage.from("zec-files").createSignedUrl(q.image_path, expiry)).data?.signedUrl ?? null) : null;
+      return { id: q.id, parent: q.parent_eq_id, label: q.label, qtype: q.qtype, prompt: q.prompt, options: (q.options as string[]) ?? [], marks: Number(q.marks), drawing: q.is_drawing, image };
+    }),
+  );
   return (
     <ScreenGuard label={me.ziva_id ?? "ZEC"} attemptId={attempt.id}>
     <ExamRoom
