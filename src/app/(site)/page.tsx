@@ -129,6 +129,14 @@ export default async function Home() {
         <Container>
           <SectionHeading eyebrow="Our businesses" title={t.text("businessesTitle")} align="center" />
           <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <BusinessCard
+              brand="ziva"
+              name="ZIVA Examination Consult (ZEC)"
+              description="Online examinations for JHS learners (B7 to B9). Register with your school name, write on your phone and get your results."
+              href="/zec"
+              logo={brands.ziva.logo}
+              badge="New"
+            />
             <BusinessCard brand="tech" name="ARUKAH TECH" description={t.text("techCard")} href="/tech" logo={brands.tech.logo} />
             <BusinessCard brand="footwear" name="ARUKAH WEAR" description={t.text("wearCard")} href="/footwear" logo={brands.footwear.logo} />
             <BusinessCard brand="ziva" name="ZIVA Special Classes" description={t.text("zivaCard")} href="/ziva" logo={brands.ziva.logo} />
@@ -138,13 +146,6 @@ export default async function Home() {
               description={t.text("literacyCard")}
               href="/literacy"
               logo={{ src: "/branding/ziva-literacy/logo.webp", width: 128, height: 128 }}
-            />
-            <BusinessCard
-              brand="ziva"
-              name="ZIVA Examination Consult (ZEC)"
-              description="Online examinations for JHS learners (B7 to B9). Register with your school name, write on your phone and get your results."
-              href="/zec"
-              logo={brands.ziva.logo}
             />
             <BusinessCard brand="books" name="ZIVARUKAH BOOKS" description={t.text("booksCard")} href="/books" logo={brands.arukah.logo} />
             <BusinessCard brand="books" name="Online programmes" description="Classes, trainings and ministry programmes on Zoom and Google Meet. Register for your code." href="/programmes" logo={brands.arukah.logo} />
