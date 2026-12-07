@@ -6,6 +6,8 @@ import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { ActionForm } from "@/features/zec/ActionForm";
 import { PdfImport } from "@/features/zec/PdfImport";
+import { SimpleReview } from "@/features/zec/SimpleReview";
+import type { DraftQuestion } from "@/features/zec/bankActions";
 import { approveSubmission, returnSubmission } from "@/features/zec/teacherAdminActions";
 import { ghanaShow, subStatus } from "@/features/zec/submissionStatus";
 import { officialMinutes, recommendedMinutes, zecSettings } from "@/server/zec/schedule";
@@ -39,7 +41,7 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
   const [{ data: questions }, { data: events }, { data: categories }, { data: classes }, { data: subjects }, settings] = await Promise.all([
     s
       .from("zec_questions")
-      .select("id, parent_id, label, qtype, prompt, marks, answer, marking_points, image_path, is_drawing, is_archived")
+      .select("id, parent_id, label, qtype, prompt, options, marks, answer, marking_points, image_path, is_drawing, is_archived")
       .eq("submission_id", id)
       .order("sort"),
     s.from("zec_submission_events").select("id, actor, action, comment, at").eq("submission_id", id).order("at"),
@@ -111,6 +113,34 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
         </div>
       </section>
 
+      {reviewable && (
+        <div className="mt-6">
+          <SimpleReview
+            id={id}
+            paperUrl={qpUrl}
+            schemeUrl={spUrl}
+            alreadyExtracted={
+              live.length
+                ? live.map((q) => ({
+                    key: q.id,
+                    parentKey: q.parent_id,
+                    label: q.label,
+                    qtype: q.qtype as DraftQuestion["qtype"],
+                    prompt: q.prompt,
+                    options: (q.options as string[]) ?? [],
+                    marks: Number(q.marks),
+                    is_drawing: q.is_drawing,
+                    include: true,
+                    scheme: q.marking_points ?? "",
+                  }))
+                : null
+            }
+          />
+        </div>
+      )}
+
+      <details className="mt-6">
+        <summary className="cursor-pointer text-sm font-semibold text-foreground/70">Advanced: edit questions one by one</summary>
       {reviewable && (
         <section className={`${box} mt-6`}>
           <h2 className="font-semibold">Step 1 · Extract the questions and the marking scheme</h2>
@@ -207,6 +237,8 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
           </ActionForm>
         </section>
       )}
+
+      </details>
 
       {sub.exam_id && (
         <p className="mt-6">

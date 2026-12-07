@@ -61,14 +61,23 @@ export default async function ZecExam({ params }: PageProps<"/admin/zec/exams/[i
         {exam.postponed_count ? ` · postponed ${exam.postponed_count}×` : ""}
       </p>
       <ZecNav active="exams" />
-      {exam.submission_id && (
+      {exam.submission_id && isDraft && (
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border-2 border-green-600 bg-green-50 p-4 text-green-950">
+          <p className="text-lg font-bold">✅ Approved. Next: publish</p>
+          <p className="text-sm">
+            Opens <strong>{when(exam.opens_at)}</strong> · {exam.duration_min} minutes · open to all learners. Learners see only the questions; the marking
+            scheme stays hidden until results are released.
+          </p>
+          <PublishForm id={id} />
+        </div>
+      )}
+      {exam.submission_id && !isDraft && (
         <p className="mt-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-950">
-          This examination came from a{" "}
+          From a{" "}
           <a href={`/admin/zec/submissions/${exam.submission_id}`} className="font-semibold underline">
             teacher submission
           </a>
-          . The time and length were set by the timetable and length checks. Check the questions, then publish. Do not attach the teacher&apos;s original
-          PDFs for learners if they show a school name: attach cleaned copies instead.
+          .
         </p>
       )}
 

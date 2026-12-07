@@ -209,6 +209,49 @@ function toDrafts(raw: Raw[]): DraftQuestion[] {
   });
 }
 
+/** All text lines of a PDF (with on-device reading of scanned pages) or a .docx file. */
+export async function fileLines(bytes: ArrayBuffer, type: "pdf" | "docx" | "doc", onStatus?: (m: string) => void): Promise<string[]> {
+  if (type === "doc") throw new Error("old Word (.doc) files cannot be read here");
+  if (type === "docx") {
+    const mammoth = await loadMammoth();
+    const { value } = await mammoth.extractRawText({ arrayBuffer: bytes });
+    return String(value)
+      .split(/\n+/)
+      .map((x: string) => x.trim())
+      .filter(Boolean);
+  }
+  const lib = await loadPdfjs();
+  const doc = await lib.getDocument({ data: bytes }).promise;
+  const all: string[] = [];
+  let tesseract: any = null;
+  for (let n = 1; n <= doc.numPages; n++) {
+    let ls = await pageLines(doc, n);
+    if (ls.join("").length < 40) {
+      onStatus?.(`Page ${n} is a picture: reading it on this phone (this can take a minute)…`);
+      tesseract ??= await loadTesseract();
+      const canvas = await renderPage(doc, n, 2);
+      const { data } = await tesseract.recognize(canvas, "eng");
+      ls = String(data.text).split(/\n+/).map((x: string) => x.trim()).filter(Boolean);
+    }
+    all.push(...ls);
+  }
+  return all;
+}
+
+/** Questions (answers separated into each one's `scheme`), plus answers from a separate scheme file if given. */
+export function questionsFrom(paper: string[], scheme?: string[]): DraftQuestion[] {
+  const drafts = toDrafts(questionsAndAnswers(paper).raw);
+  if (scheme?.length) {
+    const byLabel = new Map(drafts.map((d) => [d.label.replace(/\s+/g, "").toLowerCase(), d]));
+    for (const a of parseQuestions(scheme)) {
+      const d = byLabel.get(a.label.replace(/\s+/g, "").toLowerCase());
+      const t = [a.prompt, ...a.options, a.scheme].join("\n").trim();
+      if (d && t) d.scheme = [d.scheme, t].filter(Boolean).join("\n");
+    }
+  }
+  return drafts;
+}
+
 export type ImportPreset = {
   submissionId: string;
   classId: string;
