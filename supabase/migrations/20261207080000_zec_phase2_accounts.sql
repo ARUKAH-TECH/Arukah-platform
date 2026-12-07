@@ -104,16 +104,16 @@ create index zec_activity_learner on public.zec_activity (learner_id, at desc);
 create function public.zec_approve(p_learner uuid, p_referral text)
 returns text language plpgsql set search_path = '' as $$
 declare
-  yy int := extract(year from (now() at time zone 'Africa/Accra'))::int % 100;
+  v_yy int := extract(year from (now() at time zone 'Africa/Accra'))::int % 100;
   n int;
   zid text;
 begin
   perform 1 from public.zec_learners where id = p_learner and status = 'pending' for update;
   if not found then raise exception 'Only a pending application can be approved.'; end if;
-  insert into public.zec_id_counters as c (yy, last_no) values (yy, 1)
-    on conflict (yy) do update set last_no = c.last_no + 1
+  insert into public.zec_id_counters as c (yy, last_no) values (v_yy, 1)
+    on conflict on constraint zec_id_counters_pkey do update set last_no = c.last_no + 1
     returning last_no into n;
-  zid := 'ZIVA/' || lpad(yy::text, 2, '0') || '/' || lpad(n::text, 4, '0');
+  zid := 'ZIVA/' || lpad(v_yy::text, 2, '0') || '/' || lpad(n::text, 4, '0');
   update public.zec_learners set status = 'approved', ziva_id = zid, decided_at = now() where id = p_learner;
   insert into public.zec_invite_codes (code, kind, owner_learner_id) values (p_referral, 'referral', p_learner);
   insert into public.zec_activity (learner_id, actor, action, detail) values (p_learner, 'admin', 'approved', jsonb_build_object('ziva_id', zid));
