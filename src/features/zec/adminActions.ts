@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/server/auth";
-import { db, endAllSessions, logActivity, randomCode } from "@/server/zec/core";
+import { db, endAllSessions, logActivity, notify, randomCode } from "@/server/zec/core";
 
 // Every action checks the admin (password + two-factor + admin list) first.
 
@@ -56,7 +56,10 @@ export async function decideApplication(f: FormData) {
   if (decision === "approve") {
     for (let i = 0; i < 5; i++) {
       const { error } = await db().rpc("zec_approve", { p_learner: id, p_referral: `R-${randomCode(6)}` });
-      if (!error) break;
+      if (!error) {
+        await notify(id, "Welcome to ZIVA EXAMINATION CONSULT", "Your application was approved. Your examinations will appear on this dashboard.");
+        break;
+      }
       if (error.code !== "23505") {
         console.error("[zec] approve", error.message);
         break;
@@ -88,6 +91,8 @@ export async function setLearnerStatus(f: FormData) {
   if (error) console.error("[zec] status", error.message);
   else if (data?.length) {
     if (move.to === "suspended") await endAllSessions(id);
+    if (move.to === "approved") await notify(id, "Your account is active again", "You can start examinations again.");
+    if (move.to === "inactive") await notify(id, "Your account is inactive", "You cannot start examinations until ZIVA reactivates your account.");
     await logActivity(id, "admin", `status: ${move.to}`);
   }
   done();
@@ -102,7 +107,10 @@ export async function promoteLearner(f: FormData) {
   if (!cls) return;
   const { data, error } = await db().from("zec_learners").update({ class_id: classId }).eq("id", id).neq("status", "pending").neq("status", "rejected").select("id");
   if (error) console.error("[zec] promote", error.message);
-  else if (data?.length) await logActivity(id, "admin", "class changed", { to: cls.code });
+  else if (data?.length) {
+    await logActivity(id, "admin", "class changed", { to: cls.code });
+    await notify(id, "Your class has changed", `You are now in ${cls.code}. Your ZIVA ID stays the same.`);
+  }
   done();
 }
 
@@ -137,5 +145,77 @@ export async function saveClass(f: FormData) {
   const sort = Number(code.replace(/\D/g, "")) || 0;
   const { error } = await db().from("zec_classes").upsert({ code, name, sort }, { onConflict: "code" });
   if (error) console.error("[zec] class", error.message);
+  done();
+}
+
+export async function saveSubject(f: FormData) {
+  await requireAdmin();
+  const code = text(f, "code").toUpperCase();
+  const name = text(f, "name");
+  if (!/^[A-Z0-9]{2,10}$/.test(code) || name.length < 2 || name.length > 80) return;
+  const { error } = await db().from("zec_subjects").upsert({ code, name }, { onConflict: "code" });
+  if (error) console.error("[zec] subject", error.message);
+  done();
+}
+
+export async function setSubjectStatus(f: FormData) {
+  await requireAdmin();
+  const id = text(f, "id");
+  const status = text(f, "status");
+  if (!UUID.test(id) || !["active", "inactive", "archived"].includes(status)) return;
+  await db().from("zec_subjects").update({ status }).eq("id", id);
+  done();
+}
+
+/** Ticks which subjects each class takes. */
+export async function saveClassSubjects(f: FormData) {
+  await requireAdmin();
+  const pairs = f.getAll("pair").map(String).filter((p) => /^[0-9a-f-]{36}:[0-9a-f-]{36}$/.test(p));
+  const s = db();
+  const { data: current } = await s.from("zec_class_subjects").select("class_id, subject_id");
+  const want = new Set(pairs);
+  const have = new Set((current ?? []).map((r) => `${r.class_id}:${r.subject_id}`));
+  const add = [...want].filter((p) => !have.has(p)).map((p) => ({ class_id: p.slice(0, 36), subject_id: p.slice(37) }));
+  if (add.length) await s.from("zec_class_subjects").insert(add);
+  for (const p of [...have].filter((x) => !want.has(x))) {
+    await s.from("zec_class_subjects").delete().eq("class_id", p.slice(0, 36)).eq("subject_id", p.slice(37));
+  }
+  done();
+}
+
+export async function saveCategory(f: FormData) {
+  await requireAdmin();
+  const name = text(f, "name");
+  if (name.length < 2 || name.length > 60) return;
+  const { data: last } = await db().from("zec_categories").select("sort").order("sort", { ascending: false }).limit(1).maybeSingle();
+  const { error } = await db().from("zec_categories").insert({ name, sort: (last?.sort ?? 0) + 1 });
+  if (error && error.code !== "23505") console.error("[zec] category", error.message);
+  done();
+}
+
+export async function toggleCategory(f: FormData) {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return;
+  const { data } = await db().from("zec_categories").select("is_active").eq("id", id).single();
+  if (data) await db().from("zec_categories").update({ is_active: !data.is_active }).eq("id", id);
+  done();
+}
+
+/** Grade boundaries: one line per grade, "grade, lowest %, remark", e.g. "1, 80, Highest". */
+export async function saveGrades(f: FormData) {
+  await requireAdmin();
+  const rows = text(f, "grades")
+    .split(/\n+/)
+    .map((line) => line.split(",").map((x) => x.trim()))
+    .filter((p) => p[0])
+    .map((p, i) => ({ grade: p[0].slice(0, 10), min_pct: Number(p[1]), remark: (p[2] ?? "").slice(0, 60), sort: i }));
+  if (rows.some((r) => !Number.isFinite(r.min_pct) || r.min_pct < 0 || r.min_pct > 100)) return;
+  if (new Set(rows.map((r) => r.grade)).size !== rows.length) return;
+  const s = db();
+  const { data: old } = await s.from("zec_grades").select("id");
+  if (old?.length) await s.from("zec_grades").delete().in("id", old.map((o) => o.id));
+  if (rows.length) await s.from("zec_grades").insert(rows);
+  await logActivity(null, "admin", "grade boundaries changed", { rows });
   done();
 }

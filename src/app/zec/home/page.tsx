@@ -1,20 +1,108 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { db, requireLearner } from "@/server/zec/core";
 import { logout } from "@/features/zec/actions";
+import { markNotificationsRead } from "@/features/zec/requestActions";
 import { ChangePasswordForm } from "@/features/zec/forms";
+import { CorrectionForm, DeletionForm } from "@/features/zec/requestForms";
 import { Card } from "../Card";
 
 export const metadata: Metadata = { title: "My dashboard" };
 export const dynamic = "force-dynamic";
 
+type Exam = {
+  id: string;
+  title: string;
+  opens_at: string;
+  closes_at: string;
+  duration_min: number;
+  status: string;
+  results_status: string;
+  zec_subjects: { name: string };
+  zec_categories: { name: string };
+};
+
+function when(iso: string) {
+  return new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
+}
+
+function ExamLine({ e, right }: { e: Exam; right: React.ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 p-3 dark:border-white/10">
+      <div className="min-w-0">
+        <p className="font-semibold">{e.title}</p>
+        <p className="text-xs text-foreground/60">
+          {e.zec_subjects.name} · {e.zec_categories.name} · {e.duration_min} min
+        </p>
+      </div>
+      {right}
+    </li>
+  );
+}
+
 export default async function LearnerHome() {
   const me = await requireLearner();
-  const { data: ref } = await db().from("zec_invite_codes").select("code").eq("owner_learner_id", me.id).eq("kind", "referral").is("revoked_at", null).maybeSingle();
+  const s = db();
+  const now = Date.now();
+  const [{ data: ref }, { data: examsData }, { data: attempts }, { data: notes }, { data: classes }, { data: pending }] = await Promise.all([
+    s.from("zec_invite_codes").select("code").eq("owner_learner_id", me.id).eq("kind", "referral").is("revoked_at", null).maybeSingle(),
+    s
+      .from("zec_exams")
+      .select("id, title, opens_at, closes_at, duration_min, status, results_status, zec_subjects(name), zec_categories(name)")
+      .eq("class_id", me.class_id)
+      .in("status", ["published", "closed"])
+      .order("opens_at", { ascending: false })
+      .limit(100),
+    s.from("zec_attempts").select("exam_id, status, submitted_at").eq("learner_id", me.id),
+    s.from("zec_notifications").select("id, title, body, link, created_at, read_at").eq("learner_id", me.id).order("created_at", { ascending: false }).limit(20),
+    s.from("zec_classes").select("id, name").eq("is_active", true).order("sort"),
+    s.from("zec_requests").select("kind").eq("learner_id", me.id).eq("status", "pending"),
+  ]);
+  const exams = (examsData ?? []) as unknown as Exam[];
+  const attemptOf = new Map((attempts ?? []).map((a) => [a.exam_id as string, a]));
+
+  // Results only for released examinations, read through the learner's own attempts.
+  const { data: myResults } = await s
+    .from("zec_results")
+    .select("exam_id, total, max_total, pct, grade, position, zec_attempts!inner(learner_id), zec_exams!inner(title, released_at, results_status, zec_subjects(name))")
+    .eq("zec_attempts.learner_id", me.id)
+    .eq("zec_exams.results_status", "released")
+    .order("computed_at", { ascending: false });
+  const released = (myResults ?? []) as unknown as {
+    exam_id: string;
+    total: number;
+    max_total: number;
+    pct: number;
+    grade: string;
+    position: number;
+    zec_exams: { title: string; released_at: string; zec_subjects: { name: string } };
+  }[];
+
+  const ongoing = exams.filter((e) => attemptOf.get(e.id)?.status === "in_progress");
+  const available = exams.filter((e) => e.status === "published" && !attemptOf.has(e.id) && Date.parse(e.opens_at) <= now && Date.parse(e.closes_at) > now);
+  const upcoming = exams.filter((e) => e.status === "published" && Date.parse(e.opens_at) > now).reverse();
+  const completed = exams.filter((e) => ["submitted", "absent"].includes(attemptOf.get(e.id)?.status ?? ""));
+  const unread = (notes ?? []).filter((n) => !n.read_at).length;
+  const canStart = me.status === "approved";
+
+  // Performance: average percentage per subject from released results.
+  const bySubject = new Map<string, { sum: number; n: number }>();
+  for (const r of released) {
+    const k = r.zec_exams.zec_subjects.name;
+    const v = bySubject.get(k) ?? { sum: 0, n: 0 };
+    v.sum += Number(r.pct);
+    v.n += 1;
+    bySubject.set(k, v);
+  }
+  const subjectAvg = [...bySubject.entries()].map(([name, v]) => ({ name, avg: v.sum / v.n })).sort((a, b) => b.avg - a.avg);
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-foreground/60">Welcome</p>
+          <p className="text-sm text-foreground/60">
+            {me.school} · {me.class_name}
+          </p>
           <h1 className="font-mono text-2xl font-bold tracking-tight">{me.ziva_id}</h1>
         </div>
         <form action={logout}>
@@ -24,35 +112,231 @@ export default async function LearnerHome() {
         </form>
       </div>
 
+      <nav className="flex flex-wrap gap-2 text-sm" aria-label="Dashboard sections">
+        {[
+          ["#exams", "Examinations"],
+          ["#results", "My results"],
+          ["#performance", "Performance"],
+          ["#notifications", `Notifications${unread ? ` (${unread})` : ""}`],
+          ["#account", "My account"],
+        ].map(([href, label]) => (
+          <a key={href} href={href} className="rounded-full border border-black/15 bg-white px-3 py-1.5 font-semibold dark:border-white/20 dark:bg-zinc-900">
+            {label}
+          </a>
+        ))}
+      </nav>
+
       {me.status === "inactive" && (
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
           Your account is <strong>inactive</strong>. You can see your records, but you cannot start examinations until ZIVA reactivates your account.
         </p>
       )}
 
-      <Card title="Examinations">
-        <p className="text-sm text-foreground/70">No examinations yet. Available, upcoming and completed examinations will appear here.</p>
-      </Card>
+      <div id="exams" className="grid scroll-mt-4 gap-5">
+        {ongoing.length > 0 && (
+          <Card title="▶ Ongoing examination">
+            <ul className="flex flex-col gap-2">
+              {ongoing.map((e) => (
+                <ExamLine
+                  key={e.id}
+                  e={e}
+                  right={
+                    <Link href={`/zec/exam/${e.id}`} className="rounded-full bg-[#0b3d91] px-4 py-2 text-sm font-semibold text-white">
+                      Continue
+                    </Link>
+                  }
+                />
+              ))}
+            </ul>
+          </Card>
+        )}
+        <Card title="Available now">
+          {available.length === 0 ? (
+            <p className="text-sm text-foreground/60">No examination is open for you right now.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {available.map((e) => (
+                <ExamLine
+                  key={e.id}
+                  e={e}
+                  right={
+                    canStart ? (
+                      <Link href={`/zec/exam/${e.id}`} className="rounded-full bg-[#0b3d91] px-4 py-2 text-sm font-semibold text-white">
+                        Start
+                      </Link>
+                    ) : (
+                      <span className="text-xs text-foreground/60">Inactive</span>
+                    )
+                  }
+                />
+              ))}
+            </ul>
+          )}
+          {available.length > 0 && <p className="mt-2 text-xs text-foreground/60">Each examination stays open until its closing time. Once you start, you get the full time.</p>}
+        </Card>
+        <Card title="Upcoming">
+          {upcoming.length === 0 ? (
+            <p className="text-sm text-foreground/60">No upcoming examinations yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {upcoming.map((e) => (
+                <ExamLine key={e.id} e={e} right={<span className="text-right text-xs text-foreground/70">Opens {when(e.opens_at)}<br />Closes {when(e.closes_at)}</span>} />
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card title="Completed">
+          {completed.length === 0 ? (
+            <p className="text-sm text-foreground/60">No completed examinations yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {completed.map((e) => {
+                const a = attemptOf.get(e.id)!;
+                return (
+                  <ExamLine
+                    key={e.id}
+                    e={e}
+                    right={
+                      a.status === "absent" ? (
+                        <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800">Absent</span>
+                      ) : (
+                        <Link href={`/zec/results/${e.id}`} className="rounded-full border border-black/15 px-4 py-2 text-sm font-semibold dark:border-white/20">
+                          {e.results_status === "released" ? "See results" : "View my answers"}
+                        </Link>
+                      )
+                    }
+                  />
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
 
-      <Card title="My account">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-foreground/60">ZIVA ID</dt>
-          <dd className="font-mono font-semibold">{me.ziva_id}</dd>
-          <dt className="text-foreground/60">School</dt>
-          <dd>{me.school}</dd>
-          <dt className="text-foreground/60">Class</dt>
-          <dd>{me.class_name}</dd>
-          <dt className="text-foreground/60">Registered</dt>
-          <dd>{me.academic_year}</dd>
-          <dt className="text-foreground/60">My invitation code</dt>
-          <dd className="font-mono font-semibold">{ref?.code ?? "None"}</dd>
-        </dl>
-        <p className="mt-3 text-xs text-foreground/60">Share your invitation code with a friend who wants to join ZEC.</p>
-      </Card>
+      <div id="results" className="scroll-mt-4">
+        <Card title="My results and marking schemes">
+          {released.length === 0 ? (
+            <p className="text-sm text-foreground/60">Results appear here when ZIVA releases them for your class.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {released.map((r) => (
+                <li key={r.exam_id} className="flex items-center justify-between gap-3 rounded-xl border border-black/10 p-3 dark:border-white/10">
+                  <div>
+                    <p className="font-semibold">{r.zec_exams.title}</p>
+                    <p className="text-xs text-foreground/60">
+                      {Number(r.total)}/{Number(r.max_total)} · {Number(r.pct).toFixed(1)}%{r.grade ? ` · Grade ${r.grade}` : ""} · Position {r.position}
+                    </p>
+                  </div>
+                  <Link href={`/zec/results/${r.exam_id}`} className="shrink-0 text-sm font-semibold underline">
+                    Details
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
 
-      <Card title="Change password">
-        <ChangePasswordForm />
-      </Card>
+      <div id="performance" className="scroll-mt-4">
+        <Card title="Performance">
+          {released.length === 0 ? (
+            <p className="text-sm text-foreground/60">Your graphs appear after your first released result.</p>
+          ) : (
+            <>
+              <p className="text-sm font-semibold">Percentage in each examination (oldest to newest)</p>
+              <div className="mt-3 flex h-40 items-end gap-2 border-b border-l border-black/20 p-2 dark:border-white/20" role="img" aria-label="Percentages by examination">
+                {[...released].reverse().map((r) => (
+                  <div key={r.exam_id} className="flex flex-1 flex-col items-center justify-end gap-1" title={`${r.zec_exams.title}: ${Number(r.pct).toFixed(1)}%`}>
+                    <span className="text-[10px] font-semibold">{Math.round(Number(r.pct))}%</span>
+                    <span className="w-full max-w-10 rounded-t bg-[#0b3d91]" style={{ height: `${Math.max(2, Number(r.pct)) * 1.2}px` }} />
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 text-sm font-semibold">Average by subject</p>
+              <ul className="mt-2 space-y-2 text-sm">
+                {subjectAvg.map((sa, i) => (
+                  <li key={sa.name}>
+                    <div className="flex justify-between">
+                      <span>
+                        {sa.name} {i === 0 && subjectAvg.length > 1 ? "💪 strongest" : i === subjectAvg.length - 1 && subjectAvg.length > 1 ? "📈 needs more practice" : ""}
+                      </span>
+                      <span className="font-semibold">{sa.avg.toFixed(1)}%</span>
+                    </div>
+                    <span className="mt-1 block h-2 rounded-full bg-black/10 dark:bg-white/10">
+                      <span className="block h-full rounded-full bg-[#f2b705]" style={{ width: `${sa.avg}%` }} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-xs text-foreground/60">
+                Examinations written: {completed.filter((e) => attemptOf.get(e.id)?.status === "submitted").length} · missed: {completed.filter((e) => attemptOf.get(e.id)?.status === "absent").length}
+              </p>
+            </>
+          )}
+        </Card>
+      </div>
+
+      <div id="notifications" className="scroll-mt-4">
+        <Card title="Notifications">
+          {(notes ?? []).length === 0 ? (
+            <p className="text-sm text-foreground/60">No notifications yet.</p>
+          ) : (
+            <>
+              <ul className="flex flex-col gap-2">
+                {(notes ?? []).map((n) => (
+                  <li key={n.id} className={`rounded-xl border p-3 text-sm ${n.read_at ? "border-black/10 dark:border-white/10" : "border-[#0b3d91]/40 bg-[#0b3d91]/5"}`}>
+                    <p className="font-semibold">
+                      {!n.read_at && <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#0b3d91]" />}
+                      {n.title}
+                    </p>
+                    {n.body && <p className="mt-1 text-foreground/75">{n.body}</p>}
+                    <p className="mt-1 text-xs text-foreground/50">{when(n.created_at)}</p>
+                    {n.link && (
+                      <Link href={n.link} className="mt-1 inline-block text-xs font-semibold underline">
+                        Open
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {unread > 0 && (
+                <form action={markNotificationsRead} className="mt-3">
+                  <button className="text-sm font-semibold underline">Mark all as read</button>
+                </form>
+              )}
+            </>
+          )}
+        </Card>
+      </div>
+
+      <div id="account" className="grid scroll-mt-4 gap-5">
+        <Card title="My account">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-foreground/60">ZIVA ID</dt>
+            <dd className="font-mono font-semibold">{me.ziva_id}</dd>
+            <dt className="text-foreground/60">School</dt>
+            <dd>{me.school}</dd>
+            <dt className="text-foreground/60">Class</dt>
+            <dd>{me.class_name}</dd>
+            <dt className="text-foreground/60">Registered</dt>
+            <dd>{me.academic_year}</dd>
+            <dt className="text-foreground/60">My invitation code</dt>
+            <dd className="font-mono font-semibold">{ref?.code ?? "None"}</dd>
+          </dl>
+          <p className="mt-3 text-xs text-foreground/60">Share your invitation code with a friend who wants to join ZEC.</p>
+          {(pending ?? []).length > 0 && <p className="mt-3 text-sm text-amber-800">You have {(pending ?? []).length} request(s) waiting for ZIVA.</p>}
+        </Card>
+        <Card title="Change password">
+          <ChangePasswordForm />
+        </Card>
+        <Card title="Correct my details">
+          <p className="mb-3 text-sm text-foreground/70">Your official details can only be changed by ZIVA. Send a request and ZIVA will check it.</p>
+          <CorrectionForm classes={classes ?? []} />
+        </Card>
+        <Card title="Delete my account">
+          <DeletionForm />
+        </Card>
+      </div>
     </div>
   );
 }
