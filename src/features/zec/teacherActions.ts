@@ -36,12 +36,12 @@ export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
   const name = text(f, "name").replace(/\s+/g, " ");
   const school = text(f, "school").replace(/\s+/g, " ");
   const email = normaliseEmail(text(f, "email"));
-  const wanted = text(f, "subjects").slice(0, 300);
+  const picked = [...new Set(f.getAll("subject").map(String).filter((x) => UUID.test(x)))].slice(0, 20);
   const password = String(f.get("password") ?? "");
   if (name.length < 3 || name.length > 100) return { error: "Enter your full name." };
   if (school.length < 3 || school.length > 120) return { error: "Enter the name of the school where you teach." };
   if (!email) return { error: "Enter your Gmail address, for example kofi.mensah@gmail.com." };
-  if (wanted.length < 3) return { error: "Write the subject or subjects you want to contribute." };
+  if (!picked.length) return { error: "Tick at least one subject you want to contribute." };
   const bad = teacherPasswordProblem(password);
   if (bad) return { error: bad };
   if (password !== String(f.get("confirm") ?? "")) return { error: "The two passwords are not the same." };
@@ -49,13 +49,22 @@ export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
   if (await tooManyAttempts("teacher-apply", 10, 60)) return { error: LOCKED };
 
   const s = db();
+  const { data: subj } = await s.from("zec_subjects").select("id, name").eq("status", "active").in("id", picked);
+  if (!subj?.length) return { error: "Tick at least one subject you want to contribute." };
+  const wanted = subj.map((x) => x.name).join(", ").slice(0, 300);
   const { data: existing } = await s.from("zec_teachers").select("id").eq("email", email).maybeSingle();
   if (existing) return { error: "An application with this email address already exists. Sign in, or ask the administrator on WhatsApp." };
   const password_hash = await hashSecret(password);
   for (let i = 0; i < 5; i++) {
     const application_no = `ZT-${randomCode(6)}`;
-    const { error } = await s.from("zec_teachers").insert({ application_no, full_name: name, school, email, password_hash, wanted_subjects: wanted, consent: true });
-    if (!error) {
+    const { data: row, error } = await s
+      .from("zec_teachers")
+      .insert({ application_no, full_name: name, school, email, password_hash, wanted_subjects: wanted, consent: true })
+      .select("id")
+      .single();
+    if (!error && row) {
+      // The ticked subjects become the teacher's subjects when the administrator approves.
+      await s.from("zec_teacher_subjects").insert(subj.map((x) => ({ teacher_id: row.id, subject_id: x.id })));
       await recordAttempt("teacher-apply", true);
       await alertAdmin(`New teacher application: ${name} (${school}).`);
       return { ok: application_no };

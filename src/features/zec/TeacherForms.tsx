@@ -45,7 +45,7 @@ export function TeacherLoginForm() {
   );
 }
 
-export function TeacherApplyForm() {
+export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: string }[] }) {
   const [state, action, busy] = useActionState(applyAsTeacher, undefined);
   if (state?.ok) {
     return (
@@ -80,10 +80,17 @@ export function TeacherApplyForm() {
         Gmail address (you sign in with it)
         <input name="email" type="email" required autoComplete="email" placeholder="yourname@gmail.com" className={field} />
       </label>
-      <label className={lab}>
-        Subject(s) you want to contribute
-        <input name="subjects" required maxLength={300} placeholder="e.g. Mathematics, Integrated Science" className={field} />
-      </label>
+      <fieldset>
+        <legend className={lab}>Tick the subject(s) you teach</legend>
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {subjects.map((x) => (
+            <label key={x.id} className="flex items-center gap-2 rounded-lg border border-black/15 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-zinc-900">
+              <input type="checkbox" name="subject" value={x.id} className="h-5 w-5" /> {x.name}
+            </label>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-foreground/70">Mathematics and Integrated Science teachers can submit for both.</p>
+      </fieldset>
       <label className={lab}>
         Choose a password (at least 4 characters)
         <input name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />

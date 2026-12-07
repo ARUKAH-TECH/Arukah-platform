@@ -34,8 +34,8 @@ export default async function ZecTeachers() {
       <h1 className="text-2xl font-semibold tracking-tight">👩🏾‍🏫 ZEC teachers</h1>
       <ZecNav active="teachers" />
       <p className="mt-4 text-sm leading-6 text-foreground/75">
-        Teachers apply at <strong>zivarukah.com/zec/teacher/apply</strong>. Only teachers you approve, with subjects you assign, can submit examinations. A
-        teacher assigned to Mathematics or Science may submit both (tick &quot;Maths/Science&quot; on those subjects in Subjects &amp; grades).
+        Teachers apply at <strong>zivarukah.com/zec/teacher/apply</strong> and tick their subjects. You only approve or reject: approved teachers get the
+        subjects they ticked. You can still change a teacher&apos;s subjects below. Mathematics and Integrated Science teachers can submit for both.
       </p>
 
       <section className={`${box} mt-6`}>
@@ -50,7 +50,7 @@ export default async function ZecTeachers() {
               <p className="text-sm">
                 {t.school} · {t.email} · applied {when(t.created_at)}
               </p>
-              <p className="text-sm">Wants to contribute: {t.wanted_subjects}</p>
+              <p className="text-sm">Subjects ticked: {t.wanted_subjects} (given automatically when you approve)</p>
               <form action={decideTeacher} className="mt-2 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="id" value={t.id} />
                 <input name="note" placeholder="Note (optional)" className={`${fieldClasses} mt-0 max-w-xs`} />
