@@ -36,7 +36,18 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
       <footer className="px-4 py-6 text-center text-xs text-foreground/60">
-        ZIVA EXAMINATION CONSULT is part of ZIVA Online and Special Classes, a division of ZIVARUKAH VENTURES (registered business, ORC, Kumasi).
+        <p>ZIVA EXAMINATION CONSULT is part of ZIVA Online and Special Classes, a division of ZIVARUKAH VENTURES (registered business, ORC, Kumasi).</p>
+        <p className="mt-3 text-sm">
+          Built by <strong className="text-foreground/80">ARUKAH TECH</strong> ·{" "}
+          <a
+            href="https://wa.me/ShepherdJusticeSarpongOduro"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 font-semibold text-white"
+          >
+            WhatsApp us
+          </a>
+        </p>
       </footer>
     </div>
   );
