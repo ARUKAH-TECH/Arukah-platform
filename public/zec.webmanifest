@@ -7,7 +7,7 @@
   "scope": "/zec",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b3d91",
+  "background_color": "#ffffff",
   "theme_color": "#0b3d91",
   "icons": [
     { "src": "/zec-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -19,9 +19,15 @@ export const viewport: Viewport = { themeColor: "#0b3d91" };
 export default function ZecLayout({ children }: LayoutProps<"/zec">) {
   const logo = brands.ziva.logo;
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-[#f4f7fc] text-foreground dark:bg-zinc-950">
+    <div className="relative flex min-h-full flex-1 flex-col bg-[#f4f7fc] text-foreground dark:bg-zinc-950">
+      {/* The ZIVA logo as a faint watermark behind every ZEC page. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-center bg-no-repeat opacity-[0.10] dark:opacity-[0.07]"
+        style={{ backgroundImage: "url(/zec-icons/watermark.webp)", backgroundSize: "min(85vw, 520px) auto" }}
+      />
       <ZecAppSetup />
-      <header className="border-b-[3px] border-[#f2b705] bg-[#0b3d91] text-white">
+      <header className="relative z-10 border-b-[3px] border-[#f2b705] bg-[#0b3d91] text-white">
         <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3">
           <Link href="/zec" className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white">
@@ -34,8 +40,8 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
-      <footer className="px-4 py-6 text-center text-xs text-foreground/60">
+      <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
+      <footer className="relative z-10 px-4 py-6 text-center text-xs text-foreground/60">
         <p>ZIVA EXAMINATION CONSULT is part of ZIVA Online and Special Classes, a division of ZIVARUKAH VENTURES (registered business, ORC, Kumasi).</p>
         <p className="mt-3 text-sm">
           Built by <strong className="text-foreground/80">ARUKAH TECH</strong> ·{" "}
