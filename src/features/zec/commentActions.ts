@@ -35,7 +35,7 @@ export async function teacherComment(_: CState, f: FormData): Promise<CState> {
   const { error } = await db().from("zec_comments").insert({ teacher_id: me.id, body });
   if (error) return { error: "Could not send. Please try again." };
   await db().from("zec_admin_alerts").insert({ message: `New comment from teacher ${me.full_name}.` });
-  revalidatePath("/zec/teacher/home");
+  revalidatePath("/zec/teacher/account");
   return { ok: "Sent. The administrator will reply here." };
 }
 
@@ -48,7 +48,7 @@ export async function replyComment(_: CState, f: FormData): Promise<CState> {
   const { data } = await db().from("zec_comments").update({ reply, replied_at: now, read_at: now }).eq("id", id).select("learner_id, teacher_id").maybeSingle();
   if (!data) return { error: "Comment not found." };
   if (data.learner_id) await notify(data.learner_id, "ZIVA replied to your comment", reply.slice(0, 300), "/zec/home#comments");
-  if (data.teacher_id) await notifyTeacher(data.teacher_id, "The administrator replied to your comment", reply.slice(0, 300), "/zec/teacher/home#comments");
+  if (data.teacher_id) await notifyTeacher(data.teacher_id, "The administrator replied to your comment", reply.slice(0, 300), "/zec/teacher/account#comments");
   revalidatePath("/admin/zec/comments");
   return { ok: "Reply sent." };
 }

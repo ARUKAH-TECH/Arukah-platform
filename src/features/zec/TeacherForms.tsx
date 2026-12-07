@@ -187,6 +187,7 @@ export type SubmissionDraft = {
   hasQ: boolean;
   hasS: boolean;
   rights: boolean;
+  inPaper: boolean;
 };
 
 export function SubmissionForm({
@@ -245,7 +246,15 @@ export function SubmissionForm({
         <textarea name="instructions" rows={4} maxLength={4000} defaultValue={draft?.instructions} placeholder="e.g. Answer all questions in Section A and any three in Section B." className={field} />
       </label>
       <PdfPicker name="qpath" label="Question paper (PDF or Word)" current={draft?.hasQ ? "question paper" : undefined} required />
-      <PdfPicker name="spath" label="Marking scheme (PDF or Word) — compulsory" current={draft?.hasS ? "marking scheme" : undefined} required />
+      <label className="flex items-start gap-3 rounded-xl border border-green-300 bg-green-50 p-3 text-sm text-green-950">
+        <input type="checkbox" name="in_paper" value="yes" defaultChecked={draft?.inPaper} className="mt-0.5 h-5 w-5 shrink-0" />
+        <span>
+          <strong>The marking scheme is inside my question paper</strong> (answers after the questions, or under each question). Learners will only see the
+          questions; the answers are separated and shown only after results.
+        </span>
+      </label>
+      <PdfPicker name="spath" label="Or upload the marking scheme as its own file (PDF or Word)" current={draft?.hasS ? "marking scheme" : undefined} />
+      <p className="-mt-2 text-xs text-foreground/70">A marking scheme is compulsory: tick the box above, or upload it here.</p>
       <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
         Learners never see your name or school. If your PDF has a school name, logo or letterhead, the administrator removes it before the
         examination is published.

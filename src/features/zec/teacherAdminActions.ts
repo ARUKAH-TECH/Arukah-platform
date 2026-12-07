@@ -70,7 +70,7 @@ export async function setTeacherSubjects(f: FormData) {
   if (gone.length) await s.from("zec_teacher_subjects").delete().eq("teacher_id", id).in("subject_id", gone);
   if (added.length) await s.from("zec_teacher_subjects").insert(added.map((subject_id) => ({ teacher_id: id, subject_id })));
   if (gone.length || added.length) {
-    await notifyTeacher(id, "Your subjects were updated", "Open My subjects to see the subjects you can submit for.", "/zec/teacher/home#subjects");
+    await notifyTeacher(id, "Your subjects were updated", "Open My subjects to see the subjects you can submit for.", "/zec/teacher/submissions#subjects");
     await logActivity(null, "admin", "teacher subjects changed", { teacher: id, added: added.length, removed: gone.length });
   }
   revalidatePath("/admin/zec/teachers");
@@ -182,11 +182,12 @@ export async function approveSubmission(_: AState, f: FormData): Promise<AState>
   const s = db();
   const { data: sub } = await s
     .from("zec_submissions")
-    .select("id, ref_no, teacher_id, subject_id, class_id, title, instructions, preferred_start, preferred_duration, proposed_start, question_paper_id, scheme_paper_id, status")
+    .select("id, ref_no, teacher_id, subject_id, class_id, title, instructions, preferred_start, preferred_duration, proposed_start, question_paper_id, scheme_paper_id, scheme_in_paper, status")
     .eq("id", id)
     .maybeSingle();
   if (!sub || !REVIEWABLE.includes(sub.status)) return { error: "This submission is not waiting for review." };
-  if (!sub.question_paper_id || !sub.scheme_paper_id) return { error: "Both the question paper and the marking scheme are needed before approval." };
+  if (!sub.question_paper_id || (!sub.scheme_paper_id && !sub.scheme_in_paper))
+    return { error: "Both the question paper and the marking scheme are needed before approval." };
   const { data: year } = await s.from("zec_academic_years").select("id").eq("is_active", true).maybeSingle();
   if (!year) return { error: "Activate an academic year first (Overview & codes)." };
 

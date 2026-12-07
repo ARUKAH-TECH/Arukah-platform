@@ -118,7 +118,7 @@ export async function teacherChangePassword(_: TState, f: FormData): Promise<TSt
 export async function teacherMarkRead() {
   const me = await requireTeacher();
   await db().from("zec_teacher_notifications").update({ read_at: new Date().toISOString() }).eq("teacher_id", me.id).is("read_at", null);
-  revalidatePath("/zec/teacher/home");
+  revalidatePath("/zec/teacher", "layout");
 }
 
 // ---------- documents
@@ -179,6 +179,7 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
   const qpath = text(f, "qpath");
   const spath = text(f, "spath");
   const rights = f.get("rights") === "yes";
+  const inPaper = f.get("in_paper") === "yes";
 
   if (title.length < 2) return { error: "Give the examination a title." };
   const subjects = await allowedSubjects(me.id);
@@ -203,6 +204,7 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
     preferred_start: start?.toISOString() ?? null,
     preferred_duration: duration,
     rights_confirmed: rights,
+    scheme_in_paper: inPaper,
     updated_at: new Date().toISOString(),
   };
   if (!row) {
@@ -235,12 +237,13 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
     fields.scheme_paper_id = pid;
   }
   const hasQ = Boolean(fields.question_paper_id ?? row.question_paper_id);
-  const hasS = Boolean(fields.scheme_paper_id ?? row.scheme_paper_id);
+  // The marking scheme may be its own file, or inside the question paper.
+  const hasS = inPaper || Boolean(fields.scheme_paper_id ?? row.scheme_paper_id);
   if (qpath || spath) await submissionEvent(row.id, "teacher", "document uploaded", "", { ...replaced, question_paper: qpath ? fields.question_paper_id : undefined, scheme: spath ? fields.scheme_paper_id : undefined });
 
   if (intent === "draft") {
     await s.from("zec_submissions").update(fields).eq("id", row.id);
-    revalidatePath("/zec/teacher/home");
+    revalidatePath("/zec/teacher", "layout");
     redirect(`/zec/teacher/submissions/${row.id}?saved=1`);
   }
 
@@ -268,7 +271,7 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
       "Your question paper was received and kept, but a marking scheme is compulsory. Open the submission and upload the marking scheme to send it for review.",
       `/zec/teacher/submissions/${row.id}`,
     );
-    revalidatePath("/zec/teacher/home");
+    revalidatePath("/zec/teacher", "layout");
     redirect(`/zec/teacher/submissions/${row.id}`);
   }
 
@@ -298,7 +301,7 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
     );
   }
   await alertAdmin(`Teacher examination ${again ? "resubmitted" : "submitted"}: "${title}" (${row.ref_no}).`);
-  revalidatePath("/zec/teacher/home");
+  revalidatePath("/zec/teacher", "layout");
   redirect(`/zec/teacher/submissions/${row.id}`);
 }
 

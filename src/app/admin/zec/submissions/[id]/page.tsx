@@ -25,7 +25,7 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
   const { data: sub } = await s
     .from("zec_submissions")
     .select(
-      "id, ref_no, title, instructions, status, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, teacher_response_at, official_duration, duration_note, rights_confirmed, subject_id, class_id, exam_id, question_paper_id, scheme_paper_id, zec_teachers(full_name, school, email), zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status), qp:zec_papers!zec_submissions_question_paper_id_fkey(id, storage_path), sp:zec_papers!zec_submissions_scheme_paper_id_fkey(id, storage_path)",
+      "id, ref_no, title, instructions, status, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, teacher_response_at, official_duration, duration_note, rights_confirmed, scheme_in_paper, subject_id, class_id, exam_id, question_paper_id, scheme_paper_id, zec_teachers(full_name, school, email), zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status), qp:zec_papers!zec_submissions_question_paper_id_fkey(id, storage_path), sp:zec_papers!zec_submissions_scheme_paper_id_fkey(id, storage_path)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -103,6 +103,8 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
             <a href={spUrl} target="_blank" rel="noopener noreferrer" className={secondaryButtonClasses}>
               📄 Open marking scheme
             </a>
+          ) : sub.scheme_in_paper ? (
+            <span className="text-green-800">Marking scheme is inside the question paper</span>
           ) : (
             <span className="text-red-700">No marking scheme</span>
           )}
@@ -113,7 +115,8 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
         <section className={`${box} mt-6`}>
           <h2 className="font-semibold">Step 1 · Extract the questions and the marking scheme</h2>
           <p className="mt-1 text-sm leading-6 text-foreground/75">
-            Read the question paper, check every question, then save. Then read the marking scheme and save it to this paper. <strong>Remove any school name,
+            Read the question paper, check every question, then save. Then read the marking scheme and save it to this paper.
+            {sub.scheme_in_paper && " This teacher's answers are inside the question paper: reading it moves them into the green answer box under each question."} <strong>Remove any school name,
             logo or letterhead</strong> from the question text and do not attach a page picture that shows them (upload a cropped picture instead).
           </p>
           <div className="mt-3">
