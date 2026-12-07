@@ -213,13 +213,13 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
   const replaced: Record<string, string | null> = {};
   if (qpath) {
     const pid = await registerUpload(qpath, "questions", `${row.ref_no} question paper`);
-    if (!pid) fail("The question paper upload was not found. Choose the file again.");
+    if (!pid) return fail("The question paper upload was not found. Choose the file again.");
     replaced.previous_question_paper = row.question_paper_id;
     fields.question_paper_id = pid;
   }
   if (spath) {
     const pid = await registerUpload(spath, "scheme", `${row.ref_no} marking scheme`);
-    if (!pid) fail("The marking scheme upload was not found. Choose the file again.");
+    if (!pid) return fail("The marking scheme upload was not found. Choose the file again.");
     replaced.previous_scheme = row.scheme_paper_id;
     fields.scheme_paper_id = pid;
   }
@@ -236,15 +236,15 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
   // Submitting.
   if (!hasQ) {
     await s.from("zec_submissions").update(fields).eq("id", row.id);
-    fail("Upload the question paper (PDF) before submitting. Your other details were saved.");
+    return fail("Upload the question paper (PDF) before submitting. Your other details were saved.");
   }
   if (!start || !duration) {
     await s.from("zec_submissions").update(fields).eq("id", row.id);
-    fail("Choose your preferred date, start time and duration before submitting. Your other details were saved.");
+    return fail("Choose your preferred date, start time and duration before submitting. Your other details were saved.");
   }
   if (!rights) {
     await s.from("zec_submissions").update(fields).eq("id", row.id);
-    fail("Tick the box to confirm the paper is your own work and may be kept in the ZIVA question bank. Your other details were saved.");
+    return fail("Tick the box to confirm the paper is your own work and may be kept in the ZIVA question bank. Your other details were saved.");
   }
   const now = new Date().toISOString();
   if (!hasS) {
