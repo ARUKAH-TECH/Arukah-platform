@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { currentLearner } from "@/server/zec/core";
 import { LoginForm, button } from "@/features/zec/forms";
 import { Card } from "./Card";
+import { InstallZec } from "@/features/zec/ZecApp";
 
 export const metadata: Metadata = { title: { absolute: "ZIVA EXAMINATION CONSULT (ZEC): Sign in" } };
 
@@ -76,6 +77,8 @@ export default async function ZecHome() {
           </ul>
         </Card>
       </div>
+
+      <InstallZec />
 
       <p className="text-center text-sm">
         <Link href="/admin/login" className="text-foreground/60 underline">

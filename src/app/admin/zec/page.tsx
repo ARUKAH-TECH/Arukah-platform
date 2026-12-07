@@ -14,14 +14,40 @@ export const dynamic = "force-dynamic";
 export default async function ZecOverview() {
   const admin = await requireAdmin();
   const s = db();
-  const [{ data: years }, { data: classes }, { data: general }, { data: learners }, { data: alerts }, { count: requests }] = await Promise.all([
+  const [{ data: years }, { data: classes }, { data: general }, { data: learners }, { data: alerts }, { count: requests }, { data: examRows }] = await Promise.all([
     s.from("zec_academic_years").select("id, label, is_active, activated_at").order("label", { ascending: false }),
     s.from("zec_classes").select("id, code, name, is_active").order("sort"),
     s.from("zec_invite_codes").select("code, zec_academic_years(label)").eq("kind", "general").is("revoked_at", null).maybeSingle(),
     s.from("zec_learners").select("status, class_id"),
     s.from("zec_admin_alerts").select("id, message, created_at").is("read_at", null).order("created_at", { ascending: false }).limit(20),
     s.from("zec_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    s
+      .from("zec_exams")
+      .select("id, title, status, results_status, zec_classes(name), zec_subjects(name), zec_attempts(status), zec_results(pct, grade, total)")
+      .in("status", ["published", "closed"])
+      .order("opens_at", { ascending: false })
+      .limit(30),
   ]);
+  const exams = (examRows ?? []) as unknown as {
+    id: string;
+    title: string;
+    status: string;
+    results_status: string;
+    zec_classes: { name: string };
+    zec_subjects: { name: string };
+    zec_attempts: { status: string }[];
+    zec_results: { pct: number; grade: string; total: number }[];
+  }[];
+  const awaitingApproval = exams.filter((e) => e.status === "closed" && e.results_status === "hidden").length;
+  const awaitingRelease = exams.filter((e) => e.results_status === "approved").length;
+  const releasedResults = exams.filter((e) => e.results_status === "released").flatMap((e) => e.zec_results.map((r) => ({ ...r, subject: e.zec_subjects.name })));
+  const gradeCount = new Map<string, number>();
+  for (const r of releasedResults) gradeCount.set(r.grade || "—", (gradeCount.get(r.grade || "—") ?? 0) + 1);
+  const subjectAvg = [...new Set(releasedResults.map((r) => r.subject))].map((name) => {
+    const v = releasedResults.filter((r) => r.subject === name).map((r) => Number(r.pct));
+    return { name, avg: v.reduce((a, b) => a + b, 0) / v.length };
+  });
+  const activeYear = (years ?? []).find((y) => y.is_active);
   const count = (st: string) => (learners ?? []).filter((l) => l.status === st).length;
   const stats = [
     { label: "Pending", n: count("pending") },
@@ -67,6 +93,107 @@ export default async function ZecOverview() {
           </li>
         ))}
       </ul>
+
+      <section className={`${box} mt-6`}>
+        <h2 className="font-semibold">Examinations and results</h2>
+        <p className="mt-1 text-sm">
+          <strong>{awaitingApproval}</strong> awaiting approval · <strong>{awaitingRelease}</strong> approved, awaiting release
+        </p>
+        {exams.length === 0 ? (
+          <p className="mt-2 text-sm text-foreground/60">No published examinations yet.</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-foreground/60">
+                  <th className="py-1 pr-2">Examination</th>
+                  <th className="pr-2">Wrote</th>
+                  <th className="pr-2">Absent</th>
+                  <th className="pr-2">Highest %</th>
+                  <th className="pr-2">Lowest %</th>
+                  <th className="pr-2">Average %</th>
+                  <th className="pr-2">50%+</th>
+                </tr>
+              </thead>
+              <tbody>
+                {exams.map((e) => {
+                  const p = e.zec_results.map((r) => Number(r.pct));
+                  const has = p.length > 0;
+                  return (
+                    <tr key={e.id} className="border-t border-black/5 dark:border-white/10">
+                      <td className="py-1 pr-2">
+                        <Link href={`/admin/zec/marking/${e.id}`} className="underline">
+                          {e.title}
+                        </Link>{" "}
+                        <span className="text-xs text-foreground/60">
+                          {e.zec_classes.name} · {e.zec_subjects.name}
+                        </span>
+                      </td>
+                      <td className="pr-2">{e.zec_attempts.filter((a) => a.status !== "absent").length}</td>
+                      <td className="pr-2">{e.zec_attempts.filter((a) => a.status === "absent").length}</td>
+                      <td className="pr-2">{has ? Math.max(...p).toFixed(1) : "—"}</td>
+                      <td className="pr-2">{has ? Math.min(...p).toFixed(1) : "—"}</td>
+                      <td className="pr-2">{has ? (p.reduce((a, b) => a + b, 0) / p.length).toFixed(1) : "—"}</td>
+                      <td className="pr-2">{has ? `${Math.round((p.filter((x) => x >= 50).length / p.length) * 100)}%` : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="mt-1 text-xs text-foreground/60">Percentages come from approved or released results. &quot;50%+&quot; is the share of learners scoring 50% or more.</p>
+          </div>
+        )}
+        {subjectAvg.length > 0 && (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="text-sm font-semibold">Average by subject (released)</p>
+              <ul className="mt-2 space-y-2 text-sm">
+                {subjectAvg.map((sa) => (
+                  <li key={sa.name}>
+                    <span className="flex justify-between">
+                      <span>{sa.name}</span>
+                      <span className="font-semibold">{sa.avg.toFixed(1)}%</span>
+                    </span>
+                    <span className="mt-1 block h-2 rounded-full bg-black/10 dark:bg-white/10">
+                      <span className="block h-full rounded-full bg-[#0b3d91]" style={{ width: `${sa.avg}%` }} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Grade distribution (released)</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {[...gradeCount.entries()].map(([g, n]) => (
+                  <li key={g} className="flex items-center gap-2">
+                    <span className="w-8 font-semibold">{g}</span>
+                    <span className="h-3 rounded bg-[#f2b705]" style={{ width: `${(n / releasedResults.length) * 100}%` }} />
+                    <span className="text-xs">{n}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+        <p className="mt-4 flex flex-wrap gap-3 text-sm">
+          <a href="/api/zec/export?type=subjects&format=xlsx" className="underline">
+            Subject report (Excel)
+          </a>
+          <a href="/api/zec/export?type=subjects&format=pdf" className="underline">
+            Subject report (PDF)
+          </a>
+          {activeYear && (
+            <>
+              <a href={`/api/zec/export?type=year&year=${activeYear.id}&format=xlsx`} className="underline">
+                {activeYear.label} summary (Excel)
+              </a>
+              <a href={`/api/zec/export?type=year&year=${activeYear.id}&format=pdf`} className="underline">
+                {activeYear.label} summary (PDF)
+              </a>
+            </>
+          )}
+        </p>
+      </section>
 
       <section className={`${box} mt-6`}>
         <h2 className="font-semibold">General registration code</h2>

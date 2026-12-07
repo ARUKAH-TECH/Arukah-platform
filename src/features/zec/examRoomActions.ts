@@ -1,0 +1,32 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { db, logActivity, requireLearner } from "@/server/zec/core";
+import { advance, autoMark, ownAttempt } from "@/server/zec/attempt";
+
+const UUID = /^[0-9a-f-]{36}$/;
+
+export async function startExam(f: FormData) {
+  const me = await requireLearner();
+  const examId = String(f.get("exam") ?? "");
+  if (!UUID.test(examId)) redirect("/zec/home");
+  if (f.get("read") !== "yes") redirect(`/zec/exam/${examId}?confirm=1`);
+  const { error } = await db().rpc("zec_start_attempt", { p_learner: me.id, p_exam: examId });
+  if (error) redirect(`/zec/exam/${examId}?problem=${encodeURIComponent(error.message.slice(0, 120))}`);
+  await logActivity(me.id, "learner", "examination started", { exam: examId });
+  redirect(`/zec/exam/${examId}`);
+}
+
+/** Manual submission after the learner confirmed. */
+export async function submitExam(attemptId: string): Promise<{ ok: boolean }> {
+  const a = await ownAttempt(attemptId);
+  if (!a) return { ok: false };
+  const clock = await advance(a.id);
+  if (clock.status === "in_progress") {
+    const s = db();
+    await s.from("zec_attempts").update({ status: "submitted", submitted_at: new Date().toISOString(), submit_kind: "manual" }).eq("id", a.id).eq("status", "in_progress");
+    await s.from("zec_attempt_events").insert({ attempt_id: a.id, kind: "submit" });
+  }
+  await autoMark(a.id);
+  return { ok: true };
+}
