@@ -7,7 +7,9 @@ import { Card } from "../Card";
 export const metadata: Metadata = { title: "Register" };
 export const dynamic = "force-dynamic";
 
-export default async function RegisterPage() {
+export default async function RegisterPage({ searchParams }: PageProps<"/zec/register">) {
+  const sp = await searchParams;
+  const code = typeof sp.code === "string" ? sp.code.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24) : "";
   const s = db();
   const [{ data: year }, { data: classes }] = await Promise.all([
     s.from("zec_academic_years").select("label").eq("is_active", true).maybeSingle(),
@@ -20,7 +22,7 @@ export default async function RegisterPage() {
         {year ? (
           <>
             <p className="mb-4 text-sm text-foreground/70">Academic year {year.label}</p>
-            <RegisterForm classes={classes ?? []} />
+            <RegisterForm classes={classes ?? []} code={code} />
           </>
         ) : (
           <p>Registration is closed at the moment. Please check again later.</p>
