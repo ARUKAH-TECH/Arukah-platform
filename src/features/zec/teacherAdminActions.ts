@@ -1,0 +1,265 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAdmin } from "@/server/auth";
+import { db, hashSecret, logActivity, randomCode } from "@/server/zec/core";
+import { endAllTeacherSessions, notifyTeacher, submissionEvent } from "@/server/zec/teacher";
+import { findSlot, officialMinutes, recommendedMinutes, showTime, zecSettings, type Rates } from "@/server/zec/schedule";
+
+const UUID = /^[0-9a-f-]{36}$/;
+const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+export type AState = { error?: string; ok?: string } | undefined;
+
+// ---------- teachers
+
+export async function decideTeacher(f: FormData) {
+  await requireAdmin();
+  const id = text(f, "id");
+  const decision = text(f, "decision");
+  if (!UUID.test(id) || !["approved", "rejected"].includes(decision)) return;
+  const { data } = await db()
+    .from("zec_teachers")
+    .update({ status: decision, admin_note: text(f, "note").slice(0, 500), decided_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "pending")
+    .select("full_name")
+    .maybeSingle();
+  if (data) {
+    await logActivity(null, "admin", `teacher ${decision}`, { teacher: data.full_name });
+    if (decision === "approved")
+      await notifyTeacher(id, "Welcome to ZEC", "Your teacher contributor account is active. The administrator will assign your subjects; then you can submit examinations.", "/zec/teacher/home");
+  }
+  revalidatePath("/admin/zec/teachers");
+}
+
+/** Activate or deactivate. A deactivated teacher is signed out and can no longer submit. */
+export async function setTeacherActive(f: FormData) {
+  await requireAdmin();
+  const id = text(f, "id");
+  const active = text(f, "active") === "1";
+  if (!UUID.test(id)) return;
+  await db()
+    .from("zec_teachers")
+    .update({ status: active ? "approved" : "deactivated" })
+    .eq("id", id)
+    .in("status", ["approved", "deactivated"]);
+  if (!active) await endAllTeacherSessions(id);
+  await notifyTeacher(id, active ? "Your account is active again" : "Your account was deactivated", active ? "You can submit examinations again." : "You can no longer submit examinations. Contact the administrator on WhatsApp.");
+  await logActivity(null, "admin", active ? "teacher activated" : "teacher deactivated", { teacher: id });
+  revalidatePath("/admin/zec/teachers");
+}
+
+export async function setTeacherSubjects(f: FormData) {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return;
+  const wanted = f.getAll("subject").map(String).filter((x) => UUID.test(x));
+  const s = db();
+  const { data: before } = await s.from("zec_teacher_subjects").select("subject_id").eq("teacher_id", id);
+  const had = new Set((before ?? []).map((r) => r.subject_id));
+  const gone = [...had].filter((x) => !wanted.includes(x));
+  const added = wanted.filter((x) => !had.has(x));
+  if (gone.length) await s.from("zec_teacher_subjects").delete().eq("teacher_id", id).in("subject_id", gone);
+  if (added.length) await s.from("zec_teacher_subjects").insert(added.map((subject_id) => ({ teacher_id: id, subject_id })));
+  if (gone.length || added.length) {
+    await notifyTeacher(id, "Your subjects were updated", "Open My subjects to see the subjects you can submit for.", "/zec/teacher/home#subjects");
+    await logActivity(null, "admin", "teacher subjects changed", { teacher: id, added: added.length, removed: gone.length });
+  }
+  revalidatePath("/admin/zec/teachers");
+}
+
+/** Makes a temporary password the admin passes to the teacher (shown once). */
+export async function resetTeacherPassword(_: AState, f: FormData): Promise<AState> {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return { error: "Unknown teacher." };
+  const temp = `${randomCode(4)}-${randomCode(4)}`;
+  await db().from("zec_teachers").update({ password_hash: await hashSecret(temp) }).eq("id", id);
+  await endAllTeacherSessions(id);
+  await logActivity(null, "admin", "teacher password reset", { teacher: id });
+  return { ok: `Temporary password: ${temp} — give it to the teacher privately and ask them to change it in My account. It will not be shown again.` };
+}
+
+// ---------- settings
+
+export async function saveScheduleSettings(f: FormData) {
+  await requireAdmin();
+  const rates: Partial<Rates> = {};
+  for (const k of ["mcq", "tf", "gap", "short", "essay", "practical"] as const) {
+    const v = Number(text(f, `rate_${k}`));
+    if (Number.isFinite(v) && v >= 0 && v <= 30) rates[k] = Math.round(v * 10) / 10;
+  }
+  const sw = Number(text(f, "start_window"));
+  const now = new Date().toISOString();
+  await db()
+    .from("zec_settings")
+    .upsert([
+      { key: "minutes_per_mark", value: rates, updated_at: now },
+      { key: "start_window_min", value: Number.isInteger(sw) && sw >= 5 && sw <= 720 ? sw : 30, updated_at: now },
+    ]);
+  revalidatePath("/admin/zec/settings");
+}
+
+export async function setMathsScience(f: FormData) {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return;
+  await db().from("zec_subjects").update({ maths_science: text(f, "on") === "1" }).eq("id", id);
+  revalidatePath("/admin/zec/settings");
+}
+
+// ---------- reviewing submissions
+
+const REVIEWABLE = ["pending_review", "resubmitted"];
+
+export async function returnSubmission(_: AState, f: FormData): Promise<AState> {
+  await requireAdmin();
+  const id = text(f, "id");
+  const decision = text(f, "decision");
+  const comment = text(f, "comment").slice(0, 2000);
+  if (!UUID.test(id) || !["returned", "rejected"].includes(decision)) return { error: "Unknown action." };
+  if (comment.length < 3) return { error: decision === "returned" ? "Write what the teacher must correct." : "Write the reason for rejecting." };
+  const { data } = await db()
+    .from("zec_submissions")
+    .update({ status: decision, admin_comment: comment, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .in("status", REVIEWABLE)
+    .select("teacher_id, title")
+    .maybeSingle();
+  if (!data) return { error: "This submission is not waiting for review." };
+  await submissionEvent(id, "admin", decision === "returned" ? "returned for correction" : "rejected", comment);
+  await notifyTeacher(
+    data.teacher_id,
+    decision === "returned" ? `Correction needed: ${data.title}` : `Not approved: ${data.title}`,
+    comment,
+    `/zec/teacher/submissions/${id}`,
+  );
+  revalidatePath(`/admin/zec/submissions/${id}`);
+  return { ok: decision === "returned" ? "Returned to the teacher for correction." : "Rejected. The teacher has been told." };
+}
+
+/**
+ * Approves a submission: checks the length from the extracted questions,
+ * runs the timetable checker again with that length, creates a draft
+ * examination with those questions, and tells the teacher. The admin then
+ * publishes it from the examination page (with the usual checks and backup).
+ */
+export async function approveSubmission(_: AState, f: FormData): Promise<AState> {
+  await requireAdmin();
+  const id = text(f, "id");
+  const categoryId = text(f, "category");
+  if (!UUID.test(id) || !UUID.test(categoryId)) return { error: "Choose the examination category." };
+  const s = db();
+  const { data: sub } = await s
+    .from("zec_submissions")
+    .select("id, ref_no, teacher_id, subject_id, class_id, title, instructions, preferred_start, preferred_duration, proposed_start, question_paper_id, scheme_paper_id, status")
+    .eq("id", id)
+    .maybeSingle();
+  if (!sub || !REVIEWABLE.includes(sub.status)) return { error: "This submission is not waiting for review." };
+  if (!sub.question_paper_id || !sub.scheme_paper_id) return { error: "Both the question paper and the marking scheme are needed before approval." };
+  const { data: year } = await s.from("zec_academic_years").select("id").eq("is_active", true).maybeSingle();
+  if (!year) return { error: "Activate an academic year first (Overview & codes)." };
+
+  const { data: qs } = await s
+    .from("zec_questions")
+    .select("id, parent_id, sort, label, qtype, prompt, options, answer, marks, is_drawing, image_path, marking_points, model_answer, explanation, is_archived")
+    .eq("submission_id", id)
+    .eq("is_archived", false)
+    .order("sort");
+  const questions = qs ?? [];
+  if (!questions.some((q) => q.qtype !== "heading")) return { error: "Import the questions from the teacher's paper into the bank first (button above), and check them." };
+  const auto = questions.filter((q) => ["mcq", "tf"].includes(q.qtype) && !q.answer);
+  if (auto.length) return { error: `Add the correct answer for ${auto.length} choice question(s) (apply the marking scheme or edit them in the bank): ${auto.slice(0, 8).map((q) => q.label || "?").join(", ")}.` };
+
+  const { rates, startWindow } = await zecSettings();
+  const rec = recommendedMinutes(questions as { qtype: string; marks: number; is_drawing: boolean }[], rates);
+  const len = officialMinutes(sub.preferred_duration, rec);
+  const wanted = new Date(sub.proposed_start ?? sub.preferred_start ?? Date.now());
+  const slot = await findSlot(sub.class_id, wanted, len.minutes);
+  const opens = slot.start;
+  const closes = new Date(opens.getTime() + startWindow * 60_000);
+
+  const { data: exam, error } = await s
+    .from("zec_exams")
+    .insert({
+      title: sub.title,
+      class_id: sub.class_id,
+      subject_id: sub.subject_id,
+      category_id: categoryId,
+      academic_year_id: year.id,
+      instructions: sub.instructions,
+      opens_at: opens.toISOString(),
+      closes_at: closes.toISOString(),
+      duration_min: len.minutes,
+      submission_id: id,
+      // The teacher's original PDFs are NOT attached: they may show the school's name.
+      // Attach cleaned copies on the examination page if learners should download them after results.
+    })
+    .select("id")
+    .single();
+  if (error || !exam) return { error: `Could not create the examination: ${error?.message}` };
+
+  // Copy the questions, each part after the question it belongs to.
+  const idMap = new Map<string, string>();
+  const sortOf = new Map(questions.map((q, i) => [q.id, i]));
+  const known = new Set(questions.map((q) => q.id));
+  let left = [...questions];
+  while (left.length) {
+    const ready = left.filter((q) => !q.parent_id || !known.has(q.parent_id) || idMap.has(q.parent_id));
+    if (!ready.length) break;
+    for (const q of ready) {
+      const { data: eq, error: e2 } = await s
+        .from("zec_exam_questions")
+        .insert({
+          exam_id: exam.id,
+          source_question_id: q.id,
+          parent_eq_id: q.parent_id ? (idMap.get(q.parent_id) ?? null) : null,
+          sort: sortOf.get(q.id) ?? 0,
+          label: q.label,
+          qtype: q.qtype,
+          prompt: q.prompt,
+          options: q.options,
+          answer: q.answer,
+          marks: q.qtype === "heading" ? 0 : q.marks,
+          is_drawing: q.is_drawing,
+          image_path: q.image_path,
+          marking_points: q.marking_points,
+          model_answer: q.model_answer,
+          explanation: q.explanation,
+        })
+        .select("id")
+        .single();
+      if (e2 || !eq) return { error: `Examination created, but a question could not be copied: ${e2?.message}. Open Examinations to fix it.` };
+      idMap.set(q.id, eq.id);
+    }
+    left = left.filter((q) => !idMap.has(q.id));
+  }
+
+  const timeChanged = opens.getTime() !== new Date(sub.preferred_start ?? 0).getTime();
+  const timeNote = timeChanged
+    ? `${slot.reason || "The timetable checker set a different time from the one you asked for."} Official time: ${showTime(opens)}.`
+    : `Confirmed time: ${showTime(opens)}.`;
+  await s
+    .from("zec_submissions")
+    .update({
+      status: "scheduled",
+      exam_id: exam.id,
+      official_duration: len.minutes,
+      duration_note: len.note,
+      proposed_start: opens.toISOString(),
+      admin_comment: text(f, "comment").slice(0, 2000),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  await s.from("zec_questions").update({ exam_year: opens.getUTCFullYear() }).eq("submission_id", id).is("exam_year", null);
+  await submissionEvent(id, "admin", "approved", text(f, "comment"), { exam: exam.id, opens: opens.toISOString(), minutes: len.minutes });
+  await notifyTeacher(
+    sub.teacher_id,
+    `Approved: ${sub.title}`,
+    [timeNote, `Length: ${len.minutes} minutes.`, len.note].filter(Boolean).join(" "),
+    `/zec/teacher/submissions/${id}`,
+  );
+  await logActivity(null, "admin", "teacher submission approved", { ref: sub.ref_no });
+  redirect(`/admin/zec/exams/${exam.id}?from=submission`);
+}

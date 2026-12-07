@@ -129,8 +129,13 @@ export type DraftQuestion = {
 };
 
 /** Saves reviewed questions from an imported paper into the bank, keeping parts under their parents. */
-export async function importQuestions(input: { classId: string; subjectId: string; paperId: string | null; strand: string; topic: string; items: DraftQuestion[] }): Promise<{ ok?: string; error?: string }> {
+export async function importQuestions(input: { classId: string; subjectId: string; paperId: string | null; strand: string; topic: string; items: DraftQuestion[]; submissionId?: string | null }): Promise<{ ok?: string; error?: string }> {
   await requireAdmin();
+  let submissionId: string | null = null;
+  if (input.submissionId && UUID.test(input.submissionId)) {
+    const { data: sub } = await db().from("zec_submissions").select("id").eq("id", input.submissionId).maybeSingle();
+    submissionId = sub?.id ?? null;
+  }
   if (!UUID.test(input.classId) || !UUID.test(input.subjectId)) return { error: "Choose the class and subject." };
   const items = input.items.filter((i) => i.include && i.prompt.trim()).slice(0, 300);
   if (!items.length) return { error: "No questions selected." };
@@ -158,6 +163,7 @@ export async function importQuestions(input: { classId: string; subjectId: strin
         is_drawing: Boolean(it.is_drawing),
         image_path: it.imagePath && /^images\/[0-9a-z.-]+\.(png|jpg|webp)$/.test(it.imagePath) ? it.imagePath : null,
         paper_id: input.paperId && UUID.test(input.paperId) ? input.paperId : null,
+        submission_id: submissionId,
       })
       .select("id")
       .single();

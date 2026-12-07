@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export type ZecTab = "overview" | "applications" | "learners" | "requests" | "bank" | "exams" | "marking" | "monitor" | "settings";
+export type ZecTab = "overview" | "applications" | "learners" | "requests" | "teachers" | "submissions" | "bank" | "exams" | "marking" | "monitor" | "settings";
 
 export function ZecNav({ active }: { active: ZecTab }) {
   const items: { id: ZecTab; label: string; href: string }[] = [
@@ -8,6 +8,8 @@ export function ZecNav({ active }: { active: ZecTab }) {
     { id: "applications", label: "Applications", href: "/admin/zec/applications" },
     { id: "learners", label: "Learners", href: "/admin/zec/learners" },
     { id: "requests", label: "Requests", href: "/admin/zec/requests" },
+    { id: "teachers", label: "Teachers", href: "/admin/zec/teachers" },
+    { id: "submissions", label: "Teacher submissions", href: "/admin/zec/submissions" },
     { id: "bank", label: "Question bank", href: "/admin/zec/bank" },
     { id: "exams", label: "Examinations", href: "/admin/zec/exams" },
     { id: "marking", label: "Marking & results", href: "/admin/zec/marking" },
