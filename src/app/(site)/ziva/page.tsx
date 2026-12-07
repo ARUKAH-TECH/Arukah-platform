@@ -70,6 +70,27 @@ export default async function ZivaPage() {
       />
       <ProgrammesSection branch="ziva" />
 
+      <section id="zec" className="scroll-mt-20 py-10">
+        <Container>
+          <div className="mx-auto max-w-4xl rounded-3xl border-2 border-brand-primary bg-white p-6 shadow-md sm:p-8 dark:bg-white/5">
+            <p className="text-xs font-bold uppercase tracking-wide text-brand-primary-text">New · Online examinations</p>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight">ZIVA Examination Consult (ZEC)</h2>
+            <p className="mt-3 leading-7 text-foreground/80">
+              Examinations for JHS learners (B7 to B9), written on a phone or computer. Learners register with only their school name and class, and
+              use the ZIVA ID they are given as their index number. Answers are typed or chosen on the screen, so no handwriting upload is needed.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <a href="/zec" className="inline-flex items-center justify-center rounded-full bg-brand-primary px-6 py-3 text-sm font-semibold text-brand-on-primary hover:bg-brand-primary-hover">
+                Open ZEC: sign in
+              </a>
+              <a href="/zec/register" className="inline-flex items-center justify-center rounded-full border border-brand-primary-text px-6 py-3 text-sm font-semibold text-brand-primary-text hover:bg-brand-primary hover:text-brand-on-primary">
+                Register for ZEC
+              </a>
+            </div>
+          </div>
+        </Container>
+      </section>
+
       <div id="learners-work" className="scroll-mt-20">
         <ProjectsSection branch="ziva" eyebrow="Our learners" title="Learners' work and projects" />
       </div>

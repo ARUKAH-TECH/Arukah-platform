@@ -139,6 +139,13 @@ export default async function Home() {
               href="/literacy"
               logo={{ src: "/branding/ziva-literacy/logo.webp", width: 128, height: 128 }}
             />
+            <BusinessCard
+              brand="ziva"
+              name="ZIVA Examination Consult (ZEC)"
+              description="Online examinations for JHS learners (B7 to B9). Register with your school name, write on your phone and get your results."
+              href="/zec"
+              logo={brands.ziva.logo}
+            />
             <BusinessCard brand="books" name="ZIVARUKAH BOOKS" description={t.text("booksCard")} href="/books" logo={brands.arukah.logo} />
             <BusinessCard brand="books" name="Online programmes" description="Classes, trainings and ministry programmes on Zoom and Google Meet. Register for your code." href="/programmes" logo={brands.arukah.logo} />
           </div>

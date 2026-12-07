@@ -9,6 +9,7 @@ export function NotFoundContent() {
     { href: "/tech", label: "ARUKAH TECH" },
     { href: "/ziva", label: "ZIVA Special Classes" },
     { href: "/literacy", label: "ZIVA Learning app" },
+    { href: "/zec", label: "ZIVA Examination Consult" },
     { href: "/books", label: "ZIVARUKAH BOOKS" },
     { href: "/programmes", label: "Online programmes" },
     { href: "/ministry", label: "Repent Online Ministries" },
