@@ -33,7 +33,7 @@ const GROUPS: { id: SubGroup; title: string }[] = [
 export default async function TeacherHome() {
   const me = await requireTeacher();
   const s = db();
-  const [subjects, { data: subs }, { data: notes }] = await Promise.all([
+  const [subjects, { data: subs }, { data: notes }, { data: myCode }] = await Promise.all([
     allowedSubjects(me.id),
     s
       .from("zec_submissions")
@@ -41,6 +41,7 @@ export default async function TeacherHome() {
       .eq("teacher_id", me.id)
       .order("updated_at", { ascending: false }),
     s.from("zec_teacher_notifications").select("id, title, body, link, created_at, read_at").eq("teacher_id", me.id).order("created_at", { ascending: false }).limit(20),
+    s.from("zec_invite_codes").select("code").eq("owner_teacher_id", me.id).is("revoked_at", null).maybeSingle(),
   ]);
   const rows = (subs ?? []) as unknown as Row[];
   const unread = (notes ?? []).filter((n) => !n.read_at).length;
@@ -77,6 +78,13 @@ export default async function TeacherHome() {
         <Link href="/zec/teacher/submit" className="inline-flex w-full items-center justify-center rounded-full bg-[#0b3d91] px-5 py-3 text-base font-semibold text-white">
           ➕ Submit a new examination
         </Link>
+      )}
+
+      {myCode && me.status === "approved" && (
+        <Card title="Your invitation code for learners">
+          <p className="rounded-xl bg-[#0b3d91]/10 px-4 py-3 text-center font-mono text-2xl font-bold tracking-wider">{myCode.code}</p>
+          <p className="mt-2 text-sm">Give this code to JHS learners. They register at zivarukah.com/zec/register and get their ZEC ID at once.</p>
+        </Card>
       )}
 
       <div id="subjects" className="scroll-mt-4">

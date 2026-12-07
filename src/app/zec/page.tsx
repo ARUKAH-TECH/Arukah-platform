@@ -36,7 +36,7 @@ export default async function ZecHome() {
         </Card>
         <Card title="New learner?">
           <p className="text-sm leading-6 text-foreground/75">
-            You need an invitation code from ZIVA or from a learner already on ZEC. Your application is checked and approved before you can write examinations.
+            You need an invitation code from ZIVA, a teacher or a learner already on ZEC. You get your ZEC ID as soon as you register.
           </p>
           <div className="mt-4 flex flex-col gap-3">
             <Link href="/zec/register" className={button}>
