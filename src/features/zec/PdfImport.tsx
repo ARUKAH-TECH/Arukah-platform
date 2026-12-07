@@ -92,14 +92,39 @@ type Raw = { key: string; parentKey: string | null; label: string; prompt: strin
 // never see them while writing:
 //   1. A heading such as "MARKING SCHEME", "ANSWERS" or "ANSWER KEY": everything after it.
 //   2. A line (or the end of a line) starting "Answer:", "Ans:", "Correct answer:", "Solution:" or "Marking points:".
-const SCHEME_HEAD = /^\s*(?:marking\s+scheme|mark(?:ing)?\s+guide|mark\s+scheme|answer\s+key|answers?|solutions?|suggested\s+answers?)\s*[:.]?\s*$/i;
+// Also catches headings with words after them, e.g. "ANSWER KEY – TEACHER'S COPY", "MARKING SCHEME FOR SECTION A".
+const SCHEME_HEAD =
+  /^\s*(?:marking\s+scheme|mark(?:ing)?\s+guide|mark\s+scheme|answer\s+key|answer\s+sheet|answers?|solutions?|suggested\s+answers?)\b(?:\s*[:.]?\s*$|\s*[:.\-–—(].*$|\s+(?:for|to|teacher'?s?|section|key|copy|only)\b.*$)/i;
+const NUM_LINE = /^\s*(?:Q(?:uestion)?\.?\s*)?(\d{1,3})\s*[.):\-]?\s+(.*)$/i;
 const INLINE_ANS = /^(.*?)\b(?:ans(?:wer)?s?|correct\s+answer|solution|marking\s+(?:scheme|points?))\s*:\s*(.+)$/i;
 
 /** Splits off a marking-scheme section that follows the questions. */
 export function splitScheme(lines: string[]): { qLines: string[]; sLines: string[] } {
-  // Only a heading after some questions counts (not one in the instructions at the top).
-  const at = lines.findIndex((l, i) => i > 3 && SCHEME_HEAD.test(l));
-  return at < 0 ? { qLines: lines, sLines: [] } : { qLines: lines.slice(0, at), sLines: lines.slice(at + 1) };
+  // 1. A heading after some questions (not one in the instructions at the top).
+  let at = lines.findIndex((l, i) => i > 3 && SCHEME_HEAD.test(l));
+  let skip = 1;
+  // 2. No heading: the numbering starts again at 1 with short lines ("1 B", "2. A") = an answer list.
+  if (at < 0) {
+    let highest = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(NUM_LINE);
+      if (!m) continue;
+      const n = Number(m[1]);
+      if (n === 1 && highest >= 3 && m[2].replace(MARKS, "").trim().length <= 40) {
+        const next = lines.slice(i + 1, i + 4).filter((l) => NUM_LINE.test(l));
+        if (next.length >= 2 && next.every((l) => (l.match(NUM_LINE)?.[2] ?? "").replace(MARKS, "").trim().length <= 60)) {
+          at = i;
+          skip = 0;
+          break;
+        }
+      }
+      highest = Math.max(highest, n);
+    }
+  }
+  if (at < 0) return { qLines: lines, sLines: [] };
+  // Answer lines like "1 B" (no dot) are read as "1. B".
+  const sLines = lines.slice(at + skip).map((l) => l.replace(/^\s*(\d{1,3})\s+(?=\S)/, "$1. "));
+  return { qLines: lines.slice(0, at), sLines };
 }
 
 /** Questions with any answers found in the paper moved into `scheme` (hidden from learners). */
