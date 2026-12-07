@@ -89,8 +89,8 @@ export async function archiveQuestion(f: FormData) {
 export async function uploadTicket(kind: "paper" | "image", fileName: string): Promise<{ path: string; token: string } | { error: string }> {
   await requireAdmin();
   const ext = (fileName.split(".").pop() ?? "").toLowerCase();
-  const okExt = kind === "paper" ? ["pdf"] : ["png", "jpg", "jpeg", "webp"];
-  if (!okExt.includes(ext)) return { error: kind === "paper" ? "Choose a PDF file." : "Choose a PNG, JPG or WEBP picture." };
+  const okExt = kind === "paper" ? ["pdf", "docx", "doc"] : ["png", "jpg", "jpeg", "webp"];
+  if (!okExt.includes(ext)) return { error: kind === "paper" ? "Choose a PDF or Word file." : "Choose a PNG, JPG or WEBP picture." };
   const path = `${kind === "paper" ? "papers" : "images"}/${new Date().toISOString().slice(0, 10)}-${randomBytes(8).toString("hex")}.${ext === "jpeg" ? "jpg" : ext}`;
   const { data, error } = await db().storage.from("zec-files").createSignedUploadUrl(path);
   if (error || !data) return { error: "Upload could not start. Please try again." };
@@ -99,7 +99,7 @@ export async function uploadTicket(kind: "paper" | "image", fileName: string): P
 
 export async function registerPaper(kind: "questions" | "scheme", title: string, path: string): Promise<{ id?: string; error?: string }> {
   await requireAdmin();
-  if (!/^papers\/[0-9a-z.-]+\.pdf$/.test(path)) return { error: "Unknown file." };
+  if (!/^papers\/[0-9a-z.-]+\.(pdf|docx|doc)$/.test(path)) return { error: "Unknown file." };
   const t = title.trim().slice(0, 160) || "Untitled paper";
   const { data, error } = await db().from("zec_papers").insert({ kind, title: t.length < 2 ? "Paper" : t, storage_path: path }).select("id").single();
   if (error || !data) return { error: "Could not save the paper." };
@@ -208,7 +208,7 @@ export async function applyScheme(input: { questionPaperId: string; schemePaperI
 /** Short-lived link to view a private ZEC file (admin). */
 export async function adminFileLink(path: string): Promise<string | null> {
   await requireAdmin();
-  if (!/^(papers|images)\/[0-9a-z.-]+\.(pdf|png|jpg|webp)$/.test(path)) return null;
+  if (!/^(papers|images)\/[0-9a-z.-]+\.(pdf|docx|doc|png|jpg|webp)$/.test(path)) return null;
   const { data } = await db().storage.from("zec-files").createSignedUrl(path, 600);
   return data?.signedUrl ?? null;
 }

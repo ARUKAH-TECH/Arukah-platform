@@ -58,7 +58,7 @@ export default async function SubmitExam({ searchParams }: PageProps<"/zec/teach
       ) : (
         <Card>
           <ol className="mb-4 list-decimal space-y-1 pl-5 text-sm leading-6 text-foreground/80">
-            <li>Fill in the details and upload the question paper and the marking scheme (both PDF).</li>
+            <li>Fill in the details and upload the question paper and the marking scheme (PDF or Word: .pdf, .docx or .doc).</li>
             <li>The system checks the timetable. If your time clashes with another examination for the same class, it chooses another time.</li>
             <li>The administrator checks your paper and scheme, then approves it, returns it for correction, or rejects it.</li>
           </ol>

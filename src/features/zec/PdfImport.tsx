@@ -12,6 +12,25 @@ import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/fe
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
 const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 const TESSERACT = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+const MAMMOTH = "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";
+
+/** "pdf", "docx" or "doc", from a file name or a storage path (signed URLs keep the path before "?"). */
+export function docKind(name: string): "pdf" | "docx" | "doc" {
+  const ext = (name.split("?")[0].split(".").pop() ?? "").toLowerCase();
+  return ext === "docx" ? "docx" : ext === "doc" ? "doc" : "pdf";
+}
+
+function loadMammoth(): Promise<any> {
+  const w = window as any;
+  if (w.mammoth) return Promise.resolve(w.mammoth);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = MAMMOTH;
+    s.onload = () => resolve(w.mammoth);
+    s.onerror = () => reject(new Error("the Word reader could not load (check your internet)"));
+    document.head.appendChild(s);
+  });
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const nativeImport = new Function("u", "return import(u)") as (u: string) => Promise<any>;
@@ -176,7 +195,9 @@ export function PdfImport({
       setStatus(t.error);
       return null;
     }
-    const { error } = await createClient().storage.from("zec-files").uploadToSignedUrl(t.path, t.token, file);
+    const type = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", doc: "application/msword" } as const;
+    const contentType = kind === "paper" ? type[docKind(t.path)] : file.type || "image/jpeg";
+    const { error } = await createClient().storage.from("zec-files").uploadToSignedUrl(t.path, t.token, file, { contentType });
     if (error) {
       setStatus("Upload failed. Please try again.");
       return null;
@@ -191,15 +212,15 @@ export function PdfImport({
     setDrafts([]);
     setScheme([]);
     try {
-      setStatus("Uploading the PDF…");
+      setStatus("Uploading the file…");
       const path = await upload(file, "paper");
       if (!path) return;
-      const reg = await registerPaper(mode, file.name.replace(/\.pdf$/i, ""), path);
+      const reg = await registerPaper(mode, file.name.replace(/\.(pdf|docx?)$/i, ""), path);
       if (reg.error) return setStatus(reg.error);
       setPaperId(reg.id ?? null);
-      await readDoc(await file.arrayBuffer(), mode);
+      await readDoc(await file.arrayBuffer(), mode, docKind(file.name));
     } catch (e) {
-      setStatus(`Could not read this PDF: ${(e as Error).message}`);
+      setStatus(`Could not read this file: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -216,18 +237,44 @@ export function PdfImport({
     setScheme([]);
     try {
       setPaperId(src.id);
-      setStatus("Opening the teacher's PDF…");
+      setStatus("Opening the teacher's file…");
       const res = await fetch(src.url);
       if (!res.ok) throw new Error("the file could not be opened (the link may have expired: reload the page)");
-      await readDoc(await res.arrayBuffer(), which);
+      await readDoc(await res.arrayBuffer(), which, docKind(new URL(src.url).pathname));
     } catch (e) {
-      setStatus(`Could not read this PDF: ${(e as Error).message}`);
+      setStatus(`Could not read this file: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
   }
 
-  async function readDoc(bytes: ArrayBuffer, kind: "questions" | "scheme") {
+  async function readDoc(bytes: ArrayBuffer, kind: "questions" | "scheme", type: "pdf" | "docx" | "doc" = "pdf") {
+    if (type === "doc") {
+      setStatus(
+        "This is an old Word file (.doc), which cannot be read here. Open it with the button above and type the questions, or ask the teacher to save it as .docx or PDF and resubmit.",
+      );
+      return;
+    }
+    if (type === "docx") {
+      setStatus("Reading the Word file…");
+      setPdf(null);
+      setPages(0);
+      const mammoth = await loadMammoth();
+      const { value } = await mammoth.extractRawText({ arrayBuffer: bytes });
+      const all = String(value)
+        .split(/\n+/)
+        .map((x: string) => x.trim())
+        .filter(Boolean);
+      const raw = parseQuestions(all);
+      if (kind === "questions") {
+        setDrafts(toDrafts(raw));
+        setStatus(`${raw.length} questions and parts found. Pictures in Word files are not copied: attach them below with "Add a picture". Check each one, then save.`);
+      } else {
+        setScheme(raw.map((r) => ({ label: r.label, text: [r.prompt, ...r.options].join("\n").trim() })));
+        setStatus(`${raw.length} answers found. Check them, choose the question paper, then save.`);
+      }
+      return;
+    }
     {
       setStatus("Reading the PDF…");
       const lib = await loadPdfjs();
@@ -333,12 +380,12 @@ export function PdfImport({
               2. Read the marking scheme
             </button>
           </div>
-          <p>Or upload a corrected PDF below.</p>
+          <p>Or upload a corrected PDF or Word file below.</p>
         </div>
       )}
       <label className="text-sm font-semibold">
-        Choose the {mode === "questions" ? "question paper" : "marking scheme"} PDF
-        <input type="file" accept="application/pdf" disabled={busy} onChange={(e) => void onFile(e.target.files?.[0])} className={fieldClasses} />
+        Choose the {mode === "questions" ? "question paper" : "marking scheme"} (PDF or Word)
+        <input type="file" accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" disabled={busy} onChange={(e) => void onFile(e.target.files?.[0])} className={fieldClasses} />
       </label>
       {status && <p className="rounded-lg bg-black/5 p-3 text-sm dark:bg-white/10">{status}</p>}
       {result && <p className="rounded-lg bg-green-50 p-3 text-sm font-semibold text-green-900">{result}</p>}
@@ -421,6 +468,7 @@ export function PdfImport({
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   {d.imagePath ? <span className="font-semibold text-green-800">🖼️ Picture attached</span> : <span className="text-foreground/60">No picture</span>}
+                  {pages > 0 && (
                   <select defaultValue="" onChange={(e) => void attachPage(i, Number(e.target.value))} disabled={busy} className={`${fieldClasses} mt-0 w-auto text-xs`}>
                     <option value="">Use a PDF page as the picture…</option>
                     {Array.from({ length: pages }, (_, n) => (
@@ -429,6 +477,7 @@ export function PdfImport({
                       </option>
                     ))}
                   </select>
+                  )}
                   <label className="cursor-pointer underline">
                     or upload a picture
                     <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => void attachFile(i, e.target.files?.[0])} />
