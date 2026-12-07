@@ -1,5 +1,6 @@
 import "server-only";
 import { currentLearner, db } from "@/server/zec/core";
+import { buildPlan, position, type PlanItem, type PlanQ } from "@/server/zec/plan";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -59,4 +60,36 @@ export async function autoMark(attemptId: string) {
     });
   }
   if (rows.length) await s.from("zec_answers").upsert(rows, { onConflict: "attempt_id,question_id" });
+}
+
+// ---------- timer for each question
+
+
+const planCache = new Map<string, { at: number; plan: PlanItem[]; durationMs: number }>();
+
+/** The question-by-question timing for an examination (questions are frozen once published). */
+export async function examPlan(examId: string): Promise<{ plan: PlanItem[]; durationMs: number }> {
+  const hit = planCache.get(examId);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit;
+  const s = db();
+  const [{ data: exam }, { data: qs }] = await Promise.all([
+    s.from("zec_exams").select("duration_min, sections").eq("id", examId).single(),
+    s.from("zec_exam_questions").select("id, parent_eq_id, label, qtype, marks, is_drawing").eq("exam_id", examId).order("sort"),
+  ]);
+  const durationMin = Number(exam?.duration_min ?? 0);
+  const value = { at: Date.now(), plan: buildPlan((qs ?? []) as PlanQ[], exam?.sections, durationMin), durationMs: durationMin * 60_000 };
+  planCache.set(examId, value);
+  return value;
+}
+
+/** Clock + current question for a live attempt. */
+export async function roomState(attempt: { id: string; exam_id: string }) {
+  const clock = await advance(attempt.id);
+  const [{ plan, durationMs }, { data: a }] = await Promise.all([examPlan(attempt.exam_id), db().from("zec_attempts").select("q_index").eq("id", attempt.id).single()]);
+  const elapsed = durationMs - clock.remaining;
+  const pos = position(plan, elapsed, Number(a?.q_index ?? 0));
+  // The answer typed in the last seconds of a question still saves for 5 seconds after it closes.
+  const prev = pos.index > 0 ? plan[pos.index - 1] : null;
+  const graceId = prev && elapsed >= prev.endMs && elapsed - prev.endMs < 5_000 ? prev.id : null;
+  return { ...clock, index: pos.index, left: pos.left, count: plan.length, currentId: plan[pos.index]?.id ?? null, graceId };
 }

@@ -1,16 +1,18 @@
 import { db } from "@/server/zec/core";
-import { advance, ownAttempt } from "@/server/zec/attempt";
+import { ownAttempt, roomState } from "@/server/zec/attempt";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
-// Saves one answer. Refused once the attempt is submitted or its time is over.
+// Saves one answer: only for the question the learner is on now (each question has its own time).
+// Refused once the question's time is over, or the attempt is submitted or its time is over.
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { attemptId?: unknown; questionId?: unknown; text?: unknown; choice?: unknown; flagged?: unknown };
   const a = await ownAttempt(body.attemptId);
   if (!a) return Response.json({ error: "not allowed" }, { status: 403 });
-  const clock = await advance(a.id);
+  const clock = await roomState(a);
   if (clock.status !== "in_progress") return Response.json({ ...clock, saved: false });
   if (typeof body.questionId !== "string" || !UUID.test(body.questionId)) return Response.json({ error: "bad question" }, { status: 400 });
+  if (body.questionId !== clock.currentId && body.questionId !== clock.graceId) return Response.json({ ...clock, saved: false, locked: true }, { headers: { "cache-control": "no-store" } });
   const { data: q } = await db().from("zec_exam_questions").select("id, qtype, is_drawing").eq("id", body.questionId).eq("exam_id", a.exam_id).maybeSingle();
   if (!q || q.qtype === "heading" || q.is_drawing) return Response.json({ error: "bad question" }, { status: 400 });
   const row: Record<string, unknown> = { attempt_id: a.id, question_id: q.id, updated_at: new Date().toISOString() };
