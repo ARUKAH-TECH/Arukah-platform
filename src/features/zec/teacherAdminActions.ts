@@ -101,6 +101,28 @@ export async function saveScheduleSettings(f: FormData) {
   revalidatePath("/admin/zec/settings");
 }
 
+/**
+ * Deletes a subject the administrator added. Built-in GES subjects cannot be
+ * deleted. A subject already used by questions, examinations or submissions
+ * is archived instead, so no records are lost.
+ */
+export async function deleteSubject(f: FormData) {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return;
+  const s = db();
+  const { data: sub } = await s.from("zec_subjects").select("id, name, is_core").eq("id", id).maybeSingle();
+  if (!sub || sub.is_core) return;
+  const { error } = await s.from("zec_subjects").delete().eq("id", id).eq("is_core", false);
+  if (error) {
+    await s.from("zec_subjects").update({ status: "archived" }).eq("id", id);
+    await logActivity(null, "admin", "subject archived (in use, not deleted)", { subject: sub.name });
+  } else {
+    await logActivity(null, "admin", "subject deleted", { subject: sub.name });
+  }
+  revalidatePath("/admin/zec/settings");
+}
+
 export async function setMathsScience(f: FormData) {
   await requireAdmin();
   const id = text(f, "id");

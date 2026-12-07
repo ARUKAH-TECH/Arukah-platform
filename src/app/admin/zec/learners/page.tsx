@@ -4,12 +4,15 @@ import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { newReferral, promoteLearner, revokeReferral, setLearnerStatus } from "@/features/zec/adminActions";
+import { setFeeExempt } from "@/features/zec/feeAdminActions";
 import { ZecNav, box, when } from "../ZecNav";
 
 export const metadata: Metadata = { title: "ZEC learners" };
 export const dynamic = "force-dynamic";
 
 type Row = {
+  fee_exempt: boolean;
+  paid_until: string | null;
   id: string;
   ziva_id: string;
   school: string;
@@ -35,7 +38,7 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
   const [{ data }, { data: classes }, { data: refs }] = await Promise.all([
     s
       .from("zec_learners")
-      .select("id, ziva_id, school, status, class_id, missed_count, last_login_at, decided_at, zec_classes(name), inviter:zec_learners!zec_learners_inviter_learner_id_fkey(ziva_id)")
+      .select("id, ziva_id, school, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, paid_until, zec_classes(name), inviter:zec_learners!zec_learners_inviter_learner_id_fkey(ziva_id)")
       .in("status", ["approved", "inactive", "suspended"])
       .order("ziva_id"),
     s.from("zec_classes").select("id, name").eq("is_active", true).order("sort"),
@@ -64,7 +67,8 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
               {r.school} · {r.zec_classes.name}
             </p>
             <p className="text-xs text-foreground/60">
-              Approved {when(r.decided_at)} · last sign-in {r.last_login_at ? when(r.last_login_at) : "never"} · invited by {r.inviter?.ziva_id ?? "general code"} · missed in a row: {r.missed_count}
+              Fee: {r.fee_exempt ? "free" : r.paid_until && Date.parse(r.paid_until) > Date.now() ? `paid until ${when(r.paid_until)}` : "not paid"} · Approved{" "}
+              {when(r.decided_at)} · last sign-in {r.last_login_at ? when(r.last_login_at) : "never"} · invited by {r.inviter?.ziva_id ?? "general code"} · missed in a row: {r.missed_count}
             </p>
             <p className="mt-1 text-xs">
               Referral code: <span className="font-mono font-semibold">{refOf.get(r.id) ?? "none"}</span> · Report:{" "}
@@ -79,6 +83,11 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
             <details className="mt-2">
               <summary className="cursor-pointer text-sm font-medium">Manage</summary>
               <div className="mt-3 flex flex-wrap items-end gap-2">
+                <form action={setFeeExempt}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="on" value={r.fee_exempt ? "0" : "1"} />
+                  <button className={secondaryButtonClasses}>{r.fee_exempt ? "Make paying" : "Make free (no fee)"}</button>
+                </form>
                 {r.status !== "suspended" && (
                   <form action={setLearnerStatus}>
                     <input type="hidden" name="id" value={r.id} />

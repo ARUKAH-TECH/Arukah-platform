@@ -7,6 +7,8 @@ import { ChangePasswordForm } from "@/features/zec/forms";
 import { CorrectionForm, DeletionForm } from "@/features/zec/requestForms";
 import { Card } from "../Card";
 import { InstallZec } from "@/features/zec/ZecApp";
+import { feePaymentsOn, feeState, monthlyFee } from "@/server/zec/fees";
+import { payFee } from "@/features/zec/feeActions";
 
 export const metadata: Metadata = { title: "My dashboard" };
 export const dynamic = "force-dynamic";
@@ -41,8 +43,13 @@ function ExamLine({ e, right }: { e: Exam; right: React.ReactNode }) {
   );
 }
 
-export default async function LearnerHome() {
+export default async function LearnerHome({ searchParams }: PageProps<"/zec/home">) {
   const me = await requireLearner();
+  const sp = await searchParams;
+  const [fee, feeAmount] = await Promise.all([feeState(me.id), monthlyFee()]);
+  const paidNote =
+    sp.paid === "paid" ? "Payment received. Thank you!" : sp.paid === "pending" ? "Your payment is still being confirmed. Refresh this page in a minute." : sp.paid === "failed" ? "The payment did not go through. You were not charged for a month. Please try again." : "";
+  const showDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" });
   const s = db();
   const now = Date.now();
   const [{ data: ref }, { data: examsData }, { data: attempts }, { data: notes }, { data: classes }, { data: pending }] = await Promise.all([
@@ -134,6 +141,45 @@ export default async function LearnerHome() {
           Your account is <strong>inactive</strong>. You can see your records, but you cannot start examinations until ZIVA reactivates your account.
         </p>
       )}
+
+      <div id="fee" className="scroll-mt-4">
+        {fee.exempt ? (
+          <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">✅ No monthly fee for you: you joined with a free ZIVA code.</p>
+        ) : (
+          <Card title={fee.due ? `Monthly fee: GH₵${feeAmount}` : "Monthly fee"}>
+            {paidNote && <p className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-950">{paidNote}</p>}
+            {typeof sp.feeproblem === "string" && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{sp.feeproblem.slice(0, 200)}</p>}
+            {fee.due ? (
+              <>
+                <p className="text-sm leading-6">
+                  Pay GH₵{feeAmount} to write examinations for one month. Pay with Mobile Money (or card) through Paystack; your network sends the MoMo SMS as your
+                  receipt.
+                </p>
+                {feePaymentsOn() ? (
+                  <form action={payFee} className="mt-3">
+                    <button className="w-full rounded-full bg-[#0b3d91] px-5 py-3 font-semibold text-white">Pay GH₵{feeAmount} now</button>
+                  </form>
+                ) : (
+                  <p className="mt-3 text-sm text-amber-900">Online payment is not switched on yet. Please contact ZIVA on WhatsApp.</p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="text-sm">
+                  Paid until <strong>{showDate(fee.paidUntil!)}</strong>.
+                </p>
+                {feePaymentsOn() && (
+                  <form action={payFee} className="mt-3">
+                    <button className="w-full rounded-full border border-[#0b3d91] px-5 py-2.5 text-sm font-semibold text-[#0b3d91] dark:text-white">
+                      Pay the next month early (GH₵{feeAmount})
+                    </button>
+                  </form>
+                )}
+              </>
+            )}
+          </Card>
+        )}
+      </div>
 
       <div id="exams" className="grid scroll-mt-4 gap-5">
         {ongoing.length > 0 && (

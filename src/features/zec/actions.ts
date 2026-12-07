@@ -36,12 +36,15 @@ export async function lookupInvite(code: string): Promise<{ ok: boolean; inviter
     .maybeSingle();
   const row = data as unknown as { kind: string; revoked_at: string | null; zec_academic_years: { is_active: boolean } | null; owner: { ziva_id: string; status: string } | null } | null;
   const valid =
-    row && !row.revoked_at && (row.kind === "general" ? row.zec_academic_years?.is_active : row.owner && ["approved", "inactive"].includes(row.owner.status));
+    row && !row.revoked_at && (row.kind === "free" || (row.kind === "general" ? row.zec_academic_years?.is_active : row.owner && ["approved", "inactive"].includes(row.owner.status)));
   if (!valid) {
     await recordAttempt("invite-lookup", false);
     return { ok: false, message: "This invitation code is not valid. Ask the person who invited you for a new one." };
   }
-  return { ok: true, inviter: row.kind === "general" ? "ZIVA EXAMINATION CONSULT (general code)" : `Learner ${row.owner!.ziva_id}` };
+  return {
+    ok: true,
+    inviter: row.kind === "free" ? "ZIVA EXAMINATION CONSULT (free code: no monthly fee)" : row.kind === "general" ? "ZIVA EXAMINATION CONSULT (general code)" : `Learner ${row.owner!.ziva_id}`,
+  };
 }
 
 export async function register(_: FormState, f: FormData): Promise<FormState> {
@@ -69,7 +72,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
     .maybeSingle();
   const invite = inv as unknown as { id: string; kind: string; revoked_at: string | null; owner_learner_id: string | null; zec_academic_years: { is_active: boolean } | null; owner: { status: string } | null } | null;
   const inviteOk =
-    invite && !invite.revoked_at && (invite.kind === "general" ? invite.zec_academic_years?.is_active : invite.owner && ["approved", "inactive"].includes(invite.owner.status));
+    invite && !invite.revoked_at && (invite.kind === "free" || (invite.kind === "general" ? invite.zec_academic_years?.is_active : invite.owner && ["approved", "inactive"].includes(invite.owner.status)));
   if (!inviteOk) {
     await recordAttempt("register", false);
     return { error: "This invitation code is not valid.", data: keep };
@@ -94,6 +97,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
         inviter_learner_id: invite!.kind === "referral" ? invite!.owner_learner_id : null,
         password_hash,
         parent_consent: true,
+        fee_exempt: invite!.kind === "free",
       })
       .select("id")
       .single();

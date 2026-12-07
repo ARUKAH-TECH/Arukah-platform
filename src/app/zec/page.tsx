@@ -74,7 +74,7 @@ export default async function ZecHome() {
               <li key={c}>📝 {c}</li>
             ))}
           </ul>
-          <p className="mt-4 text-sm text-foreground/70">Subjects: all JHS subjects, including English, Mathematics, Integrated Science, Social Studies, RME, Computing, Career Technology, Creative Arts and Design, Ghanaian Language, French, Arabic and PHE.</p>
+          <p className="mt-4 text-sm text-foreground/70">Subjects: English Language, Mathematics, Integrated Science, Social Studies, RME, Computing, Career Technology, and Creative Arts and Design.</p>
         </Card>
         <Card title="Benefits for learners">
           <ul className="space-y-2 text-sm leading-6">

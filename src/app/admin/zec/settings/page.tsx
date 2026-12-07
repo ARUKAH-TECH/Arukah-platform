@@ -4,7 +4,7 @@ import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { saveCategory, saveClassSubjects, saveGrades, saveSubject, setSubjectStatus, toggleCategory } from "@/features/zec/adminActions";
-import { saveScheduleSettings, setMathsScience } from "@/features/zec/teacherAdminActions";
+import { deleteSubject, saveScheduleSettings, setMathsScience } from "@/features/zec/teacherAdminActions";
 import { RATE_LABELS, zecSettings } from "@/server/zec/schedule";
 import { ZecNav, box } from "../ZecNav";
 
@@ -15,7 +15,7 @@ export default async function ZecSettings() {
   const admin = await requireAdmin();
   const s = db();
   const [{ data: subjects }, { data: classes }, { data: links }, { data: cats }, { data: grades }, settings] = await Promise.all([
-    s.from("zec_subjects").select("id, code, name, status, maths_science").order("name"),
+    s.from("zec_subjects").select("id, code, name, status, maths_science, is_core").order("name"),
     s.from("zec_classes").select("id, code, name").eq("is_active", true).order("sort"),
     s.from("zec_class_subjects").select("class_id, subject_id"),
     s.from("zec_categories").select("id, name, is_active").order("sort"),
@@ -38,8 +38,15 @@ export default async function ZecSettings() {
               <span>
                 <span className="font-mono font-semibold">{sub.code}</span> · {sub.name} · <em>{sub.status}</em>
                 {sub.maths_science && <span className="ml-1 rounded-full bg-blue-100 px-2 text-xs text-blue-950">Maths/Science</span>}
+                {sub.is_core && <span className="ml-1 rounded-full bg-green-100 px-2 text-xs text-green-900">GES</span>}
               </span>
               <span className="flex flex-wrap gap-2">
+                {!sub.is_core && (
+                  <form action={deleteSubject}>
+                    <input type="hidden" name="id" value={sub.id} />
+                    <button className="rounded-full border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-700">Delete</button>
+                  </form>
+                )}
                 <form action={setMathsScience}>
                   <input type="hidden" name="id" value={sub.id} />
                   <input type="hidden" name="on" value={sub.maths_science ? "0" : "1"} />
@@ -71,7 +78,8 @@ export default async function ZecSettings() {
         </form>
         <p className="mt-2 text-xs text-foreground/60">Archive a subject instead of deleting it, so past examinations keep their records.</p>
         <p className="mt-1 text-xs text-foreground/60">
-          Teachers can only be given active subjects. Mark Mathematics and Integrated Science as &quot;Maths/Science&quot;: a teacher assigned to one can then submit
+          Subjects marked GES are built in and cannot be deleted. A subject you added can be deleted; if it is already used by questions or
+          examinations it is archived instead, so nothing is lost. Teachers can only be given active subjects. Mark Mathematics and Integrated Science as &quot;Maths/Science&quot;: a teacher assigned to one can then submit
           for both.
         </p>
       </section>

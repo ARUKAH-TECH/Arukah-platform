@@ -4,6 +4,7 @@ import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { activateYear, addYear, renewGeneralCode, saveClass } from "@/features/zec/adminActions";
+import { newFreeCode, revokeFreeCode } from "@/features/zec/feeAdminActions";
 import { markAlertsRead } from "@/features/zec/requestActions";
 import Link from "next/link";
 import { ZecNav, box } from "./ZecNav";
@@ -210,6 +211,8 @@ export default async function ZecOverview() {
         )}
       </section>
 
+      <FreeCodes />
+
       <section className={`${box} mt-6`}>
         <h2 className="font-semibold">Academic years</h2>
         <ul className="mt-3 divide-y divide-black/5 dark:divide-white/10">
@@ -259,5 +262,41 @@ export default async function ZecOverview() {
         <p className="mt-2 text-xs text-foreground/60">Using an existing code renames that class.</p>
       </section>
     </AdminShell>
+  );
+}
+
+/** Free invitation codes: learners who join with one never pay the monthly fee. */
+async function FreeCodes() {
+  const { data } = await db().from("zec_invite_codes").select("id, code, label, created_at").eq("kind", "free").is("revoked_at", null).order("created_at");
+  const { data: used } = await db().from("zec_learners").select("invite_code_id").eq("fee_exempt", true);
+  const count = (id: string) => (used ?? []).filter((u) => u.invite_code_id === id).length;
+  return (
+    <section className={`${box} mt-6`}>
+      <h2 className="font-semibold">Free codes (no monthly fee)</h2>
+      <p className="mt-1 text-sm text-foreground/70">
+        Give a free code to Paradise Hope School learners. Everyone who joins with the general code or a learner&apos;s referral code pays the monthly fee
+        after approval.
+      </p>
+      <ul className="mt-3 flex flex-col gap-2">
+        {(data ?? []).map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/10 p-3 dark:border-white/10">
+            <span>
+              <span className="font-mono text-lg font-bold tracking-wider">{c.code}</span> · {c.label} · {count(c.id)} learners
+            </span>
+            <form action={revokeFreeCode}>
+              <input type="hidden" name="id" value={c.id} />
+              <button className={secondaryButtonClasses}>Stop this code</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+      <form action={newFreeCode} className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="text-sm">
+          For (school or group)
+          <input name="label" required defaultValue={(data ?? []).length ? "" : "Paradise Hope School"} className={fieldClasses} />
+        </label>
+        <button className={primaryButtonClasses}>Make a free code</button>
+      </form>
+    </section>
   );
 }
