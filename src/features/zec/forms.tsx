@@ -69,7 +69,9 @@ export function RegisterForm({ classes }: { classes: { id: string; name: string 
           <strong>Write both down now.</strong> The recovery code is shown only once. Sign in with your ZEC ID and the password you chose.
         </p>
         {state.data.free === "1" ? (
-          <p className="text-sm text-green-800">You joined with a free code: there is no monthly fee for you.</p>
+          <p className="text-sm text-green-800">You joined with a free code before fees start: there is no monthly fee for you.</p>
+        ) : state.data.feesFrom ? (
+          <p className="text-sm text-green-800">ZEC is free until {state.data.feesFrom}. From then a monthly fee is paid on your dashboard.</p>
         ) : (
           <p className="text-sm text-foreground/75">Before your first examination, pay the monthly fee on your dashboard.</p>
         )}

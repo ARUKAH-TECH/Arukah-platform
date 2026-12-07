@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/server/auth";
 import { db } from "@/server/zec/core";
-import { feePaymentsOn, monthlyFee } from "@/server/zec/fees";
+import { feePaymentsOn, feesStart, monthlyFee } from "@/server/zec/fees";
 import { AdminShell } from "@/features/admin/AdminShell";
-import { saveFeeAmount } from "@/features/zec/feeAdminActions";
+import { saveFeeAmount, saveFeesStart } from "@/features/zec/feeAdminActions";
 import { fieldClasses, primaryButtonClasses } from "@/features/admin/ui";
 import { ZecNav, box, when } from "../ZecNav";
 
@@ -19,6 +19,7 @@ type Pay = { reference: string; ziva_id: string; amount_ghs: number; fees_ghs: n
 export default async function ZecFees() {
   const admin = await requireAdmin();
   const s = db();
+  const start = await feesStart();
   const [fee, { data: pays }, { data: exams }, { count: exempt }, { count: paying }] = await Promise.all([
     monthlyFee(),
     s.from("zec_fee_payments").select("reference, ziva_id, amount_ghs, fees_ghs, status, channel, paid_at, period_end, created_at").order("created_at", { ascending: false }).limit(2000),
@@ -130,6 +131,22 @@ export default async function ZecFees() {
             );
           })}
         </ul>
+      </section>
+
+      <section className={`${box} mt-6`}>
+        <h2 className="font-semibold">When fees start</h2>
+        <p className="mt-1 text-sm text-foreground/75">
+          {Date.now() < start.getTime() ? "Fees are paused: nobody pays until " : "Fees started on "}
+          <strong>{start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</strong>. From then every learner pays
+          monthly, except Paradise Hope (PS code) learners who joined before that day, and learners you mark free.
+        </p>
+        <form action={saveFeesStart} className="mt-2 flex flex-wrap items-end gap-2">
+          <label className="text-sm">
+            Fees start on
+            <input name="start" type="date" defaultValue={start.toISOString().slice(0, 10)} className={`${fieldClasses} max-w-[12rem]`} />
+          </label>
+          <button className={primaryButtonClasses}>Save</button>
+        </form>
       </section>
 
       <section className={`${box} mt-6`}>

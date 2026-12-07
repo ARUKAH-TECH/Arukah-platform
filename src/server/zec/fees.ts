@@ -19,13 +19,26 @@ export async function monthlyFee(): Promise<number> {
   return Number.isFinite(v) && v >= 1 && v <= 1000 ? v : 20;
 }
 
-export type FeeState = { exempt: boolean; paidUntil: string | null; due: boolean };
+/** No learner pays before this date (owner: 1 May 2027). Kept in Settings so it can change. */
+export async function feesStart(): Promise<Date> {
+  const { data } = await db().from("zec_settings").select("value").eq("key", "fees_start").maybeSingle();
+  const d = new Date(String(data?.value ?? "2027-05-01T00:00:00Z"));
+  return Number.isFinite(d.getTime()) ? d : new Date("2027-05-01T00:00:00Z");
+}
 
+export type FeeState = { exempt: boolean; paidUntil: string | null; due: boolean; notYet: Date | null };
+
+/**
+ * Before the start date nobody pays. From then everyone pays monthly, except
+ * learners who joined with a free code (Paradise Hope) before the start date,
+ * and learners the administrator marked free.
+ */
 export async function feeState(learnerId: string): Promise<FeeState> {
-  const { data } = await db().from("zec_learners").select("fee_exempt, paid_until").eq("id", learnerId).maybeSingle();
+  const [{ data }, start] = await Promise.all([db().from("zec_learners").select("fee_exempt, paid_until").eq("id", learnerId).maybeSingle(), feesStart()]);
   const exempt = Boolean(data?.fee_exempt);
   const paidUntil = data?.paid_until ?? null;
-  return { exempt, paidUntil, due: !exempt && !(paidUntil && Date.parse(paidUntil) > Date.now()) };
+  const notYet = Date.now() < start.getTime() ? start : null;
+  return { exempt, paidUntil, notYet, due: !notYet && !exempt && !(paidUntil && Date.parse(paidUntil) > Date.now()) };
 }
 
 export const feePaymentsOn = () => quickPaymentsEnabled();
@@ -33,6 +46,7 @@ export const feePaymentsOn = () => quickPaymentsEnabled();
 /** Creates a pending payment for one month and returns the Paystack page. */
 export async function startFee(learnerId: string, zivaId: string): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
   if (!feePaymentsOn()) return { ok: false, message: "Online payment is not switched on yet. Please contact ZIVA on WhatsApp." };
+  if (Date.now() < (await feesStart()).getTime()) return { ok: false, message: "There is no monthly fee yet." };
   const s = db();
   const amount = await monthlyFee();
   const reference = newRef();

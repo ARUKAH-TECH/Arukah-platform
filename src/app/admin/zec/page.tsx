@@ -274,8 +274,8 @@ async function FreeCodes() {
     <section className={`${box} mt-6`}>
       <h2 className="font-semibold">Free codes (no monthly fee)</h2>
       <p className="mt-1 text-sm text-foreground/70">
-        Give a free code to Paradise Hope School learners. Everyone who joins with the general code or a learner&apos;s referral code pays the monthly fee
-        after approval.
+        PS is the Paradise Hope School code: those learners get PS numbers, and those who join before fees start never pay. Everyone else, and Paradise
+        learners who join after fees start, pay monthly from the start date set in Fees.
       </p>
       <ul className="mt-3 flex flex-col gap-2">
         {(data ?? []).map((c) => (

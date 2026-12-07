@@ -146,7 +146,11 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
 
       <div id="fee" className="scroll-mt-4">
         {fee.exempt ? (
-          <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">✅ No monthly fee for you: you joined with a free ZIVA code.</p>
+          <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">✅ No monthly fee for you.</p>
+        ) : fee.notYet ? (
+          <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">
+            ✅ ZEC is free until <strong>{showDate(fee.notYet.toISOString())}</strong>. From then the monthly fee is GH₵{feeAmount}, paid here.
+          </p>
         ) : (
           <Card title={fee.due ? `Monthly fee: GH₵${feeAmount}` : "Monthly fee"}>
             {paidNote && <p className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-950">{paidNote}</p>}
