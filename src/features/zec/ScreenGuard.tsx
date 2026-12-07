@@ -67,8 +67,9 @@ export function ScreenGuard({ label, attemptId, children }: { label: string; att
     >
       <style>{`@media print { body * { visibility: hidden !important; } body::after { content: "Printing is not allowed on ZIVA EXAMINATION CONSULT."; visibility: visible; } } .zec-guard img { -webkit-user-drag: none; pointer-events: none; }`}</style>
       <div className="zec-guard">{children}</div>
-      {/* Watermark over everything, never blocking taps. */}
+      {/* Watermark over everything, never blocking taps: the ZIVA logo and the learner's ZEC ID. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+        <div className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: "url(/branding/ziva/ziva-logo.jpg)", backgroundSize: "160px auto", backgroundRepeat: "repeat", backgroundPosition: "center" }} />
         <div className="absolute -inset-1/2 flex rotate-[-24deg] flex-wrap content-start gap-x-16 gap-y-20 opacity-[0.09] dark:opacity-[0.12]">
           {Array.from({ length: 160 }, (_, i) => (
             <span key={i} className="whitespace-nowrap font-mono text-sm font-bold text-black dark:text-white">

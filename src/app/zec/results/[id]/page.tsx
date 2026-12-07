@@ -76,8 +76,9 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
   if (released) {
     const qp = (exam.qp as unknown as { storage_path: string } | null)?.storage_path;
     const sp = (exam.sp as unknown as { storage_path: string } | null)?.storage_path;
-    if (qp) qpLink = (await s.storage.from("zec-files").createSignedUrl(qp, 3600, { download: true })).data?.signedUrl ?? null;
-    if (sp) spLink = (await s.storage.from("zec-files").createSignedUrl(sp, 3600, { download: true })).data?.signedUrl ?? null;
+    // Downloads go through a route that stamps the ZEC logo and the learner's ZEC ID on every page.
+    if (qp?.endsWith(".pdf")) qpLink = `/zec/results/${id}/paper?doc=questions`;
+    if (sp?.endsWith(".pdf")) spLink = `/zec/results/${id}/paper?doc=scheme`;
   }
 
   const answerText = (q: Q) => {

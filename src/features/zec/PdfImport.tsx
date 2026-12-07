@@ -86,7 +86,40 @@ const PAREN = /^\(?([a-z]{1,4})\)\s*(.*)$/;
 const OPT = /^\(?([A-F])\)?[.)]\s+(.*)$/;
 const MARKS = /[[(]\s*(\d{1,2}(?:\.\d)?)\s*marks?\s*[\])]/i;
 
-type Raw = { key: string; parentKey: string | null; label: string; prompt: string; options: string[]; marks: number; children: number };
+type Raw = { key: string; parentKey: string | null; label: string; prompt: string; options: string[]; marks: number; children: number; scheme: string };
+
+// Some papers have the answers mixed in. Two kinds are separated so learners
+// never see them while writing:
+//   1. A heading such as "MARKING SCHEME", "ANSWERS" or "ANSWER KEY": everything after it.
+//   2. A line (or the end of a line) starting "Answer:", "Ans:", "Correct answer:", "Solution:" or "Marking points:".
+const SCHEME_HEAD = /^\s*(?:marking\s+scheme|mark(?:ing)?\s+guide|mark\s+scheme|answer\s+key|answers?|solutions?|suggested\s+answers?)\s*[:.]?\s*$/i;
+const INLINE_ANS = /^(.*?)\b(?:ans(?:wer)?s?|correct\s+answer|solution|marking\s+(?:scheme|points?))\s*:\s*(.+)$/i;
+
+/** Splits off a marking-scheme section that follows the questions. */
+export function splitScheme(lines: string[]): { qLines: string[]; sLines: string[] } {
+  // Only a heading after some questions counts (not one in the instructions at the top).
+  const at = lines.findIndex((l, i) => i > 3 && SCHEME_HEAD.test(l));
+  return at < 0 ? { qLines: lines, sLines: [] } : { qLines: lines.slice(0, at), sLines: lines.slice(at + 1) };
+}
+
+/** Questions with any answers found in the paper moved into `scheme` (hidden from learners). */
+function questionsAndAnswers(lines: string[]): { raw: Raw[]; moved: number } {
+  const { qLines, sLines } = splitScheme(lines);
+  const raw = parseQuestions(qLines);
+  let moved = raw.filter((r) => r.scheme).length;
+  if (sLines.length) {
+    const byLabel = new Map(raw.map((r) => [r.label.replace(/\s+/g, "").toLowerCase(), r]));
+    for (const a of parseQuestions(sLines)) {
+      const r = byLabel.get(a.label.replace(/\s+/g, "").toLowerCase());
+      const text = [a.prompt, ...a.options, a.scheme].join("\n").trim();
+      if (r && text) {
+        if (!r.scheme) moved += 1;
+        r.scheme = [r.scheme, text].filter(Boolean).join("\n");
+      }
+    }
+  }
+  return { raw, moved };
+}
 
 export function parseQuestions(lines: string[]): Raw[] {
   const out: Raw[] = [];
@@ -96,7 +129,7 @@ export function parseQuestions(lines: string[]): Raw[] {
   let cur: Raw | null = null;
   let inOption = false;
   const add = (label: string, parent: Raw | null, prompt: string): Raw => {
-    const r: Raw = { key: `k${out.length}`, parentKey: parent?.key ?? null, label, prompt, options: [], marks: 0, children: 0 };
+    const r: Raw = { key: `k${out.length}`, parentKey: parent?.key ?? null, label, prompt, options: [], marks: 0, children: 0, scheme: "" };
     if (parent) parent.children += 1;
     out.push(r);
     inOption = false;
@@ -109,6 +142,20 @@ export function parseQuestions(lines: string[]): Raw[] {
     if (m) {
       marks = Number(m[1]);
       line = line.replace(MARKS, "").trim();
+    }
+    // An answer written into the question goes to the marking scheme, not the question.
+    const ia = line.match(INLINE_ANS);
+    let answer = "";
+    if (ia && (cur || ia[1].trim())) {
+      answer = ia[2].trim();
+      line = ia[1].trim();
+      if (!line) {
+        if (cur) {
+          cur.scheme = [cur.scheme, answer].filter(Boolean).join("\n");
+          if (marks) cur.marks += marks;
+        }
+        continue;
+      }
     }
     const t = line.match(TOP);
     const p = line.match(PAREN);
@@ -138,6 +185,7 @@ export function parseQuestions(lines: string[]): Raw[] {
       else cur.prompt += (cur.prompt ? " " : "") + line;
     }
     if (marks && cur) cur.marks += marks;
+    if (answer && cur) cur.scheme = [cur.scheme, answer].filter(Boolean).join("\n");
   }
   return out;
 }
@@ -156,6 +204,7 @@ function toDrafts(raw: Raw[]): DraftQuestion[] {
       is_drawing: /\b(draw|sketch|illustrate)\b/i.test(r.prompt),
       include: true,
       imagePath: null,
+      scheme: r.scheme,
     };
   });
 }
@@ -265,11 +314,14 @@ export function PdfImport({
         .split(/\n+/)
         .map((x: string) => x.trim())
         .filter(Boolean);
-      const raw = parseQuestions(all);
       if (kind === "questions") {
+        const { raw, moved } = questionsAndAnswers(all);
         setDrafts(toDrafts(raw));
-        setStatus(`${raw.length} questions and parts found. Pictures in Word files are not copied: attach them below with "Add a picture". Check each one, then save.`);
+        setStatus(
+          `${raw.length} questions and parts found.${moved ? ` Answers found in the paper for ${moved} of them were moved to the marking scheme (learners will not see them).` : ""} Pictures in Word files are not copied: attach them below. Check each one, then save.`,
+        );
       } else {
+        const raw = parseQuestions(all);
         setScheme(raw.map((r) => ({ label: r.label, text: [r.prompt, ...r.options].join("\n").trim() })));
         setStatus(`${raw.length} answers found. Check them, choose the question paper, then save.`);
       }
@@ -294,11 +346,14 @@ export function PdfImport({
         }
         all.push(...ls);
       }
-      const raw = parseQuestions(all);
       if (kind === "questions") {
+        const { raw, moved } = questionsAndAnswers(all);
         setDrafts(toDrafts(raw));
-        setStatus(`${raw.length} questions and parts found. Check each one, correct it, then save.`);
+        setStatus(
+          `${raw.length} questions and parts found.${moved ? ` Answers found in the paper for ${moved} of them were moved to the marking scheme (learners will not see them).` : ""} Check each one, correct it, then save.`,
+        );
       } else {
+        const raw = parseQuestions(all);
         setScheme(raw.map((r) => ({ label: r.label, text: [r.prompt, ...r.options].join("\n").trim() })));
         setStatus(`${raw.length} answers found. Check them, choose the question paper, then save.`);
       }
@@ -456,6 +511,16 @@ export function PdfImport({
                   </label>
                 </div>
                 <textarea value={d.prompt} onChange={(e) => patch(i, { prompt: e.target.value })} rows={2} className={fieldClasses} aria-label="Question" />
+                {d.qtype !== "heading" && (
+                  <textarea
+                    value={d.scheme ?? ""}
+                    onChange={(e) => patch(i, { scheme: e.target.value })}
+                    rows={d.scheme ? 2 : 1}
+                    className={`${fieldClasses} border-green-300 bg-green-50/60 dark:bg-green-950/20`}
+                    aria-label="Answer / marking scheme"
+                    placeholder="Answer / marking scheme (hidden from learners until results are released). For choice questions write the letter, e.g. B"
+                  />
+                )}
                 {d.qtype === "mcq" && (
                   <textarea
                     value={d.options.join("\n")}

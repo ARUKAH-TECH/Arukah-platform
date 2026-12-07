@@ -126,7 +126,22 @@ export type DraftQuestion = {
   is_drawing: boolean;
   include: boolean;
   imagePath?: string | null;
+  /** Answer or marking points found with the question (never shown to learners while writing). */
+  scheme?: string;
 };
+
+/** The marking text, plus the correct option / accepted answers when they can be read from it. */
+function fromScheme(qtype: string, options: string[], body: string): { marking_points: string; answer?: unknown } {
+  const text = body.trim().slice(0, 6000);
+  const out: { marking_points: string; answer?: unknown } = { marking_points: text };
+  if (!text) return out;
+  const letter = text.match(/^\(?([A-F])\)?[.)]?(?:\s|$)/i)?.[1]?.toUpperCase();
+  if (qtype === "mcq" && letter && letter.charCodeAt(0) - 65 < options.length) out.answer = { correct: letter.charCodeAt(0) - 65 };
+  const tf = text.match(/^(true|false)\.?$/i)?.[1]?.toLowerCase();
+  if (qtype === "tf" && tf) out.answer = { correct: tf === "true" };
+  if (qtype === "gap" || qtype === "short") out.answer = { accepted: lines(text.replace(/\s*\/\s*|\s+or\s+/gi, "\n")).slice(0, 30) };
+  return out;
+}
 
 /** Saves reviewed questions from an imported paper into the bank, keeping parts under their parents. */
 export async function importQuestions(input: { classId: string; subjectId: string; paperId: string | null; strand: string; topic: string; items: DraftQuestion[]; submissionId?: string | null }): Promise<{ ok?: string; error?: string }> {
@@ -164,6 +179,7 @@ export async function importQuestions(input: { classId: string; subjectId: strin
         image_path: it.imagePath && /^images\/[0-9a-z.-]+\.(png|jpg|webp)$/.test(it.imagePath) ? it.imagePath : null,
         paper_id: input.paperId && UUID.test(input.paperId) ? input.paperId : null,
         submission_id: submissionId,
+        ...(it.scheme?.trim() ? fromScheme(qtype, options, it.scheme) : {}),
       })
       .select("id")
       .single();
