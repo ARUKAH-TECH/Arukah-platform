@@ -29,7 +29,7 @@ async function build(sp: URLSearchParams): Promise<Table | null> {
     const rows = ((data ?? []) as unknown as { position: number; total: number; max_total: number; pct: number; grade: string; zec_attempts: { zec_learners: { ziva_id: string; school: string } | null } }[]).map(
       (r) => [r.position, r.zec_attempts.zec_learners?.ziva_id ?? "(deleted)", r.zec_attempts.zec_learners?.school ?? "", Number(r.total), Number(r.max_total), Number(r.pct), r.grade || "-"],
     );
-    return { title: "Examination results and ranking", subtitle: await examInfo(exam), head: ["Position", "ZIVA ID", "School", "Total", "Out of", "%", "Grade"], rows, widths: [55, 85, 165, 50, 50, 50, 60] };
+    return { title: "Examination results and ranking", subtitle: await examInfo(exam), head: ["Position", "ZEC ID", "School", "Total", "Out of", "%", "Grade"], rows, widths: [55, 85, 165, 50, 50, 50, 60] };
   }
   if (type === "questions" && UUID.test(exam)) {
     const [{ data: qs }, { data: attempts }] = await Promise.all([
@@ -66,7 +66,7 @@ async function build(sp: URLSearchParams): Promise<Table | null> {
       r.returns,
       r.disconnects,
     ]);
-    return { title: "Examination participation", subtitle: await examInfo(exam), head: ["ZIVA ID", "Status", "Started", "Submitted", "Left page", "Returned", "Disconnections"], rows, widths: [80, 120, 75, 75, 55, 55, 55] };
+    return { title: "Examination participation", subtitle: await examInfo(exam), head: ["ZEC ID", "Status", "Started", "Submitted", "Left page", "Returned", "Disconnections"], rows, widths: [80, 120, 75, 75, 55, 55, 55] };
   }
   if (type === "learner") {
     const learner = sp.get("learner") ?? "";

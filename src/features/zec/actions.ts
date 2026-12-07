@@ -145,14 +145,14 @@ export async function checkStatus(_: FormState, f: FormData): Promise<FormState>
 export async function login(_: FormState, f: FormData): Promise<FormState> {
   const zivaId = normaliseZivaId(text(f, "ziva"));
   const password = String(f.get("password") ?? "");
-  if (!zivaId) return { error: "Enter your ZIVA ID, for example ZIVA/26/0001." };
+  if (!zivaId) return { error: "Enter your ZEC ID, for example ZEC/26/0001." };
   const key = `login:${zivaId}`;
   if (await tooManyAttempts(key)) return { error: LOCKED };
   const { data } = await db().from("zec_learners").select("id, status, password_hash").eq("ziva_id", zivaId).maybeSingle();
   const ok = data ? await verifySecret(password, data.password_hash) : await verifySecret(password, null);
   if (!data || !ok) {
     await recordAttempt(key, false);
-    return { error: "ZIVA ID or password is not correct." };
+    return { error: "ZEC ID or password is not correct." };
   }
   await recordAttempt(key, true);
   if (data.status === "suspended") return { error: "This account is suspended. Please contact ZIVA." };
@@ -168,12 +168,12 @@ export async function logout() {
   redirect("/zec");
 }
 
-/** ZIVA ID + recovery code → new password. A new recovery code is shown once. */
+/** ZEC ID + recovery code → new password. A new recovery code is shown once. */
 export async function recover(_: FormState, f: FormData): Promise<FormState> {
   const zivaId = normaliseZivaId(text(f, "ziva"));
   const code = text(f, "recovery").toUpperCase().replace(/\s+/g, "");
   const password = String(f.get("password") ?? "");
-  if (!zivaId) return { error: "Enter your ZIVA ID, for example ZIVA/26/0001." };
+  if (!zivaId) return { error: "Enter your ZEC ID, for example ZEC/26/0001." };
   const pwBad = passwordProblem(password);
   if (pwBad) return { error: pwBad };
   if (password !== String(f.get("confirm") ?? "")) return { error: "The two passwords are not the same." };
@@ -183,7 +183,7 @@ export async function recover(_: FormState, f: FormData): Promise<FormState> {
   const ok = data?.recovery_hash ? await verifySecret(code, data.recovery_hash) : await verifySecret(code, null);
   if (!data || !ok || !["approved", "inactive"].includes(data.status)) {
     await recordAttempt(key, false);
-    return { error: "ZIVA ID or recovery code is not correct." };
+    return { error: "ZEC ID or recovery code is not correct." };
   }
   await recordAttempt(key, true);
   const fresh = `${randomCode(4)}-${randomCode(4)}-${randomCode(4)}`;

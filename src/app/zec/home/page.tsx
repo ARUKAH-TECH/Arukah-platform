@@ -365,7 +365,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
       <div id="account" className="grid scroll-mt-4 gap-5">
         <Card title="My account">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-foreground/60">ZIVA ID</dt>
+            <dt className="text-foreground/60">ZEC ID</dt>
             <dd className="font-mono font-semibold">{me.ziva_id}</dd>
             <dt className="text-foreground/60">School</dt>
             <dd>{me.school}</dd>

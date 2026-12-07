@@ -15,6 +15,8 @@ export default async function TeacherAccount() {
       <h1 className="text-2xl font-bold tracking-tight">My account</h1>
       <Card title="My details">
         <dl className="grid grid-cols-[8rem_1fr] gap-2 text-sm">
+          <dt className="font-semibold">Teacher ID</dt>
+          <dd className="font-mono font-bold">{me.teacher_no ?? "—"}</dd>
           <dt className="font-semibold">Name</dt>
           <dd>{me.full_name}</dd>
           <dt className="font-semibold">School</dt>

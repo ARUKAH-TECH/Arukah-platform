@@ -7,7 +7,7 @@ import { db, logActivity } from "@/server/zec/core";
 // The administrator deletes a learner or a teacher directly. Both need the
 // word DELETE typed, so a slip of the finger cannot remove anyone.
 // Shared things are kept: questions, question papers, marking schemes and
-// examinations stay in the bank, and payment records keep the ZIVA ID.
+// examinations stay in the bank, and payment records keep the ZEC ID.
 
 const UUID = /^[0-9a-f-]{36}$/;
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();

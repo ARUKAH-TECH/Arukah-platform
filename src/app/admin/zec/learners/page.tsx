@@ -54,7 +54,7 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
       <h1 className="text-2xl font-semibold tracking-tight">📝 ZEC learners</h1>
       <ZecNav active="learners" />
       <form className="mt-4 flex gap-2">
-        <input name="q" defaultValue={q} placeholder="Search ZIVA ID or school" className={`${fieldClasses} mt-0`} />
+        <input name="q" defaultValue={q} placeholder="Search ZEC ID or school" className={`${fieldClasses} mt-0`} />
         <button className={secondaryButtonClasses}>Search</button>
       </form>
       <p className="mt-3 text-sm text-foreground/60">{rows.length} learners</p>

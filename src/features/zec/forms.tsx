@@ -30,8 +30,8 @@ export function LoginForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       <div>
-        <Label htmlFor="ziva">ZIVA ID</Label>
-        <input id="ziva" name="ziva" required autoComplete="username" placeholder="ZIVA/26/0001" className={field} />
+        <Label htmlFor="ziva">ZEC ID</Label>
+        <input id="ziva" name="ziva" required autoComplete="username" placeholder="ZEC/26/0001" className={field} />
       </div>
       <div>
         <Label htmlFor="password">Password</Label>
@@ -133,7 +133,7 @@ export function RegisterForm({ classes }: { classes: { id: string; name: string 
         <input type="checkbox" name="consent" value="yes" required className="mt-1 h-5 w-5" />
         <span>My parent or guardian agrees to my registration with ZIVA EXAMINATION CONSULT.</span>
       </label>
-      <p className="text-xs text-foreground/60">We do not ask for your name, phone number or email. Your ZIVA ID will be your index number.</p>
+      <p className="text-xs text-foreground/60">We do not ask for your name, phone number or email. Your ZEC ID will be your index number.</p>
       <Problem state={state} />
       <button type="submit" disabled={busy} className={button}>
         {busy ? "Sending…" : "Send my application"}
@@ -151,7 +151,7 @@ export function StatusForm() {
           🎉
         </p>
         <h2 className="text-xl font-bold">{state.ok === "approved" ? "You have been approved" : "Your account is suspended"}</h2>
-        <p>Your ZIVA ID (your index number) is:</p>
+        <p>Your ZEC ID (your index number) is:</p>
         <p className="rounded-xl bg-[#0b3d91]/10 px-4 py-3 font-mono text-2xl font-bold tracking-wider">{state.data?.ziva}</p>
         {state.data?.recovery && (
           <div className="rounded-xl border-2 border-amber-500 bg-amber-50 p-4 text-left text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
@@ -162,7 +162,7 @@ export function StatusForm() {
         )}
         {state.ok === "approved" && (
           <Link href="/zec" className={button}>
-            Sign in with my ZIVA ID
+            Sign in with my ZEC ID
           </Link>
         )}
       </div>
@@ -216,8 +216,8 @@ export function RecoverForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       <div>
-        <Label htmlFor="ziva">ZIVA ID</Label>
-        <input id="ziva" name="ziva" required placeholder="ZIVA/26/0001" className={field} />
+        <Label htmlFor="ziva">ZEC ID</Label>
+        <input id="ziva" name="ziva" required placeholder="ZEC/26/0001" className={field} />
       </div>
       <div>
         <Label htmlFor="recovery">Recovery code</Label>

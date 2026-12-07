@@ -151,7 +151,7 @@ export default async function ZecFees() {
             <thead>
               <tr className="text-left">
                 <th className="pr-2">Paid</th>
-                <th className="pr-2">ZIVA ID</th>
+                <th className="pr-2">ZEC ID</th>
                 <th className="pr-2">Amount</th>
                 <th className="pr-2">How</th>
                 <th>Paid until</th>

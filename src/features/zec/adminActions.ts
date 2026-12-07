@@ -109,7 +109,7 @@ export async function promoteLearner(f: FormData) {
   if (error) console.error("[zec] promote", error.message);
   else if (data?.length) {
     await logActivity(id, "admin", "class changed", { to: cls.code });
-    await notify(id, "Your class has changed", `You are now in ${cls.code}. Your ZIVA ID stays the same.`);
+    await notify(id, "Your class has changed", `You are now in ${cls.code}. Your ZEC ID stays the same.`);
   }
   done();
 }

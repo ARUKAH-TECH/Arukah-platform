@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Examination results" };
 export const dynamic = "force-dynamic";
 
 // A teacher sees results only for examinations they submitted, only after the
-// administrator has released them, and only by ZIVA ID (no school names).
+// administrator has released them, and only by ZEC ID (no school names).
 
 export default async function TeacherResults({ params }: PageProps<"/zec/teacher/results/[id]">) {
   const me = await requireTeacher();
@@ -125,13 +125,13 @@ export default async function TeacherResults({ params }: PageProps<"/zec/teacher
           </table>
         </div>
       </Card>
-      <Card title="Learners (by ZIVA ID)">
+      <Card title="Learners (by ZEC ID)">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left">
                 <th className="py-1 pr-2">Position</th>
-                <th className="pr-2">ZIVA ID</th>
+                <th className="pr-2">ZEC ID</th>
                 <th className="pr-2">Marks</th>
                 <th className="pr-2">%</th>
                 <th>Grade</th>

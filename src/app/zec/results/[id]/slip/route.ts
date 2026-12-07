@@ -29,7 +29,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/zec/results/[id
     title: "Examination result slip",
     subtitle: exam.title,
     facts: [
-      ["ZIVA ID (index)", me.ziva_id],
+      ["ZEC ID (index)", me.ziva_id],
       ["School", me.school],
       ["Class", me.class_name],
       ["Academic year", (exam.zec_academic_years as unknown as { label: string }).label],

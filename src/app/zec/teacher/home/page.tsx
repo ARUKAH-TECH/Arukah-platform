@@ -52,7 +52,7 @@ export default async function TeacherHome() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">My dashboard</h1>
         <p className="text-sm text-foreground/70">
-          {me.full_name} · Teacher contributor
+          {me.full_name} · Teacher contributor{me.teacher_no && <span className="font-mono"> · {me.teacher_no}</span>}
           {me.status !== "approved" && <strong className="text-red-700"> · Account deactivated: you cannot submit</strong>}
         </p>
       </div>

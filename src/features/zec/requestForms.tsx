@@ -47,7 +47,7 @@ export function DeletionForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       <p className="text-sm leading-6 text-foreground/75">
-        If ZIVA approves, your account, ZIVA ID link, answers, marks, results and notifications are deleted for good. This cannot be undone.
+        If ZIVA approves, your account, ZEC ID link, answers, marks, results and notifications are deleted for good. This cannot be undone.
       </p>
       <label className="text-sm font-semibold">
         Reason (optional)
@@ -71,8 +71,8 @@ export function PasswordHelpForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       <label className="text-sm font-semibold">
-        ZIVA ID
-        <input name="ziva" required placeholder="ZIVA/26/0001" className={field} />
+        ZEC ID
+        <input name="ziva" required placeholder="ZEC/26/0001" className={field} />
       </label>
       <label className="text-sm font-semibold">
         Your school and class, and anything that helps ZIVA know it is you

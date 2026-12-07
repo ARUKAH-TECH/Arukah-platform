@@ -42,7 +42,7 @@ export async function endAllTeacherSessions(teacherId: string) {
   await db().from("zec_teacher_sessions").delete().eq("teacher_id", teacherId);
 }
 
-export type ZecTeacher = { id: string; full_name: string; school: string; email: string; status: "approved" | "deactivated" };
+export type ZecTeacher = { id: string; teacher_no: string | null; full_name: string; school: string; email: string; status: "approved" | "deactivated" };
 
 /** The signed-in teacher, or null. Deactivated teachers can still sign in to see their history, but cannot submit. */
 export const currentTeacher = cache(async (): Promise<ZecTeacher | null> => {
@@ -50,10 +50,10 @@ export const currentTeacher = cache(async (): Promise<ZecTeacher | null> => {
   if (!token) return null;
   const { data } = await db()
     .from("zec_teacher_sessions")
-    .select("expires_at, zec_teachers(id, full_name, school, email, status)")
+    .select("expires_at, zec_teachers(id, teacher_no, full_name, school, email, status)")
     .eq("token_hash", sha256(token))
     .maybeSingle();
-  const row = data as unknown as { expires_at: string; zec_teachers: { id: string; full_name: string; school: string; email: string; status: string } | null } | null;
+  const row = data as unknown as { expires_at: string; zec_teachers: { id: string; teacher_no: string | null; full_name: string; school: string; email: string; status: string } | null } | null;
   if (!row?.zec_teachers || Date.parse(row.expires_at) < Date.now()) return null;
   const t = row.zec_teachers;
   if (t.status !== "approved" && t.status !== "deactivated") return null;
