@@ -1,0 +1,208 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { randomBytes } from "node:crypto";
+import { requireAdmin } from "@/server/auth";
+import { db, logActivity } from "@/server/zec/core";
+
+// Question bank, uploaded papers and question pictures. Admin only.
+
+const UUID = /^[0-9a-f-]{36}$/;
+const QTYPES = ["mcq", "tf", "gap", "short", "essay", "practical", "heading"] as const;
+type QType = (typeof QTYPES)[number];
+const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const lines = (s: string) => s.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+
+export type BankState = { error?: string; ok?: string } | undefined;
+
+function answerFor(qtype: QType, f: FormData): { options: string[]; answer: unknown } | string {
+  if (qtype === "mcq") {
+    const options = lines(text(f, "options")).map((o) => o.replace(/^[A-Fa-f][.)]\s*/, ""));
+    if (options.length < 2 || options.length > 6) return "Give 2 to 6 options, one per line.";
+    const letter = text(f, "correct").toUpperCase();
+    const idx = letter ? letter.charCodeAt(0) - 65 : -1;
+    if (letter && (idx < 0 || idx >= options.length)) return "The correct option letter does not match the options.";
+    return { options, answer: letter ? { correct: idx } : null };
+  }
+  if (qtype === "tf") {
+    const v = text(f, "correct").toLowerCase();
+    return { options: ["True", "False"], answer: v === "true" ? { correct: true } : v === "false" ? { correct: false } : null };
+  }
+  if (qtype === "gap" || qtype === "short") {
+    const accepted = lines(text(f, "accepted")).slice(0, 30);
+    return { options: [], answer: accepted.length ? { accepted } : null };
+  }
+  return { options: [], answer: null };
+}
+
+export async function saveQuestion(_: BankState, f: FormData): Promise<BankState> {
+  await requireAdmin();
+  const id = text(f, "id");
+  const qtype = text(f, "qtype") as QType;
+  if (!QTYPES.includes(qtype)) return { error: "Choose the question type." };
+  const classId = text(f, "class");
+  const subjectId = text(f, "subject");
+  if (!UUID.test(classId) || !UUID.test(subjectId)) return { error: "Choose the class and subject." };
+  const prompt = text(f, "prompt");
+  if (!prompt || prompt.length > 6000) return { error: "Write the question." };
+  const marks = Number(text(f, "marks") || 0);
+  if (!Number.isFinite(marks) || marks < 0 || marks > 100) return { error: "Marks must be between 0 and 100." };
+  const parentId = text(f, "parent");
+  const ans = answerFor(qtype, f);
+  if (typeof ans === "string") return { error: ans };
+  const row = {
+    class_id: classId,
+    subject_id: subjectId,
+    strand: text(f, "strand").slice(0, 200),
+    sub_strand: text(f, "sub_strand").slice(0, 200),
+    topic: text(f, "topic").slice(0, 200),
+    qtype,
+    parent_id: UUID.test(parentId) && parentId !== id ? parentId : null,
+    label: text(f, "label").slice(0, 20),
+    sort: Number(text(f, "sort")) || 0,
+    prompt,
+    options: ans.options,
+    answer: ans.answer,
+    marks: qtype === "heading" ? 0 : marks,
+    is_drawing: f.get("is_drawing") === "on",
+    marking_points: text(f, "marking_points").slice(0, 6000),
+    model_answer: text(f, "model_answer").slice(0, 6000),
+    explanation: text(f, "explanation").slice(0, 6000),
+    updated_at: new Date().toISOString(),
+  };
+  const s = db();
+  const { error } = UUID.test(id) ? await s.from("zec_questions").update(row).eq("id", id) : await s.from("zec_questions").insert(row);
+  if (error) return { error: `Could not save: ${error.message}` };
+  revalidatePath("/admin/zec/bank");
+  return { ok: UUID.test(id) ? "Saved." : "Question added." };
+}
+
+export async function archiveQuestion(f: FormData) {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return;
+  await db().from("zec_questions").update({ is_archived: text(f, "undo") !== "1" }).eq("id", id);
+  revalidatePath("/admin/zec/bank");
+}
+
+/** A one-time upload permission for a paper PDF or a question picture. */
+export async function uploadTicket(kind: "paper" | "image", fileName: string): Promise<{ path: string; token: string } | { error: string }> {
+  await requireAdmin();
+  const ext = (fileName.split(".").pop() ?? "").toLowerCase();
+  const okExt = kind === "paper" ? ["pdf"] : ["png", "jpg", "jpeg", "webp"];
+  if (!okExt.includes(ext)) return { error: kind === "paper" ? "Choose a PDF file." : "Choose a PNG, JPG or WEBP picture." };
+  const path = `${kind === "paper" ? "papers" : "images"}/${new Date().toISOString().slice(0, 10)}-${randomBytes(8).toString("hex")}.${ext === "jpeg" ? "jpg" : ext}`;
+  const { data, error } = await db().storage.from("zec-files").createSignedUploadUrl(path);
+  if (error || !data) return { error: "Upload could not start. Please try again." };
+  return { path, token: data.token };
+}
+
+export async function registerPaper(kind: "questions" | "scheme", title: string, path: string): Promise<{ id?: string; error?: string }> {
+  await requireAdmin();
+  if (!/^papers\/[0-9a-z.-]+\.pdf$/.test(path)) return { error: "Unknown file." };
+  const t = title.trim().slice(0, 160) || "Untitled paper";
+  const { data, error } = await db().from("zec_papers").insert({ kind, title: t.length < 2 ? "Paper" : t, storage_path: path }).select("id").single();
+  if (error || !data) return { error: "Could not save the paper." };
+  await logActivity(null, "admin", "paper uploaded", { kind, title: t });
+  return { id: data.id };
+}
+
+export async function setQuestionImage(questionId: string, path: string | null) {
+  await requireAdmin();
+  if (!UUID.test(questionId)) return;
+  if (path !== null && !/^images\/[0-9a-z.-]+\.(png|jpg|webp)$/.test(path)) return;
+  await db().from("zec_questions").update({ image_path: path, updated_at: new Date().toISOString() }).eq("id", questionId);
+  revalidatePath("/admin/zec/bank");
+}
+
+export type DraftQuestion = {
+  key: string;
+  parentKey: string | null;
+  label: string;
+  qtype: QType;
+  prompt: string;
+  options: string[];
+  marks: number;
+  is_drawing: boolean;
+  include: boolean;
+  imagePath?: string | null;
+};
+
+/** Saves reviewed questions from an imported paper into the bank, keeping parts under their parents. */
+export async function importQuestions(input: { classId: string; subjectId: string; paperId: string | null; strand: string; topic: string; items: DraftQuestion[] }): Promise<{ ok?: string; error?: string }> {
+  await requireAdmin();
+  if (!UUID.test(input.classId) || !UUID.test(input.subjectId)) return { error: "Choose the class and subject." };
+  const items = input.items.filter((i) => i.include && i.prompt.trim()).slice(0, 300);
+  if (!items.length) return { error: "No questions selected." };
+  const s = db();
+  const idOf = new Map<string, string>();
+  const { data: last } = await s.from("zec_questions").select("sort").eq("class_id", input.classId).eq("subject_id", input.subjectId).order("sort", { ascending: false }).limit(1).maybeSingle();
+  let sort = (last?.sort ?? 0) + 1;
+  for (const it of items) {
+    const qtype: QType = QTYPES.includes(it.qtype) ? it.qtype : "short";
+    const options = qtype === "mcq" ? it.options.map((o) => o.trim()).filter(Boolean).slice(0, 6) : qtype === "tf" ? ["True", "False"] : [];
+    const { data, error } = await s
+      .from("zec_questions")
+      .insert({
+        class_id: input.classId,
+        subject_id: input.subjectId,
+        strand: input.strand.slice(0, 200),
+        topic: input.topic.slice(0, 200),
+        qtype,
+        parent_id: it.parentKey ? (idOf.get(it.parentKey) ?? null) : null,
+        label: it.label.slice(0, 20),
+        sort: sort++,
+        prompt: it.prompt.trim().slice(0, 6000),
+        options,
+        marks: qtype === "heading" ? 0 : Math.max(0, Math.min(100, Number(it.marks) || 0)),
+        is_drawing: Boolean(it.is_drawing),
+        image_path: it.imagePath && /^images\/[0-9a-z.-]+\.(png|jpg|webp)$/.test(it.imagePath) ? it.imagePath : null,
+        paper_id: input.paperId && UUID.test(input.paperId) ? input.paperId : null,
+      })
+      .select("id")
+      .single();
+    if (error || !data) return { error: `Stopped at ${it.label || "a question"}: ${error?.message ?? "not saved"}` };
+    idOf.set(it.key, data.id);
+  }
+  await logActivity(null, "admin", "questions imported", { count: items.length });
+  revalidatePath("/admin/zec/bank");
+  return { ok: `${items.length} questions saved to the bank.` };
+}
+
+/** Applies a reviewed marking scheme: text by question number, matched to bank questions of one paper. */
+export async function applyScheme(input: { questionPaperId: string; schemePaperId: string | null; items: { label: string; text: string }[] }): Promise<{ ok?: string; error?: string }> {
+  await requireAdmin();
+  if (!UUID.test(input.questionPaperId)) return { error: "Choose the question paper these answers belong to." };
+  const s = db();
+  const { data: qs } = await s.from("zec_questions").select("id, label, qtype, options").eq("paper_id", input.questionPaperId);
+  const byLabel = new Map((qs ?? []).map((q) => [q.label.replace(/\s+/g, "").toLowerCase(), q]));
+  let matched = 0;
+  const missing: string[] = [];
+  for (const it of input.items.slice(0, 400)) {
+    const q = byLabel.get(it.label.replace(/\s+/g, "").toLowerCase());
+    const body = it.text.trim().slice(0, 6000);
+    if (!q || !body) {
+      if (body) missing.push(it.label);
+      continue;
+    }
+    const patch: Record<string, unknown> = { marking_points: body, updated_at: new Date().toISOString() };
+    const letter = body.match(/^\(?([A-F])\)?[.)]?\s*$/i)?.[1]?.toUpperCase();
+    if (q.qtype === "mcq" && letter && letter.charCodeAt(0) - 65 < (q.options as string[]).length) patch.answer = { correct: letter.charCodeAt(0) - 65 };
+    const tf = body.match(/^(true|false)\.?$/i)?.[1]?.toLowerCase();
+    if (q.qtype === "tf" && tf) patch.answer = { correct: tf === "true" };
+    if (q.qtype === "gap" || q.qtype === "short") patch.answer = { accepted: lines(body.replace(/\s*\/\s*|\s+or\s+/gi, "\n")).slice(0, 30) };
+    await s.from("zec_questions").update(patch).eq("id", q.id);
+    matched += 1;
+  }
+  await logActivity(null, "admin", "marking scheme applied", { matched, schemePaper: input.schemePaperId });
+  revalidatePath("/admin/zec/bank");
+  return { ok: `Marking scheme added to ${matched} questions.${missing.length ? ` Not matched: ${missing.slice(0, 15).join(", ")}${missing.length > 15 ? "…" : ""}.` : ""}` };
+}
+
+/** Short-lived link to view a private ZEC file (admin). */
+export async function adminFileLink(path: string): Promise<string | null> {
+  await requireAdmin();
+  if (!/^(papers|images)\/[0-9a-z.-]+\.(pdf|png|jpg|webp)$/.test(path)) return null;
+  const { data } = await db().storage.from("zec-files").createSignedUrl(path, 600);
+  return data?.signedUrl ?? null;
+}
