@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/server/auth";
 import { db, hashSecret, logActivity, randomCode } from "@/server/zec/core";
 import { endAllTeacherSessions, notifyTeacher, submissionEvent } from "@/server/zec/teacher";
+import { importQuestions, type DraftQuestion } from "@/features/zec/bankActions";
 import { findSlot, officialMinutes, recommendedMinutes, showTime, zecSettings, type Rates } from "@/server/zec/schedule";
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -176,8 +177,33 @@ export async function returnSubmission(_: AState, f: FormData): Promise<AState> 
  */
 export async function approveSubmission(_: AState, f: FormData): Promise<AState> {
   await requireAdmin();
-  const id = text(f, "id");
-  const categoryId = text(f, "category");
+  const r = await approveCore(text(f, "id"), text(f, "category"), text(f, "comment"));
+  if (r.error) return { error: r.error };
+  redirect(`/admin/zec/exams/${r.examId}?from=submission`);
+}
+
+/**
+ * The simple review: the admin's phone has read the teacher's file; this saves
+ * those questions (answers kept as the marking scheme, never shown while writing)
+ * and approves in one step. Returns the new examination to publish.
+ */
+export async function approveSimple(input: { id: string; items: DraftQuestion[]; comment?: string }): Promise<{ error?: string; examId?: string }> {
+  await requireAdmin();
+  if (!UUID.test(input.id)) return { error: "Unknown submission." };
+  const s = db();
+  const { data: sub } = await s.from("zec_submissions").select("class_id, subject_id, question_paper_id, status").eq("id", input.id).maybeSingle();
+  if (!sub || !REVIEWABLE.includes(sub.status)) return { error: "This submission is not waiting for review." };
+  const { count } = await s.from("zec_questions").select("id", { count: "exact", head: true }).eq("submission_id", input.id).eq("is_archived", false);
+  if (!count) {
+    const r = await importQuestions({ classId: sub.class_id, subjectId: sub.subject_id, paperId: sub.question_paper_id, strand: "", topic: "", items: input.items, submissionId: input.id });
+    if (r.error) return { error: r.error };
+  }
+  const { data: cat } = await s.from("zec_categories").select("id").eq("is_active", true).order("sort").limit(1).maybeSingle();
+  if (!cat) return { error: "Add an examination category first (More → Subjects, grades & timing)." };
+  return approveCore(input.id, cat.id, input.comment ?? "");
+}
+
+async function approveCore(id: string, categoryId: string, comment: string): Promise<{ error?: string; examId?: string }> {
   if (!UUID.test(id) || !UUID.test(categoryId)) return { error: "Choose the examination category." };
   const s = db();
   const { data: sub } = await s
@@ -278,12 +304,12 @@ export async function approveSubmission(_: AState, f: FormData): Promise<AState>
       official_duration: len.minutes,
       duration_note: len.note,
       proposed_start: opens.toISOString(),
-      admin_comment: text(f, "comment").slice(0, 2000),
+      admin_comment: comment.slice(0, 2000),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
   await s.from("zec_questions").update({ exam_year: opens.getUTCFullYear() }).eq("submission_id", id).is("exam_year", null);
-  await submissionEvent(id, "admin", "approved", text(f, "comment"), { exam: exam.id, opens: opens.toISOString(), minutes: len.minutes });
+  await submissionEvent(id, "admin", "approved", comment, { exam: exam.id, opens: opens.toISOString(), minutes: len.minutes });
   await notifyTeacher(
     sub.teacher_id,
     `Approved: ${sub.title}`,
@@ -291,5 +317,5 @@ export async function approveSubmission(_: AState, f: FormData): Promise<AState>
     `/zec/teacher/submissions/${id}`,
   );
   await logActivity(null, "admin", "teacher submission approved", { ref: sub.ref_no });
-  redirect(`/admin/zec/exams/${exam.id}?from=submission`);
+  return { examId: exam.id };
 }
