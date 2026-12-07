@@ -49,6 +49,13 @@ export default async function ZecHome() {
         </Card>
       </div>
 
+      <p className="text-center text-sm">
+        Are you a teacher?{" "}
+        <Link href="/zec/teacher" className="font-semibold underline">
+          Teacher contributors: sign in or apply
+        </Link>
+      </p>
+
       <Card title="How the examinations work">
         <ol className="list-decimal space-y-2 pl-5 text-sm leading-6">
           <li>Each examination opens and closes at set times for your class. Start any time while it is open.</li>
@@ -67,7 +74,7 @@ export default async function ZecHome() {
               <li key={c}>📝 {c}</li>
             ))}
           </ul>
-          <p className="mt-4 text-sm text-foreground/70">Subjects: Creative Arts and Design, Career Technology. More subjects will be added.</p>
+          <p className="mt-4 text-sm text-foreground/70">Subjects: English Language, Mathematics, Integrated Science, Social Studies, RME, Computing, Career Technology, and Creative Arts and Design.</p>
         </Card>
         <Card title="Benefits for learners">
           <ul className="space-y-2 text-sm leading-6">

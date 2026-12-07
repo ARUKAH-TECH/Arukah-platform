@@ -141,7 +141,25 @@ function toDrafts(raw: Raw[]): DraftQuestion[] {
   });
 }
 
-export function PdfImport({ classes, subjects, papers }: { classes: { id: string; name: string }[]; subjects: { id: string; name: string }[]; papers: { id: string; title: string }[] }) {
+export type ImportPreset = {
+  submissionId: string;
+  classId: string;
+  subjectId: string;
+  questionPaper: { id: string; url: string } | null;
+  scheme: { id: string; url: string } | null;
+};
+
+export function PdfImport({
+  classes,
+  subjects,
+  papers,
+  preset,
+}: {
+  classes: { id: string; name: string }[];
+  subjects: { id: string; name: string }[];
+  papers: { id: string; title: string }[];
+  preset?: ImportPreset;
+}) {
   const [mode, setMode] = useState<"questions" | "scheme">("questions");
   const [status, setStatus] = useState("");
   const [pdf, setPdf] = useState<any>(null);
@@ -179,9 +197,41 @@ export function PdfImport({ classes, subjects, papers }: { classes: { id: string
       const reg = await registerPaper(mode, file.name.replace(/\.pdf$/i, ""), path);
       if (reg.error) return setStatus(reg.error);
       setPaperId(reg.id ?? null);
+      await readDoc(await file.arrayBuffer(), mode);
+    } catch (e) {
+      setStatus(`Could not read this PDF: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Reads a teacher's PDF that is already stored (no new upload). */
+  async function onStored(which: "questions" | "scheme") {
+    const src = which === "questions" ? preset?.questionPaper : preset?.scheme;
+    if (!src) return;
+    setMode(which);
+    setBusy(true);
+    setResult("");
+    setDrafts([]);
+    setScheme([]);
+    try {
+      setPaperId(src.id);
+      setStatus("Opening the teacher's PDF…");
+      const res = await fetch(src.url);
+      if (!res.ok) throw new Error("the file could not be opened (the link may have expired: reload the page)");
+      await readDoc(await res.arrayBuffer(), which);
+    } catch (e) {
+      setStatus(`Could not read this PDF: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function readDoc(bytes: ArrayBuffer, kind: "questions" | "scheme") {
+    {
       setStatus("Reading the PDF…");
       const lib = await loadPdfjs();
-      const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const doc = await lib.getDocument({ data: bytes }).promise;
       setPdf(doc);
       setPages(doc.numPages);
       const all: string[] = [];
@@ -198,17 +248,13 @@ export function PdfImport({ classes, subjects, papers }: { classes: { id: string
         all.push(...ls);
       }
       const raw = parseQuestions(all);
-      if (mode === "questions") {
+      if (kind === "questions") {
         setDrafts(toDrafts(raw));
         setStatus(`${raw.length} questions and parts found. Check each one, correct it, then save.`);
       } else {
         setScheme(raw.map((r) => ({ label: r.label, text: [r.prompt, ...r.options].join("\n").trim() })));
         setStatus(`${raw.length} answers found. Check them, choose the question paper, then save.`);
       }
-    } catch (e) {
-      setStatus(`Could not read this PDF: ${(e as Error).message}`);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -250,6 +296,7 @@ export function PdfImport({ classes, subjects, papers }: { classes: { id: string
       strand: String(fd.get("strand") ?? ""),
       topic: String(fd.get("topic") ?? ""),
       items: drafts,
+      submissionId: preset?.submissionId ?? null,
     });
     setBusy(false);
     setResult(r.ok ?? r.error ?? "");
@@ -275,6 +322,20 @@ export function PdfImport({ classes, subjects, papers }: { classes: { id: string
           Marking scheme
         </button>
       </div>
+      {preset && (
+        <div className="flex flex-col gap-2 rounded-xl bg-blue-50 p-3 text-sm text-blue-950">
+          <p className="font-semibold">Read the teacher&apos;s documents (no need to upload them again):</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy || !preset.questionPaper} onClick={() => void onStored("questions")} className={primaryButtonClasses}>
+              1. Read the question paper
+            </button>
+            <button type="button" disabled={busy || !preset.scheme} onClick={() => void onStored("scheme")} className={secondaryButtonClasses}>
+              2. Read the marking scheme
+            </button>
+          </div>
+          <p>Or upload a corrected PDF below.</p>
+        </div>
+      )}
       <label className="text-sm font-semibold">
         Choose the {mode === "questions" ? "question paper" : "marking scheme"} PDF
         <input type="file" accept="application/pdf" disabled={busy} onChange={(e) => void onFile(e.target.files?.[0])} className={fieldClasses} />
@@ -293,7 +354,7 @@ export function PdfImport({ classes, subjects, papers }: { classes: { id: string
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="text-sm">
               Class
-              <select name="class" required className={fieldClasses}>
+              <select name="class" required defaultValue={preset?.classId} className={fieldClasses}>
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -303,7 +364,7 @@ export function PdfImport({ classes, subjects, papers }: { classes: { id: string
             </label>
             <label className="text-sm">
               Subject
-              <select name="subject" required className={fieldClasses}>
+              <select name="subject" required defaultValue={preset?.subjectId} className={fieldClasses}>
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -397,7 +458,7 @@ export function PdfImport({ classes, subjects, papers }: { classes: { id: string
         >
           <label className="text-sm font-semibold">
             Which question paper is this marking scheme for?
-            <select name="qpaper" required className={fieldClasses}>
+            <select name="qpaper" required defaultValue={preset?.questionPaper?.id} className={fieldClasses}>
               {papers.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title}

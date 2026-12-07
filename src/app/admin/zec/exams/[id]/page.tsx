@@ -58,6 +58,16 @@ export default async function ZecExam({ params }: PageProps<"/admin/zec/exams/[i
         {exam.postponed_count ? ` · postponed ${exam.postponed_count}×` : ""}
       </p>
       <ZecNav active="exams" />
+      {exam.submission_id && (
+        <p className="mt-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-950">
+          This examination came from a{" "}
+          <a href={`/admin/zec/submissions/${exam.submission_id}`} className="font-semibold underline">
+            teacher submission
+          </a>
+          . The time and length were set by the timetable and length checks. Check the questions, then publish. Do not attach the teacher&apos;s original
+          PDFs for learners if they show a school name: attach cleaned copies instead.
+        </p>
+      )}
 
       <section className={`${box} mt-6`}>
         <h2 className="font-semibold">Summary</h2>

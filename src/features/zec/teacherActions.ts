@@ -1,0 +1,324 @@
+"use server";
+
+import { randomBytes } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db, hashSecret, randomCode, recordAttempt, tooManyAttempts, verifySecret } from "@/server/zec/core";
+import {
+  allowedSubjects,
+  endAllTeacherSessions,
+  endTeacherSession,
+  normaliseEmail,
+  notifyTeacher,
+  requireTeacher,
+  startTeacherSession,
+  submissionEvent,
+  teacherPasswordProblem,
+} from "@/server/zec/teacher";
+import { findSlot, showTime } from "@/server/zec/schedule";
+
+export type TState = { error?: string; ok?: string } | undefined;
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const UUID = /^[0-9a-f-]{36}$/;
+const LOCKED = "Too many attempts. Please wait 15 minutes and try again.";
+const PAPER = /^papers\/[0-9a-z.-]+\.pdf$/;
+// Ghana keeps UTC all year, so a typed date and time is read as UTC.
+const ghanaTime = (v: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? new Date(`${v}:00Z`) : null);
+
+async function alertAdmin(message: string) {
+  await db().from("zec_admin_alerts").insert({ message: message.slice(0, 500) });
+}
+
+// ---------- applying and signing in
+
+export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
+  const name = text(f, "name").replace(/\s+/g, " ");
+  const school = text(f, "school").replace(/\s+/g, " ");
+  const email = normaliseEmail(text(f, "email"));
+  const picked = [...new Set(f.getAll("subject").map(String).filter((x) => UUID.test(x)))].slice(0, 20);
+  const password = String(f.get("password") ?? "");
+  if (name.length < 3 || name.length > 100) return { error: "Enter your full name." };
+  if (school.length < 3 || school.length > 120) return { error: "Enter the name of the school where you teach." };
+  if (!email) return { error: "Enter your Gmail address, for example kofi.mensah@gmail.com." };
+  if (!picked.length) return { error: "Tick at least one subject you want to contribute." };
+  const bad = teacherPasswordProblem(password);
+  if (bad) return { error: bad };
+  if (password !== String(f.get("confirm") ?? "")) return { error: "The two passwords are not the same." };
+  if (f.get("consent") !== "yes") return { error: "Tick the box to agree to how your details are used." };
+  if (await tooManyAttempts("teacher-apply", 10, 60)) return { error: LOCKED };
+
+  const s = db();
+  const { data: subj } = await s.from("zec_subjects").select("id, name").eq("status", "active").in("id", picked);
+  if (!subj?.length) return { error: "Tick at least one subject you want to contribute." };
+  const wanted = subj.map((x) => x.name).join(", ").slice(0, 300);
+  const { data: existing } = await s.from("zec_teachers").select("id").eq("email", email).maybeSingle();
+  if (existing) return { error: "An application with this email address already exists. Sign in, or ask the administrator on WhatsApp." };
+  const password_hash = await hashSecret(password);
+  for (let i = 0; i < 5; i++) {
+    const application_no = `ZT-${randomCode(6)}`;
+    const { data: row, error } = await s
+      .from("zec_teachers")
+      .insert({ application_no, full_name: name, school, email, password_hash, wanted_subjects: wanted, consent: true })
+      .select("id")
+      .single();
+    if (!error && row) {
+      // The ticked subjects become the teacher's subjects when the administrator approves.
+      await s.from("zec_teacher_subjects").insert(subj.map((x) => ({ teacher_id: row.id, subject_id: x.id })));
+      await recordAttempt("teacher-apply", true);
+      await alertAdmin(`New teacher application: ${name} (${school}).`);
+      return { ok: application_no };
+    }
+    if (error.code !== "23505") {
+      console.error("[zec] teacher apply", error.message);
+      return { error: "Something went wrong. Please try again." };
+    }
+  }
+  return { error: "Something went wrong. Please try again." };
+}
+
+export async function teacherLogin(_: TState, f: FormData): Promise<TState> {
+  const email = normaliseEmail(text(f, "email"));
+  const password = String(f.get("password") ?? "");
+  if (!email) return { error: "Enter your Gmail address." };
+  const key = `teacher:${email}`;
+  if (await tooManyAttempts(key)) return { error: LOCKED };
+  const { data } = await db().from("zec_teachers").select("id, status, password_hash").eq("email", email).maybeSingle();
+  if (!data || !(await verifySecret(password, data?.password_hash))) {
+    await recordAttempt(key, false);
+    return { error: "Email address or password is not correct." };
+  }
+  await recordAttempt(key, true);
+  if (data.status === "pending") return { error: "Your application is still waiting for the administrator's approval." };
+  if (data.status === "rejected") return { error: "Your application was not approved. Contact the administrator on WhatsApp if you have questions." };
+  await startTeacherSession(data.id);
+  redirect("/zec/teacher/home");
+}
+
+export async function teacherLogout() {
+  await endTeacherSession();
+  redirect("/zec/teacher");
+}
+
+export async function teacherChangePassword(_: TState, f: FormData): Promise<TState> {
+  const me = await requireTeacher();
+  const current = String(f.get("current") ?? "");
+  const next = String(f.get("password") ?? "");
+  const { data } = await db().from("zec_teachers").select("password_hash").eq("id", me.id).single();
+  if (!(await verifySecret(current, data?.password_hash))) return { error: "Your current password is not correct." };
+  const bad = teacherPasswordProblem(next);
+  if (bad) return { error: bad };
+  if (next !== String(f.get("confirm") ?? "")) return { error: "The two new passwords are not the same." };
+  await db().from("zec_teachers").update({ password_hash: await hashSecret(next) }).eq("id", me.id);
+  await endAllTeacherSessions(me.id);
+  await startTeacherSession(me.id);
+  return { ok: "Password changed." };
+}
+
+export async function teacherMarkRead() {
+  const me = await requireTeacher();
+  await db().from("zec_teacher_notifications").update({ read_at: new Date().toISOString() }).eq("teacher_id", me.id).is("read_at", null);
+  revalidatePath("/zec/teacher/home");
+}
+
+// ---------- documents
+
+/** A one-time upload permission for a teacher's PDF. Only active teachers. */
+export async function teacherUploadTicket(fileName: string): Promise<{ path: string; token: string } | { error: string }> {
+  const me = await requireTeacher();
+  if (me.status !== "approved") return { error: "Your account is not active, so you cannot upload." };
+  if (!/\.pdf$/i.test(fileName)) return { error: "Choose a PDF file." };
+  const path = `papers/${new Date().toISOString().slice(0, 10)}-${randomBytes(8).toString("hex")}.pdf`;
+  const { data, error } = await db().storage.from("zec-files").createSignedUploadUrl(path);
+  if (error || !data) return { error: "Upload could not start. Please try again." };
+  return { path, token: data.token };
+}
+
+/** A short-lived link to one of this teacher's own documents. */
+export async function teacherFileLink(submissionId: string, which: "questions" | "scheme"): Promise<string | null> {
+  const me = await requireTeacher();
+  if (!UUID.test(submissionId)) return null;
+  const { data } = await db()
+    .from("zec_submissions")
+    .select("teacher_id, qp:zec_papers!zec_submissions_question_paper_id_fkey(storage_path), sp:zec_papers!zec_submissions_scheme_paper_id_fkey(storage_path)")
+    .eq("id", submissionId)
+    .maybeSingle();
+  if (!data || data.teacher_id !== me.id) return null;
+  const p = ((which === "questions" ? data.qp : data.sp) as unknown as { storage_path: string } | null)?.storage_path;
+  if (!p) return null;
+  return (await db().storage.from("zec-files").createSignedUrl(p, 600)).data?.signedUrl ?? null;
+}
+
+async function registerUpload(path: string, kind: "questions" | "scheme", title: string): Promise<string | null> {
+  if (!PAPER.test(path)) return null;
+  // The file must really be in storage (the browser uploaded it with the ticket).
+  const dir = path.slice(0, path.lastIndexOf("/"));
+  const { data: found } = await db().storage.from("zec-files").list(dir, { search: path.slice(dir.length + 1), limit: 1 });
+  if (!found?.length) return null;
+  const { data, error } = await db().from("zec_papers").insert({ kind, title: title.slice(0, 160), storage_path: path }).select("id").single();
+  return error || !data ? null : data.id;
+}
+
+// ---------- submissions
+
+const EDITABLE = ["draft", "rejected_no_scheme", "returned"];
+
+export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
+  const me = await requireTeacher();
+  if (me.status !== "approved") return { error: "Your account is not active, so you cannot submit examinations." };
+  const s = db();
+  const intent = text(f, "intent") === "submit" ? "submit" : "draft";
+  const id = text(f, "id");
+  const subjectId = text(f, "subject");
+  const classId = text(f, "class");
+  const title = text(f, "title").slice(0, 160);
+  const instructions = text(f, "instructions").slice(0, 4000);
+  const start = ghanaTime(text(f, "start"));
+  const duration = Number(text(f, "duration")) || null;
+  const qpath = text(f, "qpath");
+  const spath = text(f, "spath");
+  const rights = f.get("rights") === "yes";
+
+  if (title.length < 2) return { error: "Give the examination a title." };
+  const subjects = await allowedSubjects(me.id);
+  if (!subjects.some((x) => x.id === subjectId)) return { error: "Choose one of your subjects." };
+  const { data: cls } = await s.from("zec_classes").select("id").eq("id", UUID.test(classId) ? classId : "00000000-0000-0000-0000-000000000000").eq("is_active", true).maybeSingle();
+  if (!cls) return { error: "Choose the class: B7, B8 or B9." };
+  if (duration !== null && (!Number.isInteger(duration) || duration < 5 || duration > 600)) return { error: "Duration must be between 5 and 600 minutes." };
+
+  let row: { id: string; ref_no: string; status: string; submitted_at: string | null; question_paper_id: string | null; scheme_paper_id: string | null } | null = null;
+  if (UUID.test(id)) {
+    const { data } = await s.from("zec_submissions").select("id, ref_no, status, submitted_at, question_paper_id, scheme_paper_id, teacher_id").eq("id", id).maybeSingle();
+    if (!data || data.teacher_id !== me.id) return { error: "Submission not found." };
+    if (!EDITABLE.includes(data.status)) return { error: "This submission is with the administrator and cannot be changed now." };
+    row = data;
+  }
+
+  const fields: Record<string, unknown> = {
+    subject_id: subjectId,
+    class_id: classId,
+    title,
+    instructions,
+    preferred_start: start?.toISOString() ?? null,
+    preferred_duration: duration,
+    rights_confirmed: rights,
+    updated_at: new Date().toISOString(),
+  };
+  if (!row) {
+    for (let i = 0; i < 5 && !row; i++) {
+      const { data, error } = await s
+        .from("zec_submissions")
+        .insert({ ...fields, ref_no: `SUB-${randomCode(6)}`, teacher_id: me.id })
+        .select("id, ref_no, status, submitted_at, question_paper_id, scheme_paper_id")
+        .single();
+      if (data) row = data;
+      else if (error?.code !== "23505") return { error: "Could not save. Please try again." };
+    }
+    if (!row) return { error: "Could not save. Please try again." };
+    await submissionEvent(row.id, "teacher", "created");
+  }
+
+  const rowId = row.id;
+  const fail = (msg: string): never => redirect(`/zec/teacher/submit?id=${rowId}&problem=${encodeURIComponent(msg)}`);
+  const replaced: Record<string, string | null> = {};
+  if (qpath) {
+    const pid = await registerUpload(qpath, "questions", `${row.ref_no} question paper`);
+    if (!pid) return fail("The question paper upload was not found. Choose the file again.");
+    replaced.previous_question_paper = row.question_paper_id;
+    fields.question_paper_id = pid;
+  }
+  if (spath) {
+    const pid = await registerUpload(spath, "scheme", `${row.ref_no} marking scheme`);
+    if (!pid) return fail("The marking scheme upload was not found. Choose the file again.");
+    replaced.previous_scheme = row.scheme_paper_id;
+    fields.scheme_paper_id = pid;
+  }
+  const hasQ = Boolean(fields.question_paper_id ?? row.question_paper_id);
+  const hasS = Boolean(fields.scheme_paper_id ?? row.scheme_paper_id);
+  if (qpath || spath) await submissionEvent(row.id, "teacher", "document uploaded", "", { ...replaced, question_paper: qpath ? fields.question_paper_id : undefined, scheme: spath ? fields.scheme_paper_id : undefined });
+
+  if (intent === "draft") {
+    await s.from("zec_submissions").update(fields).eq("id", row.id);
+    revalidatePath("/zec/teacher/home");
+    redirect(`/zec/teacher/submissions/${row.id}?saved=1`);
+  }
+
+  // Submitting.
+  if (!hasQ) {
+    await s.from("zec_submissions").update(fields).eq("id", row.id);
+    return fail("Upload the question paper (PDF) before submitting. Your other details were saved.");
+  }
+  if (!start || !duration) {
+    await s.from("zec_submissions").update(fields).eq("id", row.id);
+    return fail("Choose your preferred date, start time and duration before submitting. Your other details were saved.");
+  }
+  if (!rights) {
+    await s.from("zec_submissions").update(fields).eq("id", row.id);
+    return fail("Tick the box to confirm the paper is your own work and may be kept in the ZIVA question bank. Your other details were saved.");
+  }
+  const now = new Date().toISOString();
+  if (!hasS) {
+    // Rule: the paper is kept, but without a marking scheme it is rejected until the scheme is added.
+    await s.from("zec_submissions").update({ ...fields, status: "rejected_no_scheme", submitted_at: row.submitted_at ?? now }).eq("id", row.id);
+    await submissionEvent(row.id, "system", "rejected: no marking scheme", "A marking scheme is compulsory.");
+    await notifyTeacher(
+      me.id,
+      `Marking scheme needed: ${title}`,
+      "Your question paper was received and kept, but a marking scheme is compulsory. Open the submission and upload the marking scheme to send it for review.",
+      `/zec/teacher/submissions/${row.id}`,
+    );
+    revalidatePath("/zec/teacher/home");
+    redirect(`/zec/teacher/submissions/${row.id}`);
+  }
+
+  const slot = await findSlot(classId, start, duration);
+  const again = Boolean(row.submitted_at);
+  await s
+    .from("zec_submissions")
+    .update({
+      ...fields,
+      status: again ? "resubmitted" : "pending_review",
+      submitted_at: row.submitted_at ?? now,
+      admin_comment: "",
+      proposed_start: slot.start.toISOString(),
+      proposed_reason: slot.reason,
+      teacher_response: null,
+      teacher_response_at: null,
+    })
+    .eq("id", row.id);
+  await submissionEvent(row.id, "teacher", again ? "resubmitted" : "submitted", "", { preferred_start: start.toISOString(), duration });
+  if (slot.moved) {
+    await submissionEvent(row.id, "system", "time changed by timetable checker", slot.reason, { from: start.toISOString(), to: slot.start.toISOString() });
+    await notifyTeacher(
+      me.id,
+      `New time proposed: ${title}`,
+      `${slot.reason} The new time is ${showTime(slot.start)}. Please accept or reject it. The administrator keeps the final timetable.`,
+      `/zec/teacher/submissions/${row.id}`,
+    );
+  }
+  await alertAdmin(`Teacher examination ${again ? "resubmitted" : "submitted"}: "${title}" (${row.ref_no}).`);
+  revalidatePath("/zec/teacher/home");
+  redirect(`/zec/teacher/submissions/${row.id}`);
+}
+
+/** The teacher accepts or rejects the system's new time. Either way the system time stands; the answer is recorded. */
+export async function respondToTime(f: FormData) {
+  const me = await requireTeacher();
+  const id = text(f, "id");
+  const answer = text(f, "answer");
+  if (!UUID.test(id) || !["accepted", "rejected"].includes(answer)) return;
+  const { data } = await db().from("zec_submissions").select("teacher_id, status").eq("id", id).maybeSingle();
+  if (!data || data.teacher_id !== me.id) return;
+  await db().from("zec_submissions").update({ teacher_response: answer, teacher_response_at: new Date().toISOString() }).eq("id", id);
+  await submissionEvent(id, "teacher", `new time ${answer}`);
+  revalidatePath(`/zec/teacher/submissions/${id}`);
+}
+
+/** Deletes an unsent draft (nothing was submitted, so nothing is lost from the bank). */
+export async function withdrawDraft(f: FormData) {
+  const me = await requireTeacher();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return;
+  await db().from("zec_submissions").delete().eq("id", id).eq("teacher_id", me.id).eq("status", "draft").is("submitted_at", null);
+  redirect("/zec/teacher/home");
+}

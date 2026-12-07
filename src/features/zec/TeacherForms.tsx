@@ -1,0 +1,304 @@
+"use client";
+
+import { useActionState, useRef, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/browser";
+import {
+  applyAsTeacher,
+  saveSubmission,
+  teacherChangePassword,
+  teacherFileLink,
+  teacherLogin,
+  teacherUploadTicket,
+  type TState,
+} from "@/features/zec/teacherActions";
+import { button, field } from "@/features/zec/forms";
+
+function Problem({ state }: { state: TState }) {
+  return state?.error ? (
+    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-300">
+      {state.error}
+    </p>
+  ) : null;
+}
+
+const lab = "text-sm font-semibold";
+
+export function TeacherLoginForm() {
+  const [state, action, busy] = useActionState(teacherLogin, undefined);
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <label className={lab}>
+        Gmail address
+        <input name="email" type="email" required autoComplete="username" placeholder="yourname@gmail.com" className={field} />
+      </label>
+      <label className={lab}>
+        Password
+        <input name="password" type="password" required autoComplete="current-password" className={field} />
+      </label>
+      <Problem state={state} />
+      <button disabled={busy} className={button}>
+        {busy ? "Signing in…" : "Sign in"}
+      </button>
+      <p className="text-center text-sm text-foreground/70">Forgot your password? Ask the administrator on WhatsApp for a temporary one.</p>
+    </form>
+  );
+}
+
+export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: string }[] }) {
+  const [state, action, busy] = useActionState(applyAsTeacher, undefined);
+  if (state?.ok) {
+    return (
+      <div className="flex flex-col gap-3 text-center">
+        <p className="text-4xl" aria-hidden="true">
+          ✅
+        </p>
+        <p className="text-lg font-bold">Application sent</p>
+        <p>
+          Your application number is <strong className="font-mono text-lg">{state.ok}</strong>. Keep it.
+        </p>
+        <p className="text-sm text-foreground/75">
+          The administrator will check your application. When it is approved, sign in with your Gmail address and the password you chose.
+        </p>
+        <Link href="/zec/teacher" className="underline">
+          Go to teacher sign in
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <label className={lab}>
+        Full name
+        <input name="name" required maxLength={100} autoComplete="name" className={field} />
+      </label>
+      <label className={lab}>
+        School where you teach
+        <input name="school" required maxLength={120} className={field} />
+      </label>
+      <label className={lab}>
+        Gmail address (you sign in with it)
+        <input name="email" type="email" required autoComplete="email" placeholder="yourname@gmail.com" className={field} />
+      </label>
+      <fieldset>
+        <legend className={lab}>Tick the subject(s) you teach</legend>
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {subjects.map((x) => (
+            <label key={x.id} className="flex items-center gap-2 rounded-lg border border-black/15 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-zinc-900">
+              <input type="checkbox" name="subject" value={x.id} className="h-5 w-5" /> {x.name}
+            </label>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-foreground/70">Mathematics and Integrated Science teachers can submit for both.</p>
+      </fieldset>
+      <label className={lab}>
+        Choose a password (at least 4 characters)
+        <input name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
+      </label>
+      <label className={lab}>
+        Type the password again
+        <input name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
+      </label>
+      <label className="flex items-start gap-3 rounded-xl border border-black/15 bg-white p-3 text-sm dark:border-white/15 dark:bg-zinc-900">
+        <input type="checkbox" name="consent" value="yes" required className="mt-0.5 h-5 w-5 shrink-0" />
+        <span>
+          I agree that ZIVARUKAH keeps my name, school, email address and subjects to manage my teacher contributor account. They are not shown to learners
+          or to other teachers.
+        </span>
+      </label>
+      <Problem state={state} />
+      <button disabled={busy} className={button}>
+        {busy ? "Sending…" : "Send my application"}
+      </button>
+    </form>
+  );
+}
+
+export function TeacherPasswordForm() {
+  const [state, action, busy] = useActionState(teacherChangePassword, undefined);
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <label className={lab}>
+        Current password
+        <input name="current" type="password" required autoComplete="current-password" className={field} />
+      </label>
+      <label className={lab}>
+        New password (at least 4 characters)
+        <input name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
+      </label>
+      <label className={lab}>
+        Type the new password again
+        <input name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
+      </label>
+      <Problem state={state} />
+      {state?.ok && <p className="text-sm font-semibold text-green-800">{state.ok}</p>}
+      <button disabled={busy} className={button}>
+        {busy ? "Saving…" : "Change password"}
+      </button>
+    </form>
+  );
+}
+
+/** Picks a PDF, uploads it with a one-time ticket, and keeps the stored path in a hidden field. */
+function PdfPicker({ name, label, current, required }: { name: string; label: string; current?: string; required?: boolean }) {
+  const [path, setPath] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) return setMsg("This PDF is larger than 25 MB. Make it smaller and try again.");
+    setBusy(true);
+    setMsg("Uploading…");
+    const t = await teacherUploadTicket(file.name);
+    if ("error" in t) {
+      setBusy(false);
+      return setMsg(t.error);
+    }
+    const { error } = await createClient().storage.from("zec-files").uploadToSignedUrl(t.path, t.token, file, { contentType: "application/pdf" });
+    setBusy(false);
+    if (error) return setMsg("Upload failed. Check your internet and try again.");
+    setPath(t.path);
+    setMsg(`✓ ${file.name} uploaded. Press Save or Submit to keep it.`);
+  }
+  return (
+    <div>
+      <label className={lab}>
+        {label}
+        <input type="file" accept="application/pdf" disabled={busy} onChange={(e) => void pick(e.target.files?.[0])} className={field} />
+      </label>
+      <input type="hidden" name={name} value={path} />
+      {current && !path && <p className="mt-1 text-xs text-foreground/70">Already uploaded: {current}. Choose a file only to replace it.</p>}
+      {!current && !path && required && <p className="mt-1 text-xs text-foreground/70">Required.</p>}
+      {msg && <p className="mt-1 text-sm">{msg}</p>}
+    </div>
+  );
+}
+
+export type SubmissionDraft = {
+  id: string;
+  subject_id: string;
+  class_id: string;
+  title: string;
+  instructions: string;
+  start: string; // yyyy-mm-ddThh:mm (Ghana time)
+  duration: number | null;
+  hasQ: boolean;
+  hasS: boolean;
+  rights: boolean;
+};
+
+export function SubmissionForm({
+  subjects,
+  classes,
+  draft,
+  problem,
+}: {
+  subjects: { id: string; name: string }[];
+  classes: { id: string; name: string }[];
+  draft?: SubmissionDraft;
+  problem?: string;
+}) {
+  const [state, action, busy] = useActionState(saveSubmission, undefined);
+  const intent = useRef<HTMLInputElement>(null);
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      {draft && <input type="hidden" name="id" value={draft.id} />}
+      <input type="hidden" name="intent" ref={intent} defaultValue="submit" />
+      <label className={lab}>
+        Subject
+        <select name="subject" required defaultValue={draft?.subject_id} className={field}>
+          {subjects.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={lab}>
+        Class
+        <select name="class" required defaultValue={draft?.class_id} className={field}>
+          {classes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={lab}>
+        Examination title
+        <input name="title" required maxLength={160} defaultValue={draft?.title} placeholder="e.g. B8 Mathematics End of Term 1" className={field} />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className={lab}>
+          Preferred date and start time (Ghana time)
+          <input name="start" type="datetime-local" defaultValue={draft?.start} className={field} />
+        </label>
+        <label className={lab}>
+          Preferred duration (minutes)
+          <input name="duration" type="number" min={5} max={600} defaultValue={draft?.duration ?? undefined} className={field} />
+        </label>
+      </div>
+      <label className={lab}>
+        Instructions for learners
+        <textarea name="instructions" rows={4} maxLength={4000} defaultValue={draft?.instructions} placeholder="e.g. Answer all questions in Section A and any three in Section B." className={field} />
+      </label>
+      <PdfPicker name="qpath" label="Question paper (PDF)" current={draft?.hasQ ? "question paper" : undefined} required />
+      <PdfPicker name="spath" label="Marking scheme (PDF) — compulsory" current={draft?.hasS ? "marking scheme" : undefined} required />
+      <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+        Learners never see your name or school. If your PDF has a school name, logo or letterhead, the administrator removes it before the
+        examination is published.
+      </p>
+      <label className="flex items-start gap-3 rounded-xl border border-black/15 bg-white p-3 text-sm dark:border-white/15 dark:bg-zinc-900">
+        <input type="checkbox" name="rights" value="yes" defaultChecked={draft?.rights} className="mt-0.5 h-5 w-5 shrink-0" />
+        <span>
+          This paper and marking scheme are my own work (or I have permission to share them), and I agree that ZIVA may keep the questions in its question
+          bank and use them for future examinations and BECE practice.
+        </span>
+      </label>
+      {problem && !state && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{problem}</p>}
+      <Problem state={state} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button
+          type="submit"
+          disabled={busy}
+          onClick={() => {
+            if (intent.current) intent.current.value = "draft";
+          }}
+          className="inline-flex w-full items-center justify-center rounded-full border border-[#0b3d91] px-5 py-3 text-base font-semibold text-[#0b3d91] disabled:opacity-60 dark:text-white"
+        >
+          Save as draft
+        </button>
+        <button
+          type="submit"
+          disabled={busy}
+          onClick={() => {
+            if (intent.current) intent.current.value = "submit";
+          }}
+          className={button}
+        >
+          {busy ? "Working…" : "Submit for approval"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Opens one of the teacher's own documents with a short-lived link. */
+export function OwnFile({ id, which, label }: { id: string; which: "questions" | "scheme"; label: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const url = await teacherFileLink(id, which);
+        setBusy(false);
+        if (url) window.open(url, "_blank", "noopener");
+      }}
+      className="rounded-full border border-black/20 px-4 py-2 text-sm font-semibold dark:border-white/20"
+    >
+      {busy ? "Opening…" : label}
+    </button>
+  );
+}

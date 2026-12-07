@@ -1,5 +1,6 @@
 "use server";
 
+import { feeState } from "@/server/zec/fees";
 import { redirect } from "next/navigation";
 import { db, logActivity, requireLearner } from "@/server/zec/core";
 import { advance, autoMark, ownAttempt } from "@/server/zec/attempt";
@@ -11,6 +12,7 @@ export async function startExam(f: FormData) {
   const examId = String(f.get("exam") ?? "");
   if (!UUID.test(examId)) redirect("/zec/home");
   if (f.get("read") !== "yes") redirect(`/zec/exam/${examId}?confirm=1`);
+  if ((await feeState(me.id)).due) redirect(`/zec/exam/${examId}?problem=${encodeURIComponent("Pay this month's ZEC fee first (on your dashboard), then start the examination.")}`);
   const { error } = await db().rpc("zec_start_attempt", { p_learner: me.id, p_exam: examId });
   if (error) redirect(`/zec/exam/${examId}?problem=${encodeURIComponent(error.message.slice(0, 120))}`);
   await logActivity(me.id, "learner", "examination started", { exam: examId });

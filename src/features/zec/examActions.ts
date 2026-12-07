@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/server/auth";
 import { db, logActivity, notifyClass } from "@/server/zec/core";
 import { backupZec } from "@/server/zec/backup";
+import { clashFor } from "@/server/zec/schedule";
+import { notifyTeacher, submissionEvent } from "@/server/zec/teacher";
 
 const UUID = /^[0-9a-f-]{36}$/;
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -159,9 +161,11 @@ export async function publishExam(_: ExamState, f: FormData): Promise<ExamState>
   const id = text(f, "id");
   if (!UUID.test(id)) return { error: "Unknown examination." };
   const s = db();
-  const { data: exam } = await s.from("zec_exams").select("id, title, class_id, status, opens_at, closes_at").eq("id", id).single();
+  const { data: exam } = await s.from("zec_exams").select("id, title, class_id, status, opens_at, closes_at, duration_min, submission_id").eq("id", id).single();
   if (!exam || exam.status !== "draft") return { error: "Only a draft can be published." };
   if (Date.parse(exam.closes_at) <= Date.now()) return { error: "The closing time has already passed. Change the dates first." };
+  const clash = await clashFor(exam.class_id, exam.opens_at, exam.closes_at, id, exam.duration_min);
+  if (clash) return { error: `Timetable clash: ${clash} Change the dates so the same learners do not have two examinations at once.` };
   // Refresh the copies from the bank so the latest corrections are included, then freeze.
   const { data: current } = await s.from("zec_exam_questions").select("source_question_id").eq("exam_id", id);
   const ids = (current ?? []).map((r) => r.source_question_id).filter(Boolean) as string[];
@@ -176,6 +180,11 @@ export async function publishExam(_: ExamState, f: FormData): Promise<ExamState>
   if (error) return { error: error.message };
   await notifyClass(exam.class_id, `New examination: ${exam.title}`, `Opens ${show(exam.opens_at)}, closes ${show(exam.closes_at)}.`, "/zec/home#exams");
   await logActivity(null, "admin", "examination published", { title: exam.title, backup: backup.detail });
+  if (exam.submission_id) {
+    const { data: sub } = await s.from("zec_submissions").select("teacher_id").eq("id", exam.submission_id).maybeSingle();
+    await submissionEvent(exam.submission_id, "admin", "published", "", { opens: exam.opens_at });
+    await notifyTeacher(sub?.teacher_id ?? null, `Published: ${exam.title}`, `Learners can write it from ${show(exam.opens_at)} to ${show(exam.closes_at)}.`, `/zec/teacher/submissions/${exam.submission_id}`);
+  }
   revalidatePath(`/admin/zec/exams/${id}`);
   return { ok: backup.ok ? `Published. Backup saved (${backup.detail}).` : `Published, but the backup FAILED: ${backup.detail}` };
 }
@@ -187,9 +196,11 @@ export async function postponeExam(_: ExamState, f: FormData): Promise<ExamState
   const closes = ghanaTime(text(f, "closes"));
   if (!UUID.test(id) || !opens || !closes || closes <= opens) return { error: "Set valid new opening and closing times." };
   const s = db();
-  const { data: exam } = await s.from("zec_exams").select("title, class_id, status, opens_at, postponed_count").eq("id", id).single();
+  const { data: exam } = await s.from("zec_exams").select("title, class_id, status, opens_at, duration_min, postponed_count, submission_id").eq("id", id).single();
   if (!exam || exam.status !== "published") return { error: "Only a published examination can be postponed." };
   if (Date.parse(exam.opens_at) <= Date.now()) return { error: "This examination has already begun, so it cannot be postponed." };
+  const clash = await clashFor(exam.class_id, opens.toISOString(), closes.toISOString(), id, exam.duration_min);
+  if (clash) return { error: `Timetable clash: ${clash}` };
   const { error } = await s
     .from("zec_exams")
     .update({ opens_at: opens.toISOString(), closes_at: closes.toISOString(), postponed_count: exam.postponed_count + 1 })
@@ -197,6 +208,11 @@ export async function postponeExam(_: ExamState, f: FormData): Promise<ExamState
   if (error) return { error: error.message };
   await notifyClass(exam.class_id, `Postponed: ${exam.title}`, `New time: opens ${show(opens)}, closes ${show(closes)}.`, "/zec/home#exams");
   await logActivity(null, "admin", "examination postponed", { title: exam.title, opens: opens.toISOString(), closes: closes.toISOString() });
+  if (exam.submission_id) {
+    const { data: sub } = await s.from("zec_submissions").select("teacher_id").eq("id", exam.submission_id).maybeSingle();
+    await submissionEvent(exam.submission_id, "admin", "postponed", "", { opens: opens.toISOString() });
+    await notifyTeacher(sub?.teacher_id ?? null, `New date: ${exam.title}`, `The examination now opens ${show(opens)} and closes ${show(closes)}.`, `/zec/teacher/submissions/${exam.submission_id}`);
+  }
   revalidatePath(`/admin/zec/exams/${id}`);
   return { ok: "Postponed. Learners have been told." };
 }
