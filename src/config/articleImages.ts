@@ -22,6 +22,12 @@ const IMAGES: Record<string, StaticArticleImage> = {
     width: 1536,
     height: 1024,
   },
+  "why-bece-candidates-must-solve-more-questions": {
+    url: "/works/articles/why-bece-candidates-must-solve-more-questions.webp",
+    alt: "JHS learners in Ghana practising BECE questions with a teacher, beside a laptop showing ZIVA Examination Consult (ZEC)",
+    width: 1600,
+    height: 900,
+  },
 };
 
 export const articleImage = (slug: string) => IMAGES[slug] ?? null;
