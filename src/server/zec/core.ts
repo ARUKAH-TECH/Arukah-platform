@@ -151,3 +151,15 @@ export async function requireLearner(): Promise<ZecLearner> {
   if (!learner) redirect("/zec?signin=1");
   return learner;
 }
+
+export async function notify(learnerId: string, title: string, body = "", link = "") {
+  const { error } = await db().from("zec_notifications").insert({ learner_id: learnerId, title, body, link });
+  if (error) console.error("[zec] notify failed", error.message);
+}
+
+export async function notifyClass(classId: string, title: string, body = "", link = "") {
+  const { data } = await db().from("zec_learners").select("id").eq("class_id", classId).in("status", ["approved", "inactive"]);
+  if (!data?.length) return;
+  const { error } = await db().from("zec_notifications").insert(data.map((l) => ({ learner_id: l.id, title, body, link })));
+  if (error) console.error("[zec] notify class failed", error.message);
+}

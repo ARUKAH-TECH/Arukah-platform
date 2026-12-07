@@ -1,11 +1,19 @@
 import Link from "next/link";
 
-export function ZecNav({ active }: { active: "overview" | "applications" | "learners" }) {
-  const items = [
+export type ZecTab = "overview" | "applications" | "learners" | "requests" | "bank" | "exams" | "marking" | "monitor" | "settings";
+
+export function ZecNav({ active }: { active: ZecTab }) {
+  const items: { id: ZecTab; label: string; href: string }[] = [
     { id: "overview", label: "Overview & codes", href: "/admin/zec" },
     { id: "applications", label: "Applications", href: "/admin/zec/applications" },
     { id: "learners", label: "Learners", href: "/admin/zec/learners" },
-  ] as const;
+    { id: "requests", label: "Requests", href: "/admin/zec/requests" },
+    { id: "bank", label: "Question bank", href: "/admin/zec/bank" },
+    { id: "exams", label: "Examinations", href: "/admin/zec/exams" },
+    { id: "marking", label: "Marking & results", href: "/admin/zec/marking" },
+    { id: "monitor", label: "Live monitoring", href: "/admin/zec/monitor" },
+    { id: "settings", label: "Subjects & grades", href: "/admin/zec/settings" },
+  ];
   return (
     <nav className="mt-4 flex flex-wrap gap-2" aria-label="ZEC sections">
       {items.map((i) => (

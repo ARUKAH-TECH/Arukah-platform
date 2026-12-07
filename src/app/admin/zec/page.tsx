@@ -4,6 +4,8 @@ import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { activateYear, addYear, renewGeneralCode, saveClass } from "@/features/zec/adminActions";
+import { markAlertsRead } from "@/features/zec/requestActions";
+import Link from "next/link";
 import { ZecNav, box } from "./ZecNav";
 
 export const metadata: Metadata = { title: "ZEC" };
@@ -12,11 +14,13 @@ export const dynamic = "force-dynamic";
 export default async function ZecOverview() {
   const admin = await requireAdmin();
   const s = db();
-  const [{ data: years }, { data: classes }, { data: general }, { data: learners }] = await Promise.all([
+  const [{ data: years }, { data: classes }, { data: general }, { data: learners }, { data: alerts }, { count: requests }] = await Promise.all([
     s.from("zec_academic_years").select("id, label, is_active, activated_at").order("label", { ascending: false }),
     s.from("zec_classes").select("id, code, name, is_active").order("sort"),
     s.from("zec_invite_codes").select("code, zec_academic_years(label)").eq("kind", "general").is("revoked_at", null).maybeSingle(),
     s.from("zec_learners").select("status, class_id"),
+    s.from("zec_admin_alerts").select("id, message, created_at").is("read_at", null).order("created_at", { ascending: false }).limit(20),
+    s.from("zec_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
   const count = (st: string) => (learners ?? []).filter((l) => l.status === st).length;
   const stats = [
@@ -33,6 +37,27 @@ export default async function ZecOverview() {
       <h1 className="text-2xl font-semibold tracking-tight">📝 ZIVA EXAMINATION CONSULT</h1>
       <p className="mt-1 text-sm text-foreground/60">Learners, applications and invitation codes for zec.zivarukah.com.</p>
       <ZecNav active="overview" />
+
+      {(alerts ?? []).length > 0 && (
+        <section className="mt-6 rounded-2xl border-2 border-amber-500 bg-amber-50 p-4 text-amber-950">
+          <h2 className="font-semibold">⚠️ Alerts</h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+            {(alerts ?? []).map((a) => (
+              <li key={a.id}>{a.message}</li>
+            ))}
+          </ul>
+          <form action={markAlertsRead} className="mt-2">
+            <button className="text-sm font-semibold underline">Mark as seen</button>
+          </form>
+        </section>
+      )}
+      {(requests ?? 0) > 0 && (
+        <p className="mt-4 text-sm">
+          <Link href="/admin/zec/requests" className="font-semibold underline">
+            {requests} learner request(s) waiting
+          </Link>
+        </p>
+      )}
 
       <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stats.map((st) => (

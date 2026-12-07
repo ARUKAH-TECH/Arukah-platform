@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         { source: "/", has: zec, destination: "/zec" },
-        { source: "/:page(register|status|recover|home)", has: zec, destination: "/zec/:page" },
+        { source: "/:page(register|status|recover|home|help|exam|results)", has: zec, destination: "/zec/:page" },
       ],
       afterFiles: [],
       fallback: [],

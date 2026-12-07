@@ -14,8 +14,11 @@ export default function RecoverPage() {
         <RecoverForm />
       </Card>
       <p className="text-sm leading-6 text-foreground/70">
-        Lost your recovery code too? Ask ZIVA for help. The administrator will check that the account is yours before allowing a new password. Nobody can see your
-        old password.
+        Lost your recovery code too?{" "}
+        <Link href="/zec/help" className="font-semibold underline">
+          Ask ZIVA for help
+        </Link>
+        . The administrator checks that the account is yours before allowing a new password. Nobody can see your old password.
       </p>
       <p className="text-center text-sm">
         <Link href="/zec" className="underline">
