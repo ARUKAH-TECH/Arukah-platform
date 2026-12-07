@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
 import { matchFaq } from "@/features/support/faq";
 import { ASSISTANT_LINKS } from "@/features/support/assistantLinks";
 import { whatsappLink } from "@/config/forms";
@@ -19,7 +20,12 @@ const GREETING: ChatMessage = {
 
 const SUGGESTIONS = ["I need a website", "Price of footwear?", "Classes for my child", "What is ZIVARUKAH?"];
 
+// The assistant uses Google Gemini, whose terms exclude services aimed at
+// under-18s, so it is not shown on the pages children use.
+const HIDDEN_ON = /^\/(ziva|literacy|zec)(\/|$)/;
+
 export function SupportWidget() {
+  const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([GREETING]);
   const [input, setInput] = useState("");
@@ -58,6 +64,8 @@ export function SupportWidget() {
     event.preventDefault();
     void send(input);
   }
+
+  if (HIDDEN_ON.test(pathname)) return null;
 
   return (
     <div className="fixed bottom-4 right-4 z-50">
