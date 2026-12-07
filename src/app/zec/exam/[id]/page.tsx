@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { db, requireLearner } from "@/server/zec/core";
-import { advance } from "@/server/zec/attempt";
+import { examPlan, roomState } from "@/server/zec/attempt";
 import { startExam } from "@/features/zec/examRoomActions";
 import { ExamRoom, type RoomQuestion } from "@/features/zec/ExamRoom";
 import { ScreenGuard } from "@/features/zec/ScreenGuard";
@@ -45,7 +45,8 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
             <li>
               You have <strong>{exam.duration_min} minutes</strong> from the moment you press Start. The clock is kept by ZIVA&apos;s server.
             </li>
-            <li>Your answers are saved as you type or choose. You can go back and change answers until you submit or the time ends.</li>
+            <li>Questions come <strong>one at a time</strong>, each with its own timer on top. Each section&apos;s time is shared by marks. When a question&apos;s time ends, or you tap Next (choice questions move on by themselves), the next question appears. You cannot go back to change an answer. Seconds you save are added to the next question.</li>
+            <li>After the last question you can view all your answers, then submit. Your answers are saved as you type or choose.</li>
             <li>When the time ends, your saved answers are submitted automatically.</li>
             <li>If your internet drops, the questions are hidden and the clock pauses for up to 10 minutes in total. Answers you already saved are kept.</li>
             <li>Leaving this page is recorded. Stay on the examination until you finish.</li>
@@ -74,8 +75,9 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
     );
   }
 
-  const clock = await advance(attempt.id);
+  const clock = await roomState({ id: attempt.id, exam_id: id });
   if (clock.status !== "in_progress") redirect(`/zec/results/${id}`);
+  const { plan } = await examPlan(id);
   const [{ data: qs }, { data: answers }] = await Promise.all([
     s.from("zec_exam_questions").select("id, parent_eq_id, label, qtype, prompt, options, marks, is_drawing, image_path").eq("exam_id", id).order("sort"),
     s.from("zec_answers").select("question_id, answer_text, choice, flagged").eq("attempt_id", attempt.id),
@@ -100,6 +102,9 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
       subject={subj}
       instructions={exam.instructions}
       remaining={clock.remaining}
+      plan={plan.map((p) => ({ id: p.id, section: p.section, allot: p.allotMs }))}
+      index={clock.index}
+      qLeft={clock.left}
       questions={questions}
       saved={(answers ?? []).map((a) => ({ id: a.question_id, text: a.answer_text, choice: a.choice, flagged: a.flagged }))}
     />

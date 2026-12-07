@@ -233,3 +233,27 @@ export async function cancelExam(_: ExamState, f: FormData): Promise<ExamState> 
   revalidatePath(`/admin/zec/exams/${id}`);
   return { ok: "Cancelled and archived. Its questions and marking scheme are kept." };
 }
+
+/**
+ * Sections for the timer on each question. Section A starts at the first question;
+ * B and C start at the question numbers given. The paper's duration becomes the
+ * total of the section minutes. Leave B and C empty for a one-section paper.
+ */
+export async function setExamSections(f: FormData) {
+  await requireAdmin();
+  const id = String(f.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return;
+  const sections: { name: string; from: string; minutes: number }[] = [];
+  const aMin = Math.round(Number(f.get("min_A") ?? 0));
+  if (aMin >= 1 && aMin <= 600) sections.push({ name: "A", from: "", minutes: aMin });
+  for (const n of ["B", "C"]) {
+    const from = String(f.get(`from_${n}`) ?? "").replace(/\D+/g, "");
+    const min = Math.round(Number(f.get(`min_${n}`) ?? 0));
+    if (sections.length && from && min >= 1 && min <= 600) sections.push({ name: n, from, minutes: min });
+  }
+  const total = sections.reduce((t, x) => t + x.minutes, 0);
+  const patch: Record<string, unknown> = { sections: sections.length > 1 ? sections : [] };
+  if (total >= 5 && total <= 600) patch.duration_min = total;
+  await db().from("zec_exams").update(patch).eq("id", id).eq("status", "draft");
+  revalidatePath(`/admin/zec/exams/${id}`);
+}

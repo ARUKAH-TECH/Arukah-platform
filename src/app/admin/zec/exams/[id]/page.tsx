@@ -7,6 +7,9 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { setExamPapers, setExamQuestions } from "@/features/zec/examActions";
 import { CancelForm, ExamForm, PostponeForm, PublishForm } from "@/features/zec/ExamForms";
+import { setExamSections } from "@/features/zec/examActions";
+import { buildPlan, cleanSections } from "@/server/zec/plan";
+
 import { ZecNav, box, when } from "../../ZecNav";
 
 export const metadata: Metadata = { title: "ZEC examination" };
@@ -112,6 +115,8 @@ export default async function ZecExam({ params }: PageProps<"/admin/zec/exams/[i
               />
             </div>
           </section>
+
+          <SectionsForm id={id} sections={exam.sections} duration={exam.duration_min} />
 
           <section className={`${box} mt-6`}>
             <h2 className="font-semibold">Questions from the bank</h2>
@@ -221,5 +226,57 @@ export default async function ZecExam({ params }: PageProps<"/admin/zec/exams/[i
         </section>
       )}
     </AdminShell>
+  );
+}
+
+/** Section A / B / C minutes for the timer on each question, with a preview of each question's time. */
+async function SectionsForm({ id, sections, duration }: { id: string; sections: unknown; duration: number }) {
+  const secs = cleanSections(sections, duration);
+  const get = (n: string) => secs.find((x) => x.name === n);
+  const { data: qs } = await db().from("zec_exam_questions").select("id, parent_eq_id, label, qtype, marks, is_drawing").eq("exam_id", id).order("sort");
+  const plan = buildPlan((qs ?? []) as never, sections, duration);
+  const labelOf = new Map((qs ?? []).map((q) => [q.id, q.label]));
+  const sec = (ms: number) => (ms >= 60_000 ? `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s` : `${Math.round(ms / 1000)} s`);
+  return (
+    <section className={`${box} mt-6`}>
+      <h2 className="font-semibold">Sections and the timer for each question</h2>
+      <p className="mt-1 text-sm text-foreground/70">
+        Learners see one question at a time with its own timer. Each section&apos;s minutes are shared among its questions by marks; spare seconds go to the next
+        question. Leave Section B and C empty for a one-section paper. The paper&apos;s length becomes the total of the sections.
+      </p>
+      <form action={setExamSections} className="mt-3 grid gap-3 sm:grid-cols-3">
+        <input type="hidden" name="id" value={id} />
+        <label className="text-sm">
+          Section A minutes (starts at the first question)
+          <input name="min_A" type="number" min={1} max={600} defaultValue={get("A")?.minutes ?? duration} className={fieldClasses} />
+        </label>
+        {(["B", "C"] as const).map((n) => (
+          <div key={n} className="grid grid-cols-2 gap-2">
+            <label className="text-sm">
+              Section {n} starts at question no.
+              <input name={`from_${n}`} inputMode="numeric" defaultValue={get(n)?.from ?? ""} className={fieldClasses} />
+            </label>
+            <label className="text-sm">
+              Section {n} minutes
+              <input name={`min_${n}`} type="number" min={1} max={600} defaultValue={get(n)?.minutes ?? ""} className={fieldClasses} />
+            </label>
+          </div>
+        ))}
+        <button className={`${primaryButtonClasses} self-end`}>Save sections</button>
+      </form>
+      {plan.length > 0 && (
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer font-semibold">Time for each question ({plan.length} questions)</summary>
+          <ul className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-4">
+            {plan.map((p) => (
+              <li key={p.id}>
+                {labelOf.get(p.id)} · {secs.length > 1 ? `${p.section} · ` : ""}
+                {sec(p.allotMs)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   );
 }

@@ -35,6 +35,9 @@ export function ExamRoom({
   subject,
   instructions,
   remaining: initial,
+  plan,
+  index: initialIndex,
+  qLeft: initialQLeft,
   questions,
   saved,
 }: {
@@ -44,14 +47,19 @@ export function ExamRoom({
   subject: string;
   instructions: string;
   remaining: number;
+  /** Answerable questions in order, with each one's share of the time (ms). */
+  plan: { id: string; section: string; allot: number }[];
+  index: number;
+  qLeft: number;
   questions: RoomQuestion[];
   saved: Saved[];
 }) {
   const router = useRouter();
   const [remaining, setRemaining] = useState(initial);
   const [online, setOnline] = useState(true);
-  const [mode, setMode] = useState<"one" | "all">("one");
-  const [current, setCurrent] = useState(0);
+  const [idx, setIdx] = useState(initialIndex);
+  const [qLeft, setQLeft] = useState(initialQLeft);
+  const moving = useRef(false);
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [returnedWarning, setReturnedWarning] = useState(false);
@@ -65,7 +73,7 @@ export function ExamRoom({
 
   const byId = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
   const answerable = useMemo(() => questions.filter((q) => q.qtype !== "heading" && !q.drawing), [questions]);
-  const navItems = useMemo(() => questions.filter((q) => q.qtype !== "heading"), [questions]);
+  const drawings = useMemo(() => questions.filter((q) => q.drawing), [questions]);
 
   const finish = useCallback(() => {
     if (finished.current) return;
@@ -74,8 +82,10 @@ export function ExamRoom({
   }, [examId, router]);
 
   const apply = useCallback(
-    (r: { remaining?: number; status?: string }) => {
+    (r: { remaining?: number; status?: string; index?: number; left?: number }) => {
       if (typeof r.remaining === "number") setRemaining(r.remaining);
+      if (typeof r.index === "number") setIdx((i) => Math.max(i, r.index!));
+      if (typeof r.left === "number") setQLeft(r.left);
       if (r.status && r.status !== "in_progress") finish();
     },
     [finish],
@@ -128,7 +138,11 @@ export function ExamRoom({
   // Server signal every 15 s; local countdown every second while online.
   useEffect(() => {
     const b = setInterval(() => void beat(), BEAT_MS);
-    const t = setInterval(() => setRemaining((r) => (online ? Math.max(0, r - 1000) : r)), 1000);
+    const t = setInterval(() => {
+      if (!online) return;
+      setRemaining((r) => Math.max(0, r - 1000));
+      setQLeft((r) => Math.max(0, r - 1000));
+    }, 1000);
     return () => {
       clearInterval(b);
       clearInterval(t);
@@ -167,6 +181,29 @@ export function ExamRoom({
       document.removeEventListener("visibilitychange", vis);
     };
   }, [attemptId, beat, post]);
+
+  /** Saves the current answer, then asks the server for the next question. */
+  const goNext = useCallback(async () => {
+    if (moving.current) return;
+    moving.current = true;
+    try {
+      const cur = plan[idx];
+      if (cur) {
+        clearTimeout(timers.current[cur.id]);
+        if (answersRef.current[cur.id] && answersRef.current[cur.id].state !== "saved") await save(cur.id);
+      }
+      apply(await post("/api/zec/next", { attemptId, index: idx }));
+    } catch {
+      setOnline(false);
+    } finally {
+      moving.current = false;
+    }
+  }, [apply, attemptId, idx, plan, post, save]);
+
+  // The question's time is over: move on (the server has already moved on too).
+  useEffect(() => {
+    if (online && idx < plan.length && qLeft <= 0) void goNext();
+  }, [goNext, idx, online, plan.length, qLeft]);
 
   async function confirmSubmit() {
     setSubmitting(true);
@@ -237,7 +274,16 @@ export function ExamRoom({
                   const value = q.qtype === "tf" ? String(i === 0) : String(i);
                   return (
                     <label key={i} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${a.choice === value ? "border-[#0b3d91] bg-[#0b3d91]/10" : "border-black/15 dark:border-white/15"}`}>
-                      <input type="radio" name={`q-${q.id}`} checked={a.choice === value} onChange={() => change(q.id, { choice: value }, 0)} className="mt-1 h-5 w-5" />
+                      <input
+                        type="radio"
+                        name={`q-${q.id}`}
+                        checked={a.choice === value}
+                        onChange={() => {
+                          change(q.id, { choice: value }, 0);
+                          setTimeout(() => void goNext(), 900);
+                        }}
+                        className="mt-1 h-5 w-5"
+                      />
                       <span>
                         {q.qtype === "mcq" && <strong className="mr-2">{String.fromCharCode(65 + i)}.</strong>}
                         {o}
@@ -264,14 +310,7 @@ export function ExamRoom({
                 className="w-full resize-y rounded-lg border border-black/20 px-3 py-3 text-base leading-7 dark:border-white/20 dark:bg-zinc-900"
               />
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => change(q.id, { flagged: !a.flagged }, 0)}
-                className={`rounded-full border px-3 py-1.5 font-semibold ${a.flagged ? "border-amber-500 bg-amber-100 text-amber-900" : "border-black/15 dark:border-white/20"}`}
-              >
-                {a.flagged ? "🚩 Marked for review (tap to remove)" : "🏳️ Mark for review"}
-              </button>
+            <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
               <span className="text-foreground/60">{a.state === "saving" ? "Saving…" : a.state === "unsaved" ? "Not saved yet" : answered(q) ? "✓ Saved" : ""}</span>
             </div>
           </>
@@ -280,22 +319,53 @@ export function ExamRoom({
     );
   }
 
-  const q = navItems[current];
+  const item = plan[idx];
+  const q = item ? byId.get(item.id) : undefined;
+  const inReview = idx >= plan.length;
+  const share = item ? Math.max(1, item.allot) : 1;
+  const qLow = qLeft <= 10_000;
+  const sectionCount = new Set(plan.map((p) => p.section)).size;
+  const showAnswer = (x: RoomQuestion) => {
+    const a = answers[x.id];
+    if (!a || (!a.choice && !a.text.trim())) return null;
+    if (x.qtype === "mcq") return `${String.fromCharCode(65 + Number(a.choice))}. ${x.options[Number(a.choice)] ?? ""}`;
+    if (x.qtype === "tf") return a.choice === "true" ? "True" : "False";
+    return a.text;
+  };
 
   return (
     <div className="flex select-none flex-col gap-4" onCopy={(e) => e.preventDefault()} onCut={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
       <style>{`@media print { body * { visibility: hidden !important; } body::after { content: "Printing is not allowed during the examination."; visibility: visible; } }`}</style>
 
-      <div className={`sticky top-0 z-30 -mx-4 flex items-center justify-between gap-3 border-b px-4 py-2 shadow-sm ${low ? "bg-red-600 text-white" : "bg-white dark:bg-zinc-900"}`}>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold">{title}</p>
-          <p className="text-xs opacity-75">
-            {subject} · {doneCount}/{answerable.length} answered {unsavedCount ? `· ${unsavedCount} saving` : ""}
+      <div className={`sticky top-0 z-30 -mx-4 border-b px-4 py-2 shadow-sm ${low ? "bg-red-600 text-white" : "bg-white dark:bg-zinc-900"}`}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold">{title}</p>
+            <p className="text-xs opacity-75">
+              {subject} · {doneCount}/{answerable.length} answered {unsavedCount ? `· ${unsavedCount} saving` : ""}
+            </p>
+          </div>
+          <p className="text-right font-mono tabular-nums" aria-live="off" title="Time left for the whole examination">
+            <span className="block text-[10px] font-sans uppercase opacity-70">Total left</span>
+            <span className="text-lg font-bold">{online ? fmt(remaining) : "⏸"}</span>
           </p>
         </div>
-        <p className="font-mono text-2xl font-bold tabular-nums" aria-live="off" title="Time left">
-          {online ? fmt(remaining) : "⏸"}
-        </p>
+        {!inReview && item && (
+          <div className="mt-2">
+            <div className="flex items-center justify-between text-sm font-semibold">
+              <span>
+                Question {idx + 1} of {plan.length}
+                {sectionCount > 1 && ` · Section ${item.section}`}
+              </span>
+              <span className={`font-mono text-2xl font-bold tabular-nums ${qLow && !low ? "text-red-600" : ""}`} title="Time left for this question">
+                ⏱ {online ? fmt(qLeft) : "⏸"}
+              </span>
+            </div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
+              <div className={`h-full ${qLow ? "bg-red-500" : "bg-[#f2b705]"}`} style={{ width: `${Math.min(100, (qLeft / share) * 100)}%` }} />
+            </div>
+          </div>
+        )}
       </div>
 
       {!online && (
@@ -322,90 +392,55 @@ export function ExamRoom({
         </div>
       )}
 
-      {instructions && (
+      {instructions && idx === 0 && (
         <details className="rounded-xl bg-white p-3 text-sm shadow-sm dark:bg-zinc-900" open>
           <summary className="cursor-pointer font-semibold">Instructions</summary>
           <p className="mt-2 whitespace-pre-line leading-6">{instructions}</p>
         </details>
       )}
 
-      <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex rounded-full border border-black/15 p-1 text-sm dark:border-white/20">
-          <button onClick={() => setMode("one")} className={`rounded-full px-3 py-1.5 ${mode === "one" ? "bg-[#0b3d91] text-white" : ""}`}>
-            One at a time
-          </button>
-          <button onClick={() => setMode("all")} className={`rounded-full px-3 py-1.5 ${mode === "all" ? "bg-[#0b3d91] text-white" : ""}`}>
-            Full paper
-          </button>
-        </div>
-        <button onClick={() => setConfirming(true)} className="rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white">
-          Submit
-        </button>
-      </div>
+      {drawings.length > 0 && (
+        <details className="rounded-xl border-2 border-dashed border-amber-500 bg-amber-50 p-3 text-sm text-amber-950">
+          <summary className="cursor-pointer font-semibold">✏️ Drawing questions ({drawings.length}): answer on paper, not scored here</summary>
+          <div className="mt-3 flex flex-col gap-4">{drawings.map((d) => <div key={d.id}>{renderQuestion(d, true)}</div>)}</div>
+        </details>
+      )}
 
-      <nav aria-label="Questions" className="flex flex-wrap gap-1.5">
-        {navItems.map((n, i) => {
-          const a = answers[n.id];
-          const cls = n.drawing
-            ? "border-dashed border-amber-500 text-amber-800"
-            : answered(n)
-              ? "border-green-700 bg-green-700 text-white"
-              : "border-black/25 bg-white dark:border-white/25 dark:bg-zinc-900";
-          return (
-            <button
-              key={n.id}
-              onClick={() => {
-                setCurrent(i);
-                if (mode === "all") document.getElementById(`q-${n.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-              className={`relative min-w-11 rounded-lg border px-2 py-1.5 text-xs font-semibold ${cls} ${mode === "one" && i === current ? "ring-2 ring-[#f2b705]" : ""}`}
-              aria-label={`Question ${n.label}${answered(n) ? ", answered" : n.drawing ? ", drawing" : ", not answered"}${a?.flagged ? ", marked for review" : ""}`}
-            >
-              {n.label || i + 1}
-              {a?.flagged && <span className="absolute -right-1 -top-2 text-[11px]">🚩</span>}
-            </button>
-          );
-        })}
-      </nav>
-      <p className="text-xs text-foreground/60">Green = answered · white = not answered · dashed = drawing (not scored) · 🚩 = marked for review</p>
-
-      {mode === "one" && q && (
-        <section className="rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900">
+      {!inReview && q && (
+        <section key={q.id} className="rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900">
           {renderQuestion(q, true)}
-          <div className="mt-5 flex justify-between gap-3">
-            <button disabled={current === 0} onClick={() => setCurrent((c) => c - 1)} className="rounded-full border border-black/20 px-5 py-2.5 font-semibold disabled:opacity-40 dark:border-white/20">
-              ← Previous
+          <div className="mt-5 flex justify-end">
+            <button onClick={() => void goNext()} className="rounded-full bg-[#0b3d91] px-6 py-3 font-semibold text-white">
+              {idx < plan.length - 1 ? "Next question →" : "Finish: view my answers"}
             </button>
-            {current < navItems.length - 1 ? (
-              <button onClick={() => setCurrent((c) => c + 1)} className="rounded-full bg-[#0b3d91] px-5 py-2.5 font-semibold text-white">
-                Next →
-              </button>
-            ) : (
-              <button onClick={() => setConfirming(true)} className="rounded-full bg-green-700 px-5 py-2.5 font-semibold text-white">
-                Finish and submit
-              </button>
-            )}
           </div>
+          <p className="mt-2 text-right text-xs text-foreground/60">You cannot come back to this question. Spare seconds go to the next question.</p>
         </section>
       )}
 
-      {mode === "all" && (
-        <div className="flex flex-col gap-4">
-          {questions.map((x) =>
-            x.qtype === "heading" ? (
-              <section key={x.id} id={`q-${x.id}`} className="scroll-mt-20 rounded-2xl bg-[#0b3d91]/5 p-4">
-                {renderQuestion(x, false)}
-              </section>
-            ) : (
-              <section key={x.id} id={`q-${x.id}`} className="scroll-mt-20 rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900">
-                {renderQuestion(x, false)}
-              </section>
-            ),
-          )}
+      {inReview && (
+        <section className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900">
+          <h2 className="text-lg font-bold">Your answers</h2>
+          <p className="text-sm text-foreground/75">You have finished all the questions. Check your answers below (they can no longer be changed), then submit. If you do not submit, your answers are submitted when the time ends.</p>
+          <ol className="flex flex-col gap-3">
+            {plan.map((p, n) => {
+              const x = byId.get(p.id);
+              if (!x) return null;
+              const shown = showAnswer(x);
+              return (
+                <li key={p.id} className="rounded-xl border border-black/10 p-3 text-sm dark:border-white/10">
+                  <p className="font-semibold">
+                    {n + 1}. <span className="rounded bg-[#0b3d91] px-1.5 text-white">{x.label}</span> <span className="font-normal">{x.prompt.slice(0, 160)}{x.prompt.length > 160 ? "…" : ""}</span>
+                  </p>
+                  <p className={`mt-1 whitespace-pre-line ${shown ? "" : "font-semibold text-red-700"}`}>{shown ?? "Not answered"}</p>
+                </li>
+              );
+            })}
+          </ol>
           <button onClick={() => setConfirming(true)} className="rounded-full bg-green-700 px-5 py-3 font-semibold text-white">
-            Finish and submit
+            Submit my examination
           </button>
-        </div>
+        </section>
       )}
 
       {confirming && (
