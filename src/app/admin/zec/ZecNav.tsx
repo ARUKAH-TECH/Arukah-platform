@@ -1,0 +1,29 @@
+import Link from "next/link";
+
+export function ZecNav({ active }: { active: "overview" | "applications" | "learners" }) {
+  const items = [
+    { id: "overview", label: "Overview & codes", href: "/admin/zec" },
+    { id: "applications", label: "Applications", href: "/admin/zec/applications" },
+    { id: "learners", label: "Learners", href: "/admin/zec/learners" },
+  ] as const;
+  return (
+    <nav className="mt-4 flex flex-wrap gap-2" aria-label="ZEC sections">
+      {items.map((i) => (
+        <Link
+          key={i.id}
+          href={i.href}
+          className={`rounded-full px-4 py-1.5 text-sm font-medium ${i.id === active ? "bg-[#0b3d91] text-white" : "border border-black/15 dark:border-white/15"}`}
+        >
+          {i.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export const box = "rounded-2xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900";
+
+export function when(iso: string | null) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
+}

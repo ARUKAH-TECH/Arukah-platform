@@ -1,0 +1,127 @@
+import type { Metadata } from "next";
+import { requireAdmin } from "@/server/auth";
+import { db } from "@/server/zec/core";
+import { AdminShell } from "@/features/admin/AdminShell";
+import { fieldClasses, secondaryButtonClasses } from "@/features/admin/ui";
+import { newReferral, promoteLearner, revokeReferral, setLearnerStatus } from "@/features/zec/adminActions";
+import { ZecNav, box, when } from "../ZecNav";
+
+export const metadata: Metadata = { title: "ZEC learners" };
+export const dynamic = "force-dynamic";
+
+type Row = {
+  id: string;
+  ziva_id: string;
+  school: string;
+  status: string;
+  class_id: string;
+  missed_count: number;
+  last_login_at: string | null;
+  decided_at: string | null;
+  zec_classes: { name: string };
+  inviter: { ziva_id: string } | null;
+};
+
+const BADGE: Record<string, string> = {
+  approved: "bg-green-100 text-green-800",
+  inactive: "bg-amber-100 text-amber-900",
+  suspended: "bg-red-100 text-red-800",
+};
+
+export default async function ZecLearners({ searchParams }: PageProps<"/admin/zec/learners">) {
+  const admin = await requireAdmin();
+  const q = String((await searchParams).q ?? "").trim().toLowerCase();
+  const s = db();
+  const [{ data }, { data: classes }, { data: refs }] = await Promise.all([
+    s
+      .from("zec_learners")
+      .select("id, ziva_id, school, status, class_id, missed_count, last_login_at, decided_at, zec_classes(name), inviter:zec_learners!zec_learners_inviter_learner_id_fkey(ziva_id)")
+      .in("status", ["approved", "inactive", "suspended"])
+      .order("ziva_id"),
+    s.from("zec_classes").select("id, name").eq("is_active", true).order("sort"),
+    s.from("zec_invite_codes").select("code, owner_learner_id").eq("kind", "referral").is("revoked_at", null),
+  ]);
+  const refOf = new Map((refs ?? []).map((r) => [r.owner_learner_id as string, r.code as string]));
+  const rows = ((data ?? []) as unknown as Row[]).filter((r) => !q || r.ziva_id.toLowerCase().includes(q) || r.school.toLowerCase().includes(q));
+
+  return (
+    <AdminShell email={admin.email}>
+      <h1 className="text-2xl font-semibold tracking-tight">📝 ZEC learners</h1>
+      <ZecNav active="learners" />
+      <form className="mt-4 flex gap-2">
+        <input name="q" defaultValue={q} placeholder="Search ZIVA ID or school" className={`${fieldClasses} mt-0`} />
+        <button className={secondaryButtonClasses}>Search</button>
+      </form>
+      <p className="mt-3 text-sm text-foreground/60">{rows.length} learners</p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {rows.map((r) => (
+          <li key={r.id} className={box}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-lg font-bold">{r.ziva_id}</p>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE[r.status] ?? ""}`}>{r.status === "approved" ? "active" : r.status}</span>
+            </div>
+            <p className="mt-1 text-sm">
+              {r.school} · {r.zec_classes.name}
+            </p>
+            <p className="text-xs text-foreground/60">
+              Approved {when(r.decided_at)} · last sign-in {r.last_login_at ? when(r.last_login_at) : "never"} · invited by {r.inviter?.ziva_id ?? "general code"} · missed in a row: {r.missed_count}
+            </p>
+            <p className="mt-1 text-xs">
+              Referral code: <span className="font-mono font-semibold">{refOf.get(r.id) ?? "none"}</span>
+            </p>
+            <details className="mt-2">
+              <summary className="cursor-pointer text-sm font-medium">Manage</summary>
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                {r.status !== "suspended" && (
+                  <form action={setLearnerStatus}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="move" value="suspend" />
+                    <button className={secondaryButtonClasses}>Suspend</button>
+                  </form>
+                )}
+                {r.status === "approved" && (
+                  <form action={setLearnerStatus}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="move" value="inactive" />
+                    <button className={secondaryButtonClasses}>Mark inactive</button>
+                  </form>
+                )}
+                {r.status !== "approved" && (
+                  <form action={setLearnerStatus}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="move" value="reactivate" />
+                    <button className={secondaryButtonClasses}>Reactivate</button>
+                  </form>
+                )}
+                <form action={promoteLearner} className="flex items-end gap-2">
+                  <input type="hidden" name="id" value={r.id} />
+                  <select name="class" defaultValue={r.class_id} className={`${fieldClasses} mt-0 w-auto`}>
+                    {(classes ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button className={secondaryButtonClasses}>Change class</button>
+                </form>
+                {refOf.get(r.id) ? (
+                  <form action={revokeReferral}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <button className={secondaryButtonClasses}>Revoke referral code</button>
+                  </form>
+                ) : (
+                  r.status !== "suspended" && (
+                    <form action={newReferral}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <button className={secondaryButtonClasses}>New referral code</button>
+                    </form>
+                  )
+                )}
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </AdminShell>
+  );
+}

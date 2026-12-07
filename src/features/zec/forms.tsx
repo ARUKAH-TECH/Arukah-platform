@@ -1,0 +1,265 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import Link from "next/link";
+import { changePassword, checkStatus, login, lookupInvite, recover, register, type FormState } from "@/features/zec/actions";
+
+export const field =
+  "mt-1 w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-base outline-none focus:border-[#0b3d91] dark:border-white/15 dark:bg-zinc-900";
+export const button =
+  "inline-flex w-full items-center justify-center rounded-full bg-[#0b3d91] px-5 py-3 text-base font-semibold text-white hover:bg-[#09306f] disabled:opacity-60";
+
+function Problem({ state }: { state: FormState }) {
+  return state?.error ? (
+    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-300">
+      {state.error}
+    </p>
+  ) : null;
+}
+
+function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor: string }) {
+  return (
+    <label htmlFor={htmlFor} className="text-sm font-semibold">
+      {children}
+    </label>
+  );
+}
+
+export function LoginForm() {
+  const [state, action, busy] = useActionState(login, undefined);
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <div>
+        <Label htmlFor="ziva">ZIVA ID</Label>
+        <input id="ziva" name="ziva" required autoComplete="username" placeholder="ZIVA/26/0001" className={field} />
+      </div>
+      <div>
+        <Label htmlFor="password">Password</Label>
+        <input id="password" name="password" type="password" required autoComplete="current-password" className={field} />
+      </div>
+      <Problem state={state} />
+      <button type="submit" disabled={busy} className={button}>
+        {busy ? "Signing in…" : "Sign in"}
+      </button>
+      <p className="text-center text-sm">
+        <Link href="/zec/recover" className="underline">
+          Forgot your password?
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+export function RegisterForm({ classes }: { classes: { id: string; name: string }[] }) {
+  const [state, action, busy] = useActionState(register, undefined);
+  const [inviter, setInviter] = useState<{ ok: boolean; text: string } | null>(null);
+
+  if (state?.ok) {
+    return (
+      <div className="flex flex-col gap-4 text-center">
+        <p className="text-4xl" aria-hidden="true">
+          ✅
+        </p>
+        <h2 className="text-xl font-bold">Application sent</h2>
+        <p>Your application number is:</p>
+        <p className="rounded-xl bg-[#0b3d91]/10 px-4 py-3 font-mono text-2xl font-bold tracking-wider">{state.ok}</p>
+        <p className="text-sm">
+          <strong>Write it down now.</strong> You need it with your password to check whether you have been approved. It is shown only once.
+        </p>
+        <Link href="/zec/status" className={button}>
+          Check my application
+        </Link>
+      </div>
+    );
+  }
+
+  async function check(code: string) {
+    if (!code.trim()) return setInviter(null);
+    const r = await lookupInvite(code);
+    setInviter({ ok: r.ok, text: r.ok ? (r.inviter ?? "") : (r.message ?? "") });
+  }
+
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <div>
+        <Label htmlFor="school">School name</Label>
+        <input id="school" name="school" required maxLength={120} defaultValue={state?.data?.school} className={field} />
+      </div>
+      <div>
+        <Label htmlFor="class">Class</Label>
+        <select id="class" name="class" required defaultValue={state?.data?.class ?? ""} className={field}>
+          <option value="" disabled>
+            Choose your class
+          </option>
+          {classes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <Label htmlFor="code">Invitation code</Label>
+        <input
+          id="code"
+          name="code"
+          required
+          autoCapitalize="characters"
+          defaultValue={state?.data?.code}
+          onBlur={(e) => void check(e.target.value)}
+          className={`${field} uppercase`}
+        />
+      </div>
+      <div>
+        <p className="text-sm font-semibold">Who invited you?</p>
+        <p
+          className={`mt-1 rounded-lg border px-3 py-2.5 text-sm ${
+            inviter?.ok ? "border-green-600/40 bg-green-50 text-green-900 dark:bg-green-950/30 dark:text-green-200" : "border-black/10 text-foreground/60 dark:border-white/10"
+          }`}
+          aria-live="polite"
+        >
+          {inviter ? inviter.text : "Filled in from your invitation code"}
+        </p>
+      </div>
+      <div>
+        <Label htmlFor="password">Choose a password</Label>
+        <input id="password" name="password" type="password" required minLength={6} autoComplete="new-password" className={field} />
+      </div>
+      <div>
+        <Label htmlFor="confirm">Type the password again</Label>
+        <input id="confirm" name="confirm" type="password" required minLength={6} autoComplete="new-password" className={field} />
+      </div>
+      <label className="flex items-start gap-3 rounded-lg border border-black/10 p-3 text-sm dark:border-white/10">
+        <input type="checkbox" name="consent" value="yes" required className="mt-1 h-5 w-5" />
+        <span>My parent or guardian agrees to my registration with ZIVA EXAMINATION CONSULT.</span>
+      </label>
+      <p className="text-xs text-foreground/60">We do not ask for your name, phone number or email. Your ZIVA ID will be your index number.</p>
+      <Problem state={state} />
+      <button type="submit" disabled={busy} className={button}>
+        {busy ? "Sending…" : "Send my application"}
+      </button>
+    </form>
+  );
+}
+
+export function StatusForm() {
+  const [state, action, busy] = useActionState(checkStatus, undefined);
+  if (state?.ok === "approved" || state?.ok === "suspended") {
+    return (
+      <div className="flex flex-col gap-4 text-center">
+        <p className="text-4xl" aria-hidden="true">
+          🎉
+        </p>
+        <h2 className="text-xl font-bold">{state.ok === "approved" ? "You have been approved" : "Your account is suspended"}</h2>
+        <p>Your ZIVA ID (your index number) is:</p>
+        <p className="rounded-xl bg-[#0b3d91]/10 px-4 py-3 font-mono text-2xl font-bold tracking-wider">{state.data?.ziva}</p>
+        {state.data?.recovery && (
+          <div className="rounded-xl border-2 border-amber-500 bg-amber-50 p-4 text-left text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+            <p className="font-bold">Your personal recovery code</p>
+            <p className="my-2 text-center font-mono text-xl font-bold tracking-wider">{state.data.recovery}</p>
+            <p>Write it down and keep it safe. If you forget your password, this code lets you set a new one. It is shown only once.</p>
+          </div>
+        )}
+        {state.ok === "approved" && (
+          <Link href="/zec" className={button}>
+            Sign in with my ZIVA ID
+          </Link>
+        )}
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      {state?.ok === "pending" && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          ⏳ <strong>Pending.</strong> Your application is waiting for approval. Please check again later.
+        </p>
+      )}
+      {state?.ok === "rejected" && (
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-300">
+          <strong>Rejected.</strong> {state.data?.reason || "Your application was not approved."}
+        </p>
+      )}
+      <div>
+        <Label htmlFor="application">Application number</Label>
+        <input id="application" name="application" required placeholder="ZEC-AB12CD" className={`${field} uppercase`} />
+      </div>
+      <div>
+        <Label htmlFor="password">Password</Label>
+        <input id="password" name="password" type="password" required autoComplete="current-password" className={field} />
+      </div>
+      <Problem state={state} />
+      <button type="submit" disabled={busy} className={button}>
+        {busy ? "Checking…" : "Check status"}
+      </button>
+    </form>
+  );
+}
+
+export function RecoverForm() {
+  const [state, action, busy] = useActionState(recover, undefined);
+  if (state?.ok === "reset") {
+    return (
+      <div className="flex flex-col gap-4 text-center">
+        <h2 className="text-xl font-bold">Password changed</h2>
+        <div className="rounded-xl border-2 border-amber-500 bg-amber-50 p-4 text-left text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+          <p className="font-bold">Your NEW recovery code</p>
+          <p className="my-2 text-center font-mono text-xl font-bold tracking-wider">{state.data?.recovery}</p>
+          <p>Your old recovery code no longer works. Write this one down and keep it safe.</p>
+        </div>
+        <Link href="/zec" className={button}>
+          Sign in
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <div>
+        <Label htmlFor="ziva">ZIVA ID</Label>
+        <input id="ziva" name="ziva" required placeholder="ZIVA/26/0001" className={field} />
+      </div>
+      <div>
+        <Label htmlFor="recovery">Recovery code</Label>
+        <input id="recovery" name="recovery" required placeholder="ABCD-EFGH-JKLM" className={`${field} uppercase`} />
+      </div>
+      <div>
+        <Label htmlFor="password">New password</Label>
+        <input id="password" name="password" type="password" required minLength={6} autoComplete="new-password" className={field} />
+      </div>
+      <div>
+        <Label htmlFor="confirm">Type the new password again</Label>
+        <input id="confirm" name="confirm" type="password" required minLength={6} autoComplete="new-password" className={field} />
+      </div>
+      <Problem state={state} />
+      <button type="submit" disabled={busy} className={button}>
+        {busy ? "Saving…" : "Set new password"}
+      </button>
+    </form>
+  );
+}
+
+export function ChangePasswordForm() {
+  const [state, action, busy] = useActionState(changePassword, undefined);
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <div>
+        <Label htmlFor="current">Current password</Label>
+        <input id="current" name="current" type="password" required autoComplete="current-password" className={field} />
+      </div>
+      <div>
+        <Label htmlFor="password">New password</Label>
+        <input id="password" name="password" type="password" required minLength={6} autoComplete="new-password" className={field} />
+      </div>
+      <div>
+        <Label htmlFor="confirm">Type the new password again</Label>
+        <input id="confirm" name="confirm" type="password" required minLength={6} autoComplete="new-password" className={field} />
+      </div>
+      <Problem state={state} />
+      {state?.ok && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900 dark:bg-green-950/30 dark:text-green-200">{state.ok}</p>}
+      <button type="submit" disabled={busy} className={button}>
+        {busy ? "Saving…" : "Change password"}
+      </button>
+    </form>
+  );
+}

@@ -48,6 +48,20 @@ const nextConfig: NextConfig = {
         ]
       : [],
   },
+  // ZIVA EXAMINATION CONSULT lives at zec.zivarukah.com: its short
+  // addresses are served by the /zec pages. Other paths (/zec/..., /admin,
+  // files) are served as they are.
+  async rewrites() {
+    const zec = [{ type: "host" as const, value: "zec.zivarukah.com" }];
+    return {
+      beforeFiles: [
+        { source: "/", has: zec, destination: "/zec" },
+        { source: "/:page(register|status|recover|home)", has: zec, destination: "/zec/:page" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   // The old Vercel production address permanently forwards to the real
   // domain. Only this exact host matches, so preview deployments
   // (arukah-platform-<hash>-arukah-tech.vercel.app) and localhost are
