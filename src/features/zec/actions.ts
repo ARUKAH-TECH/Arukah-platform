@@ -9,6 +9,7 @@ import {
   logActivity,
   normaliseApplicationNo,
   normaliseZivaId,
+  notify,
   passwordProblem,
   randomCode,
   recordAttempt,
@@ -20,37 +21,63 @@ import {
 
 export type FormState = { error?: string; ok?: string; data?: Record<string, string> } | undefined;
 
+type Invite = {
+  kind: string;
+  label: string;
+  revoked_at: string | null;
+  zec_academic_years: { is_active: boolean } | null;
+  owner: { ziva_id: string; status: string } | null;
+  teacher: { teacher_no: string | null; status: string } | null;
+};
+
+/** Free codes always work; the general code only in the active year; a learner's or teacher's code while their account is active. */
+function inviteValid(row: Invite | null): boolean {
+  if (!row || row.revoked_at) return false;
+  if (row.kind === "free") return true;
+  if (row.kind === "general") return Boolean(row.zec_academic_years?.is_active);
+  if (row.kind === "teacher") return row.teacher?.status === "approved";
+  return Boolean(row.owner && ["approved", "inactive"].includes(row.owner.status));
+}
+
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const UUID = /^[0-9a-f-]{36}$/;
 const LOCKED = "Too many attempts. Please wait 15 minutes and try again.";
 
 /** Looks up an invitation code for the registration form (shows who invited). */
 export async function lookupInvite(code: string): Promise<{ ok: boolean; inviter?: string; message?: string }> {
-  const c = code.trim().toUpperCase();
-  if (!/^[A-Z0-9-]{6,24}$/.test(c)) return { ok: false, message: "Enter the invitation code exactly as given." };
+  const c = code.toUpperCase().replace(/\s+/g, "");
+  if (!/^[A-Z0-9-]{2,24}$/.test(c)) return { ok: false, message: "Enter the invitation code exactly as given." };
   if (await tooManyAttempts("invite-lookup", 30, 15)) return { ok: false, message: LOCKED };
   const { data } = await db()
     .from("zec_invite_codes")
-    .select("kind, revoked_at, zec_academic_years(is_active), owner:zec_learners!zec_invite_codes_owner_fk(ziva_id, status)")
+    .select(
+      "kind, label, revoked_at, zec_academic_years(is_active), owner:zec_learners!zec_invite_codes_owner_fk(ziva_id, status), teacher:zec_teachers!zec_invite_codes_owner_teacher_id_fkey(teacher_no, status)",
+    )
     .eq("code", c)
     .maybeSingle();
-  const row = data as unknown as { kind: string; revoked_at: string | null; zec_academic_years: { is_active: boolean } | null; owner: { ziva_id: string; status: string } | null } | null;
-  const valid =
-    row && !row.revoked_at && (row.kind === "free" || (row.kind === "general" ? row.zec_academic_years?.is_active : row.owner && ["approved", "inactive"].includes(row.owner.status)));
+  const row = data as unknown as Invite | null;
+  const valid = inviteValid(row);
   if (!valid) {
     await recordAttempt("invite-lookup", false);
     return { ok: false, message: "This invitation code is not valid. Ask the person who invited you for a new one." };
   }
   return {
     ok: true,
-    inviter: row.kind === "free" ? "ZIVA EXAMINATION CONSULT (free code: no monthly fee)" : row.kind === "general" ? "ZIVA EXAMINATION CONSULT (general code)" : `Learner ${row.owner!.ziva_id}`,
+    inviter:
+      row!.kind === "free"
+        ? `${row!.label || "ZIVA EXAMINATION CONSULT"} (free code: no monthly fee)`
+        : row!.kind === "general"
+          ? "ZIVA EXAMINATION CONSULT (general code)"
+          : row!.kind === "teacher"
+            ? `Teacher ${row!.teacher?.teacher_no ?? ""}`
+            : `Learner ${row!.owner!.ziva_id}`,
   };
 }
 
 export async function register(_: FormState, f: FormData): Promise<FormState> {
   const school = text(f, "school").replace(/\s+/g, " ");
   const classId = text(f, "class");
-  const code = text(f, "code").toUpperCase();
+  const code = text(f, "code").toUpperCase().replace(/\s+/g, "");
   const password = String(f.get("password") ?? "");
   const confirm = String(f.get("confirm") ?? "");
   const consent = f.get("consent") === "yes";
@@ -67,12 +94,13 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
   const s = db();
   const { data: inv } = await s
     .from("zec_invite_codes")
-    .select("id, kind, revoked_at, owner_learner_id, zec_academic_years(is_active), owner:zec_learners!zec_invite_codes_owner_fk(status)")
+    .select(
+      "id, kind, label, revoked_at, owner_learner_id, owner_teacher_id, zec_academic_years(is_active), owner:zec_learners!zec_invite_codes_owner_fk(ziva_id, status), teacher:zec_teachers!zec_invite_codes_owner_teacher_id_fkey(teacher_no, status)",
+    )
     .eq("code", code)
     .maybeSingle();
-  const invite = inv as unknown as { id: string; kind: string; revoked_at: string | null; owner_learner_id: string | null; zec_academic_years: { is_active: boolean } | null; owner: { status: string } | null } | null;
-  const inviteOk =
-    invite && !invite.revoked_at && (invite.kind === "free" || (invite.kind === "general" ? invite.zec_academic_years?.is_active : invite.owner && ["approved", "inactive"].includes(invite.owner.status)));
+  const invite = inv as unknown as (Invite & { id: string; owner_learner_id: string | null; owner_teacher_id: string | null }) | null;
+  const inviteOk = inviteValid(invite);
   if (!inviteOk) {
     await recordAttempt("register", false);
     return { error: "This invitation code is not valid.", data: keep };
@@ -95,6 +123,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
         academic_year_id: year.id,
         invite_code_id: invite!.id,
         inviter_learner_id: invite!.kind === "referral" ? invite!.owner_learner_id : null,
+        inviter_teacher_id: invite!.kind === "teacher" ? invite!.owner_teacher_id : null,
         password_hash,
         parent_consent: true,
         fee_exempt: invite!.kind === "free",
@@ -104,7 +133,16 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
     if (!error && row) {
       await recordAttempt("register", true);
       await logActivity(row.id, "learner", "applied", { invite: invite!.kind });
-      return { ok: application_no };
+      // The system approves every learner at once: ZEC ID, invitation code and a one-time recovery code.
+      const { data: zid, error: e2 } = await s.rpc("zec_approve", { p_learner: row.id });
+      if (e2 || !zid) {
+        console.error("[zec] auto-approve failed", e2?.message);
+        return { ok: application_no, data: { pending: "1" } };
+      }
+      const recovery = `${randomCode(4)}-${randomCode(4)}-${randomCode(4)}`;
+      await s.from("zec_learners").update({ recovery_hash: await hashSecret(recovery) }).eq("id", row.id);
+      await notify(row.id, "Welcome to ZEC", `Your ZEC ID is ${zid}. Keep your recovery code safe.`, "/zec/home");
+      return { ok: String(zid), data: { recovery, free: invite!.kind === "free" ? "1" : "" } };
     }
     if (error && error.code !== "23505") {
       console.error("[zec] register failed", error.message);

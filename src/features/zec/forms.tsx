@@ -54,20 +54,46 @@ export function RegisterForm({ classes }: { classes: { id: string; name: string 
   const [state, action, busy] = useActionState(register, undefined);
   const [inviter, setInviter] = useState<{ ok: boolean; text: string } | null>(null);
 
+  if (state?.ok && state.data?.recovery) {
+    return (
+      <div className="flex flex-col gap-4 text-center">
+        <p className="text-4xl" aria-hidden="true">
+          ✅
+        </p>
+        <h2 className="text-xl font-bold">Welcome to ZEC!</h2>
+        <p>Your ZEC ID (your index number) is:</p>
+        <p className="rounded-xl bg-[#0b3d91]/10 px-4 py-3 font-mono text-2xl font-bold tracking-wider">{state.ok}</p>
+        <p>Your recovery code (use it if you forget your password):</p>
+        <p className="rounded-xl bg-amber-50 px-4 py-3 font-mono text-xl font-bold tracking-wider text-amber-950">{state.data.recovery}</p>
+        <p className="text-sm">
+          <strong>Write both down now.</strong> The recovery code is shown only once. Sign in with your ZEC ID and the password you chose.
+        </p>
+        {state.data.free === "1" ? (
+          <p className="text-sm text-green-800">You joined with a free code: there is no monthly fee for you.</p>
+        ) : (
+          <p className="text-sm text-foreground/75">Before your first examination, pay the monthly fee on your dashboard.</p>
+        )}
+        <Link href="/zec" className={button}>
+          Sign in now
+        </Link>
+      </div>
+    );
+  }
+
   if (state?.ok) {
     return (
       <div className="flex flex-col gap-4 text-center">
         <p className="text-4xl" aria-hidden="true">
           ✅
         </p>
-        <h2 className="text-xl font-bold">Application sent</h2>
+        <h2 className="text-xl font-bold">Registration received</h2>
         <p>Your application number is:</p>
         <p className="rounded-xl bg-[#0b3d91]/10 px-4 py-3 font-mono text-2xl font-bold tracking-wider">{state.ok}</p>
         <p className="text-sm">
-          <strong>Write it down now.</strong> You need it with your password to check whether you have been approved. It is shown only once.
+          <strong>Write it down now.</strong> Use it with your password on the status page to get your ZEC ID.
         </p>
         <Link href="/zec/status" className={button}>
-          Check my application
+          Get my ZEC ID
         </Link>
       </div>
     );
