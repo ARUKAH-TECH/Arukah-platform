@@ -19,8 +19,8 @@ export default async function TeacherAccount() {
           <dd>{me.full_name}</dd>
           <dt className="font-semibold">School</dt>
           <dd>{me.school}</dd>
-          <dt className="font-semibold">Phone</dt>
-          <dd>{me.phone}</dd>
+          <dt className="font-semibold">Email</dt>
+          <dd>{me.email}</dd>
           <dt className="font-semibold">Account</dt>
           <dd>{me.status === "approved" ? "Active" : "Deactivated (you cannot submit)"}</dd>
         </dl>

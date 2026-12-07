@@ -12,13 +12,13 @@ import { ZecNav, box, when } from "../ZecNav";
 export const metadata: Metadata = { title: "ZEC teachers" };
 export const dynamic = "force-dynamic";
 
-type T = { id: string; application_no: string; full_name: string; school: string; phone: string; wanted_subjects: string; status: string; created_at: string };
+type T = { id: string; application_no: string; full_name: string; school: string; email: string; wanted_subjects: string; status: string; created_at: string };
 
 export default async function ZecTeachers() {
   const admin = await requireAdmin();
   const s = db();
   const [{ data: teachers }, { data: subjects }, { data: links }, { data: subs }] = await Promise.all([
-    s.from("zec_teachers").select("id, application_no, full_name, school, phone, wanted_subjects, status, created_at").order("created_at", { ascending: false }),
+    s.from("zec_teachers").select("id, application_no, full_name, school, email, wanted_subjects, status, created_at").order("created_at", { ascending: false }),
     s.from("zec_subjects").select("id, name, status, maths_science").neq("status", "archived").order("name"),
     s.from("zec_teacher_subjects").select("teacher_id, subject_id"),
     s.from("zec_submissions").select("id, teacher_id, title, status, ref_no, zec_exams!zec_submissions_exam_id_fkey(status)").neq("status", "draft").order("created_at", { ascending: false }),
@@ -48,7 +48,7 @@ export default async function ZecTeachers() {
                 {t.full_name} <span className="font-mono text-xs">{t.application_no}</span>
               </p>
               <p className="text-sm">
-                {t.school} · {t.phone} · applied {when(t.created_at)}
+                {t.school} · {t.email} · applied {when(t.created_at)}
               </p>
               <p className="text-sm">Wants to contribute: {t.wanted_subjects}</p>
               <form action={decideTeacher} className="mt-2 flex flex-wrap items-end gap-2">
@@ -81,7 +81,7 @@ export default async function ZecTeachers() {
                   </span>
                 </p>
                 <p className="text-sm">
-                  {t.school} · {t.phone}
+                  {t.school} · {t.email}
                 </p>
                 {t.status !== "rejected" && (
                   <>

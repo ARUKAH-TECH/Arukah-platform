@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/server/zec/core";
 
-// ZEC teacher contributors: their own sign-in (phone number + password),
+// ZEC teacher contributors: their own sign-in (email address + password),
 // separate from learners and from the website admin. Session tokens are kept
 // only as SHA-256 hashes. Every check is made here on the server.
 
@@ -13,12 +13,15 @@ const COOKIE = "zec_teacher";
 const HOURS = 12;
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** "024 123 4567", "+233241234567", "233 24 123 4567" → "0241234567", or null. */
-export function normalisePhone(input: string): string | null {
-  const d = input.replace(/[^\d+]/g, "");
-  const m = d.match(/^(?:\+?233|0)?([2-5]\d{8})$/);
-  return m ? `0${m[1]}` : null;
+/** " Kofi.Mensah@Gmail.com " → "kofi.mensah@gmail.com", or null. */
+export function normaliseEmail(input: string): string | null {
+  const e = input.trim().toLowerCase();
+  return e.length <= 120 && /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(e) ? e : null;
 }
+
+/** Teachers choose their own password: at least 4 characters. */
+export const teacherPasswordProblem = (pw: string) =>
+  pw.length < 4 ? "Use at least 4 characters for the password." : pw.length > 100 ? "That password is too long." : null;
 
 export async function startTeacherSession(teacherId: string) {
   const token = randomBytes(32).toString("base64url");
@@ -39,7 +42,7 @@ export async function endAllTeacherSessions(teacherId: string) {
   await db().from("zec_teacher_sessions").delete().eq("teacher_id", teacherId);
 }
 
-export type ZecTeacher = { id: string; full_name: string; school: string; phone: string; status: "approved" | "deactivated" };
+export type ZecTeacher = { id: string; full_name: string; school: string; email: string; status: "approved" | "deactivated" };
 
 /** The signed-in teacher, or null. Deactivated teachers can still sign in to see their history, but cannot submit. */
 export const currentTeacher = cache(async (): Promise<ZecTeacher | null> => {
@@ -47,10 +50,10 @@ export const currentTeacher = cache(async (): Promise<ZecTeacher | null> => {
   if (!token) return null;
   const { data } = await db()
     .from("zec_teacher_sessions")
-    .select("expires_at, zec_teachers(id, full_name, school, phone, status)")
+    .select("expires_at, zec_teachers(id, full_name, school, email, status)")
     .eq("token_hash", sha256(token))
     .maybeSingle();
-  const row = data as unknown as { expires_at: string; zec_teachers: { id: string; full_name: string; school: string; phone: string; status: string } | null } | null;
+  const row = data as unknown as { expires_at: string; zec_teachers: { id: string; full_name: string; school: string; email: string; status: string } | null } | null;
   if (!row?.zec_teachers || Date.parse(row.expires_at) < Date.now()) return null;
   const t = row.zec_teachers;
   if (t.status !== "approved" && t.status !== "deactivated") return null;

@@ -3,16 +3,17 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { db, hashSecret, passwordProblem, randomCode, recordAttempt, tooManyAttempts, verifySecret } from "@/server/zec/core";
+import { db, hashSecret, randomCode, recordAttempt, tooManyAttempts, verifySecret } from "@/server/zec/core";
 import {
   allowedSubjects,
   endAllTeacherSessions,
   endTeacherSession,
-  normalisePhone,
+  normaliseEmail,
   notifyTeacher,
   requireTeacher,
   startTeacherSession,
   submissionEvent,
+  teacherPasswordProblem,
 } from "@/server/zec/teacher";
 import { findSlot, showTime } from "@/server/zec/schedule";
 
@@ -34,26 +35,26 @@ async function alertAdmin(message: string) {
 export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
   const name = text(f, "name").replace(/\s+/g, " ");
   const school = text(f, "school").replace(/\s+/g, " ");
-  const phone = normalisePhone(text(f, "phone"));
+  const email = normaliseEmail(text(f, "email"));
   const wanted = text(f, "subjects").slice(0, 300);
   const password = String(f.get("password") ?? "");
   if (name.length < 3 || name.length > 100) return { error: "Enter your full name." };
   if (school.length < 3 || school.length > 120) return { error: "Enter the name of the school where you teach." };
-  if (!phone) return { error: "Enter a Ghana phone number, for example 024 123 4567." };
+  if (!email) return { error: "Enter your Gmail address, for example kofi.mensah@gmail.com." };
   if (wanted.length < 3) return { error: "Write the subject or subjects you want to contribute." };
-  const bad = passwordProblem(password);
+  const bad = teacherPasswordProblem(password);
   if (bad) return { error: bad };
   if (password !== String(f.get("confirm") ?? "")) return { error: "The two passwords are not the same." };
   if (f.get("consent") !== "yes") return { error: "Tick the box to agree to how your details are used." };
   if (await tooManyAttempts("teacher-apply", 10, 60)) return { error: LOCKED };
 
   const s = db();
-  const { data: existing } = await s.from("zec_teachers").select("id").eq("phone", phone).maybeSingle();
-  if (existing) return { error: "An application with this phone number already exists. Sign in, or ask the administrator on WhatsApp." };
+  const { data: existing } = await s.from("zec_teachers").select("id").eq("email", email).maybeSingle();
+  if (existing) return { error: "An application with this email address already exists. Sign in, or ask the administrator on WhatsApp." };
   const password_hash = await hashSecret(password);
   for (let i = 0; i < 5; i++) {
     const application_no = `ZT-${randomCode(6)}`;
-    const { error } = await s.from("zec_teachers").insert({ application_no, full_name: name, school, phone, password_hash, wanted_subjects: wanted, consent: true });
+    const { error } = await s.from("zec_teachers").insert({ application_no, full_name: name, school, email, password_hash, wanted_subjects: wanted, consent: true });
     if (!error) {
       await recordAttempt("teacher-apply", true);
       await alertAdmin(`New teacher application: ${name} (${school}).`);
@@ -68,15 +69,15 @@ export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
 }
 
 export async function teacherLogin(_: TState, f: FormData): Promise<TState> {
-  const phone = normalisePhone(text(f, "phone"));
+  const email = normaliseEmail(text(f, "email"));
   const password = String(f.get("password") ?? "");
-  if (!phone) return { error: "Enter your phone number." };
-  const key = `teacher:${phone}`;
+  if (!email) return { error: "Enter your Gmail address." };
+  const key = `teacher:${email}`;
   if (await tooManyAttempts(key)) return { error: LOCKED };
-  const { data } = await db().from("zec_teachers").select("id, status, password_hash").eq("phone", phone).maybeSingle();
+  const { data } = await db().from("zec_teachers").select("id, status, password_hash").eq("email", email).maybeSingle();
   if (!data || !(await verifySecret(password, data?.password_hash))) {
     await recordAttempt(key, false);
-    return { error: "Phone number or password is not correct." };
+    return { error: "Email address or password is not correct." };
   }
   await recordAttempt(key, true);
   if (data.status === "pending") return { error: "Your application is still waiting for the administrator's approval." };
@@ -96,7 +97,7 @@ export async function teacherChangePassword(_: TState, f: FormData): Promise<TSt
   const next = String(f.get("password") ?? "");
   const { data } = await db().from("zec_teachers").select("password_hash").eq("id", me.id).single();
   if (!(await verifySecret(current, data?.password_hash))) return { error: "Your current password is not correct." };
-  const bad = passwordProblem(next);
+  const bad = teacherPasswordProblem(next);
   if (bad) return { error: bad };
   if (next !== String(f.get("confirm") ?? "")) return { error: "The two new passwords are not the same." };
   await db().from("zec_teachers").update({ password_hash: await hashSecret(next) }).eq("id", me.id);

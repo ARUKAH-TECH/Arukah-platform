@@ -29,8 +29,8 @@ export function TeacherLoginForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       <label className={lab}>
-        Phone number
-        <input name="phone" required inputMode="tel" autoComplete="username" placeholder="024 123 4567" className={field} />
+        Gmail address
+        <input name="email" type="email" required autoComplete="username" placeholder="yourname@gmail.com" className={field} />
       </label>
       <label className={lab}>
         Password
@@ -58,7 +58,7 @@ export function TeacherApplyForm() {
           Your application number is <strong className="font-mono text-lg">{state.ok}</strong>. Keep it.
         </p>
         <p className="text-sm text-foreground/75">
-          The administrator will check your application. When it is approved, sign in with your phone number and the password you chose.
+          The administrator will check your application. When it is approved, sign in with your Gmail address and the password you chose.
         </p>
         <Link href="/zec/teacher" className="underline">
           Go to teacher sign in
@@ -77,25 +77,25 @@ export function TeacherApplyForm() {
         <input name="school" required maxLength={120} className={field} />
       </label>
       <label className={lab}>
-        Phone number (WhatsApp)
-        <input name="phone" required inputMode="tel" autoComplete="tel" placeholder="024 123 4567" className={field} />
+        Gmail address (you sign in with it)
+        <input name="email" type="email" required autoComplete="email" placeholder="yourname@gmail.com" className={field} />
       </label>
       <label className={lab}>
         Subject(s) you want to contribute
         <input name="subjects" required maxLength={300} placeholder="e.g. Mathematics, Integrated Science" className={field} />
       </label>
       <label className={lab}>
-        Choose a password
-        <input name="password" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        Choose a password (at least 4 characters)
+        <input name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </label>
       <label className={lab}>
         Type the password again
-        <input name="confirm" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        <input name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </label>
       <label className="flex items-start gap-3 rounded-xl border border-black/15 bg-white p-3 text-sm dark:border-white/15 dark:bg-zinc-900">
         <input type="checkbox" name="consent" value="yes" required className="mt-0.5 h-5 w-5 shrink-0" />
         <span>
-          I agree that ZIVARUKAH keeps my name, school, phone number and subjects to manage my teacher contributor account. They are not shown to learners
+          I agree that ZIVARUKAH keeps my name, school, email address and subjects to manage my teacher contributor account. They are not shown to learners
           or to other teachers.
         </span>
       </label>
@@ -116,12 +116,12 @@ export function TeacherPasswordForm() {
         <input name="current" type="password" required autoComplete="current-password" className={field} />
       </label>
       <label className={lab}>
-        New password
-        <input name="password" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        New password (at least 4 characters)
+        <input name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </label>
       <label className={lab}>
         Type the new password again
-        <input name="confirm" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        <input name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </label>
       <Problem state={state} />
       {state?.ok && <p className="text-sm font-semibold text-green-800">{state.ok}</p>}

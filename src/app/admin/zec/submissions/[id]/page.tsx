@@ -25,12 +25,12 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
   const { data: sub } = await s
     .from("zec_submissions")
     .select(
-      "id, ref_no, title, instructions, status, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, teacher_response_at, official_duration, duration_note, rights_confirmed, subject_id, class_id, exam_id, question_paper_id, scheme_paper_id, zec_teachers(full_name, school, phone), zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status), qp:zec_papers!zec_submissions_question_paper_id_fkey(id, storage_path), sp:zec_papers!zec_submissions_scheme_paper_id_fkey(id, storage_path)",
+      "id, ref_no, title, instructions, status, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, teacher_response_at, official_duration, duration_note, rights_confirmed, subject_id, class_id, exam_id, question_paper_id, scheme_paper_id, zec_teachers(full_name, school, email), zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status), qp:zec_papers!zec_submissions_question_paper_id_fkey(id, storage_path), sp:zec_papers!zec_submissions_scheme_paper_id_fkey(id, storage_path)",
     )
     .eq("id", id)
     .maybeSingle();
   if (!sub) notFound();
-  const teacher = sub.zec_teachers as unknown as { full_name: string; school: string; phone: string } | null;
+  const teacher = sub.zec_teachers as unknown as { full_name: string; school: string; email: string } | null;
   const qp = sub.qp as unknown as { id: string; storage_path: string } | null;
   const sp = sub.sp as unknown as { id: string; storage_path: string } | null;
   const link = async (p: { storage_path: string } | null) => (p ? ((await s.storage.from("zec-files").createSignedUrl(p.storage_path, 3600)).data?.signedUrl ?? null) : null);
@@ -67,7 +67,7 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
         <dl className="mt-3 grid grid-cols-[9rem_1fr] gap-1.5">
           <dt className="font-semibold">Teacher</dt>
           <dd>
-            {teacher ? `${teacher.full_name}, ${teacher.school} (${teacher.phone})` : "(removed)"} <span className="text-xs text-foreground/60">— never shown to learners</span>
+            {teacher ? `${teacher.full_name}, ${teacher.school} (${teacher.email})` : "(removed)"} <span className="text-xs text-foreground/60">— never shown to learners</span>
           </dd>
           <dt className="font-semibold">Subject / class</dt>
           <dd>
