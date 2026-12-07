@@ -58,7 +58,7 @@ const QUARTER = 15 * 60_000;
 const roundUp = (ms: number) => Math.ceil(ms / QUARTER) * QUARTER;
 
 export const showTime = (d: Date | string) =>
-  new Date(d).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
+  new Date(d).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
 
 /**
  * The first free start time at or after `wanted` for this class, where the

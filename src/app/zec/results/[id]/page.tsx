@@ -109,7 +109,7 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
         <h1 className="text-2xl font-bold tracking-tight">{exam.title}</h1>
         <p className="text-sm text-foreground/70">
           {subject} · {(exam.zec_categories as unknown as { name: string }).name} · submitted{" "}
-          {new Date(attempt.submitted_at!).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" })}
+          {new Date(attempt.submitted_at!).toLocaleString("en-GB", { day: "numeric", month: "short", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" })}
           {attempt.submit_kind === "auto" ? " (time ended)" : ""}
         </p>
       </div>

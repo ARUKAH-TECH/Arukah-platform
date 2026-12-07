@@ -13,7 +13,7 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 // Ghana keeps UTC all year, so a typed date and time is read as UTC.
 const ghanaTime = (v: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? new Date(`${v}:00Z`) : null);
 const show = (d: Date | string) =>
-  new Date(d).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
+  new Date(d).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
 
 function examFields(f: FormData) {
   const opens = ghanaTime(text(f, "opens"));
@@ -255,5 +255,28 @@ export async function setExamSections(f: FormData) {
   const patch: Record<string, unknown> = { sections: sections.length > 1 ? sections : [] };
   if (total >= 5 && total <= 600) patch.duration_min = total;
   await db().from("zec_exams").update(patch).eq("id", id).eq("status", "draft");
+  revalidatePath(`/admin/zec/exams/${id}`);
+}
+
+/** When results may be released: hours after the last learner submits (0 = right after the exam is done). */
+export async function setResultsWait(f: FormData) {
+  await requireAdmin();
+  const id = String(f.get("id") ?? "");
+  const hours = Math.round(Number(f.get("hours") ?? 48));
+  if (!/^[0-9a-f-]{36}$/.test(id) || !Number.isFinite(hours) || hours < 0 || hours > 720) return;
+  await db().from("zec_exams").update({ results_wait_hours: hours }).eq("id", id).neq("results_status", "released");
+  await logActivity(null, "admin", "results wait changed", { exam: id, hours });
+  revalidatePath(`/admin/zec/exams/${id}`);
+}
+
+/** Closes a published examination now: no new starts. Learners already writing keep their full time. */
+export async function closeExamNow(f: FormData) {
+  await requireAdmin();
+  const id = String(f.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return;
+  const now = new Date().toISOString();
+  const { data } = await db().from("zec_exams").update({ closes_at: now }).eq("id", id).eq("status", "published").lt("opens_at", now).select("title").maybeSingle();
+  // The every-minute clock job marks it closed (and records absences) within a minute.
+  if (data) await logActivity(null, "admin", "examination closed early", { title: data.title });
   revalidatePath(`/admin/zec/exams/${id}`);
 }

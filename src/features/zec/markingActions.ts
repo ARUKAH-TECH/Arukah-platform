@@ -60,15 +60,16 @@ export async function approveResults(_: MarkState, f: FormData): Promise<MarkSta
   const examId = text(f, "exam");
   if (!UUID.test(examId)) return { error: "Unknown examination." };
   const s = db();
-  const { data: exam } = await s.from("zec_exams").select("title, status, results_status").eq("id", examId).single();
+  const { data: exam } = await s.from("zec_exams").select("title, status, results_status, results_wait_hours").eq("id", examId).single();
   if (!exam) return { error: "Unknown examination." };
   if (exam.status !== "closed") return { error: "Wait until the examination has closed and every learner has finished." };
   const { data: subs } = await s.from("zec_attempts").select("id, submitted_at").eq("exam_id", examId).eq("status", "submitted");
   if (!subs?.length) return { error: "No learner submitted this examination." };
   const last = Math.max(...subs.map((a) => Date.parse(a.submitted_at!)));
-  const ready = last + 48 * 3600_000;
+  const wait = Number(exam.results_wait_hours ?? 48);
+  const ready = last + wait * 3600_000;
   if (Date.now() < ready) {
-    return { error: `The 48-hour review period ends ${new Date(ready).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" })}.` };
+    return { error: `The ${wait}-hour review period ends ${new Date(ready).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" })}.` };
   }
   const { count } = await s.from("zec_answers").select("attempt_id", { count: "exact", head: true }).in("attempt_id", subs.map((a) => a.id)).eq("needs_review", true);
   if (count) return { error: `${count} answer(s) still need your marks.` };

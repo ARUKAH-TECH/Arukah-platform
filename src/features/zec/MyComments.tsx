@@ -1,7 +1,7 @@
 import { db } from "@/server/zec/core";
 import { CommentBox } from "@/features/zec/CommentBox";
 
-const show = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
+const show = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" });
 
 /** A learner's or teacher's own comments with ZIVA's replies, and the box to send a new one. */
 export async function MyComments({ who, id }: { who: "learner" | "teacher"; id: string }) {

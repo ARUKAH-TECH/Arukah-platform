@@ -7,7 +7,7 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { setExamPapers, setExamQuestions } from "@/features/zec/examActions";
 import { CancelForm, ExamForm, PostponeForm, PublishForm } from "@/features/zec/ExamForms";
-import { setExamSections } from "@/features/zec/examActions";
+import { closeExamNow, setExamSections, setResultsWait } from "@/features/zec/examActions";
 import { buildPlan, cleanSections } from "@/server/zec/plan";
 
 import { ZecNav, box, when } from "../../ZecNav";
@@ -79,6 +79,29 @@ export default async function ZecExam({ params }: PageProps<"/admin/zec/exams/[i
           </a>
           .
         </p>
+      )}
+
+      {exam.results_status !== "released" && (
+        <section className={`${box} mt-6 flex flex-col gap-3`}>
+          <form action={setResultsWait} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="id" value={id} />
+            <label className="text-sm">
+              Results can be released
+              <select name="hours" defaultValue={String(exam.results_wait_hours ?? 48)} className={fieldClasses}>
+                <option value="0">right after the exam is done</option>
+                <option value="24">24 hours after</option>
+                <option value="48">48 hours after (normal)</option>
+              </select>
+            </label>
+            <button className={secondaryButtonClasses}>Save</button>
+          </form>
+          {exam.status === "published" && Date.parse(exam.opens_at) < Date.now() && (
+            <form action={closeExamNow}>
+              <input type="hidden" name="id" value={id} />
+              <button className={secondaryButtonClasses}>⏹ Close this exam now (learners already writing keep their time)</button>
+            </form>
+          )}
+        </section>
       )}
 
       <section className={`${box} mt-6`}>
