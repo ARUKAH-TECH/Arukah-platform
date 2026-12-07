@@ -41,7 +41,7 @@ export default async function TeacherResults({ params }: PageProps<"/zec/teacher
 
   if (provisional) {
     const { data: done } = await s.from("zec_attempts").select("id").eq("exam_id", id).eq("status", "submitted");
-    for (const a of done ?? []) await autoMark(a.id);
+    await Promise.all((done ?? []).map((a) => autoMark(a.id)));
     if (done?.length) await computeResults(id);
   }
   const [{ data: attempts }, { data: results }, { data: qs }] = await Promise.all([
