@@ -22,7 +22,7 @@ export type TState = { error?: string; ok?: string } | undefined;
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const UUID = /^[0-9a-f-]{36}$/;
 const LOCKED = "Too many attempts. Please wait 15 minutes and try again.";
-const PAPER = /^papers\/[0-9a-z.-]+\.pdf$/;
+const PAPER = /^papers\/[0-9a-z.-]+\.(pdf|docx|doc)$/;
 // Ghana keeps UTC all year, so a typed date and time is read as UTC.
 const ghanaTime = (v: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? new Date(`${v}:00Z`) : null);
 
@@ -123,12 +123,13 @@ export async function teacherMarkRead() {
 
 // ---------- documents
 
-/** A one-time upload permission for a teacher's PDF. Only active teachers. */
+/** A one-time upload permission for a teacher's PDF or Word file. Only active teachers. */
 export async function teacherUploadTicket(fileName: string): Promise<{ path: string; token: string } | { error: string }> {
   const me = await requireTeacher();
   if (me.status !== "approved") return { error: "Your account is not active, so you cannot upload." };
-  if (!/\.pdf$/i.test(fileName)) return { error: "Choose a PDF file." };
-  const path = `papers/${new Date().toISOString().slice(0, 10)}-${randomBytes(8).toString("hex")}.pdf`;
+  const ext = (fileName.split(".").pop() ?? "").toLowerCase();
+  if (!["pdf", "docx", "doc"].includes(ext)) return { error: "Choose a PDF or Word file (.pdf, .docx or .doc)." };
+  const path = `papers/${new Date().toISOString().slice(0, 10)}-${randomBytes(8).toString("hex")}.${ext}`;
   const { data, error } = await db().storage.from("zec-files").createSignedUploadUrl(path);
   if (error || !data) return { error: "Upload could not start. Please try again." };
   return { path, token: data.token };
@@ -246,7 +247,7 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
   // Submitting.
   if (!hasQ) {
     await s.from("zec_submissions").update(fields).eq("id", row.id);
-    return fail("Upload the question paper (PDF) before submitting. Your other details were saved.");
+    return fail("Upload the question paper (PDF or Word) before submitting. Your other details were saved.");
   }
   if (!start || !duration) {
     await s.from("zec_submissions").update(fields).eq("id", row.id);

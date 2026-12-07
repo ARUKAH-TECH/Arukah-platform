@@ -139,14 +139,14 @@ export function TeacherPasswordForm() {
   );
 }
 
-/** Picks a PDF, uploads it with a one-time ticket, and keeps the stored path in a hidden field. */
+/** Picks a PDF or Word file, uploads it with a one-time ticket, and keeps the stored path in a hidden field. */
 function PdfPicker({ name, label, current, required }: { name: string; label: string; current?: string; required?: boolean }) {
   const [path, setPath] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   async function pick(file: File | undefined) {
     if (!file) return;
-    if (file.size > 25 * 1024 * 1024) return setMsg("This PDF is larger than 25 MB. Make it smaller and try again.");
+    if (file.size > 20 * 1024 * 1024) return setMsg("This file is larger than 20 MB. Make it smaller and try again.");
     setBusy(true);
     setMsg("Uploading…");
     const t = await teacherUploadTicket(file.name);
@@ -154,7 +154,9 @@ function PdfPicker({ name, label, current, required }: { name: string; label: st
       setBusy(false);
       return setMsg(t.error);
     }
-    const { error } = await createClient().storage.from("zec-files").uploadToSignedUrl(t.path, t.token, file, { contentType: "application/pdf" });
+    const { error } = await createClient().storage.from("zec-files").uploadToSignedUrl(t.path, t.token, file, {
+      contentType: t.path.endsWith(".docx") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : t.path.endsWith(".doc") ? "application/msword" : "application/pdf",
+    });
     setBusy(false);
     if (error) return setMsg("Upload failed. Check your internet and try again.");
     setPath(t.path);
@@ -164,7 +166,7 @@ function PdfPicker({ name, label, current, required }: { name: string; label: st
     <div>
       <label className={lab}>
         {label}
-        <input type="file" accept="application/pdf" disabled={busy} onChange={(e) => void pick(e.target.files?.[0])} className={field} />
+        <input type="file" accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" disabled={busy} onChange={(e) => void pick(e.target.files?.[0])} className={field} />
       </label>
       <input type="hidden" name={name} value={path} />
       {current && !path && <p className="mt-1 text-xs text-foreground/70">Already uploaded: {current}. Choose a file only to replace it.</p>}
@@ -242,8 +244,8 @@ export function SubmissionForm({
         Instructions for learners
         <textarea name="instructions" rows={4} maxLength={4000} defaultValue={draft?.instructions} placeholder="e.g. Answer all questions in Section A and any three in Section B." className={field} />
       </label>
-      <PdfPicker name="qpath" label="Question paper (PDF)" current={draft?.hasQ ? "question paper" : undefined} required />
-      <PdfPicker name="spath" label="Marking scheme (PDF) — compulsory" current={draft?.hasS ? "marking scheme" : undefined} required />
+      <PdfPicker name="qpath" label="Question paper (PDF or Word)" current={draft?.hasQ ? "question paper" : undefined} required />
+      <PdfPicker name="spath" label="Marking scheme (PDF or Word) — compulsory" current={draft?.hasS ? "marking scheme" : undefined} required />
       <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
         Learners never see your name or school. If your PDF has a school name, logo or letterhead, the administrator removes it before the
         examination is published.
