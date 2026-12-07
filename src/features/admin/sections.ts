@@ -37,9 +37,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     icon: "📝",
     title: "ZIVA EXAMINATION CONSULT",
     sections: [
-      { title: "ZEC overview & codes", description: "Academic years, the general registration code, classes and learner numbers.", href: "/admin/zec" },
-      { title: "ZEC applications", description: "Approve or reject learner applications; approval gives the ZEC ID.", href: "/admin/zec/applications" },
-      { title: "ZEC learners", description: "Active, inactive and suspended learners: status, class, referral codes.", href: "/admin/zec/learners" },
+      { title: "Open ZEC", description: "Codes, examinations, marking and results. Everything else is in the ZEC \"More\" menu.", href: "/admin/zec" },
+      { title: "Teacher submissions", description: "Papers and marking schemes from teachers, waiting for your review.", href: "/admin/zec/submissions" },
     ],
   },
   {

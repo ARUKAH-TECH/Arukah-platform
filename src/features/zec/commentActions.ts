@@ -47,7 +47,7 @@ export async function replyComment(_: CState, f: FormData): Promise<CState> {
   const now = new Date().toISOString();
   const { data } = await db().from("zec_comments").update({ reply, replied_at: now, read_at: now }).eq("id", id).select("learner_id, teacher_id").maybeSingle();
   if (!data) return { error: "Comment not found." };
-  if (data.learner_id) await notify(data.learner_id, "ZIVA replied to your comment", reply.slice(0, 300), "/zec/home#comments");
+  if (data.learner_id) await notify(data.learner_id, "ZIVA replied to your comment", reply.slice(0, 300), "/zec/home?tab=account");
   if (data.teacher_id) await notifyTeacher(data.teacher_id, "The administrator replied to your comment", reply.slice(0, 300), "/zec/teacher/account#comments");
   revalidatePath("/admin/zec/comments");
   return { ok: "Reply sent." };

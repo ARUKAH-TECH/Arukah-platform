@@ -157,8 +157,9 @@ export async function notify(learnerId: string, title: string, body = "", link =
   if (error) console.error("[zec] notify failed", error.message);
 }
 
-export async function notifyClass(classId: string, title: string, body = "", link = "") {
-  const { data } = await db().from("zec_learners").select("id").eq("class_id", classId).in("status", ["approved", "inactive"]);
+/** Examinations are open to every learner (B7–B9), so their announcements go to everyone; classId is kept for callers. */
+export async function notifyClass(_classId: string, title: string, body = "", link = "") {
+  const { data } = await db().from("zec_learners").select("id").in("status", ["approved", "inactive"]);
   if (!data?.length) return;
   const { error } = await db().from("zec_notifications").insert(data.map((l) => ({ learner_id: l.id, title, body, link })));
   if (error) console.error("[zec] notify class failed", error.message);

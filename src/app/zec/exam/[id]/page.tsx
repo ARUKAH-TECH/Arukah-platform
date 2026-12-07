@@ -22,7 +22,8 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
     .select("id, title, class_id, status, opens_at, closes_at, duration_min, instructions, zec_subjects(name), zec_categories(name)")
     .eq("id", id)
     .maybeSingle();
-  if (!exam || exam.class_id !== me.class_id || !["published", "closed"].includes(exam.status)) notFound();
+  // Every examination is open to every learner (B7, B8 and B9).
+  if (!exam || !["published", "closed"].includes(exam.status)) notFound();
   const subj = (exam.zec_subjects as unknown as { name: string }).name;
   const { data: attempt } = await s.from("zec_attempts").select("id, status").eq("exam_id", id).eq("learner_id", me.id).maybeSingle();
 
