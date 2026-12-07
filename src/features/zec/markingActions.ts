@@ -97,3 +97,16 @@ export async function releaseResults(_: MarkState, f: FormData): Promise<MarkSta
   revalidatePath(`/admin/zec/marking/${examId}`);
   return { ok: "Results released to the whole class." };
 }
+
+/** One step: approve (when the review time has passed and nothing needs marking) and release to everyone who wrote. */
+export async function releaseNow(_: MarkState, f: FormData): Promise<MarkState> {
+  await requireAdmin();
+  const examId = text(f, "exam");
+  if (!UUID.test(examId)) return { error: "Unknown examination." };
+  const { data: exam } = await db().from("zec_exams").select("results_status").eq("id", examId).single();
+  if (exam?.results_status === "hidden") {
+    const a = await approveResults(undefined, f);
+    if (a?.error) return a;
+  }
+  return releaseResults(undefined, f);
+}

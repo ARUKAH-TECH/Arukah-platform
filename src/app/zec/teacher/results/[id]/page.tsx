@@ -3,13 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/server/zec/core";
 import { requireTeacher } from "@/server/zec/teacher";
+import { autoMark } from "@/server/zec/attempt";
+import { computeResults } from "@/server/zec/results";
 import { Card } from "../../../Card";
 
 export const metadata: Metadata = { title: "Examination results" };
 export const dynamic = "force-dynamic";
 
-// A teacher sees results only for examinations they submitted, only after the
-// administrator has released them, and only by ZEC ID (no school names).
+// A teacher sees results only for examinations they submitted, by ZEC ID only (no school names):
+// provisional results (marked by the system) once the exam has closed, for review with the
+// administrator; final results once released. Teachers cannot change marks.
 
 export default async function TeacherResults({ params }: PageProps<"/zec/teacher/results/[id]">) {
   const me = await requireTeacher();
@@ -18,16 +21,17 @@ export default async function TeacherResults({ params }: PageProps<"/zec/teacher
   const s = db();
   const { data: exam } = await s
     .from("zec_exams")
-    .select("id, title, results_status, submission_id, zec_subjects(name), zec_classes(name)")
+    .select("id, title, status, results_status, submission_id, zec_subjects(name), zec_classes(name)")
     .eq("id", id)
     .maybeSingle();
   if (!exam?.submission_id) notFound();
   const { data: sub } = await s.from("zec_submissions").select("teacher_id").eq("id", exam.submission_id).maybeSingle();
   if (!sub || sub.teacher_id !== me.id) notFound();
-  if (exam.results_status !== "released") {
+  const provisional = exam.results_status !== "released";
+  if (provisional && exam.status !== "closed") {
     return (
       <Card>
-        <p>The results of this examination have not been released yet.</p>
+        <p>Results appear here when the examination has closed.</p>
         <Link href="/zec/teacher/home" className="mt-3 inline-block underline">
           Back to my dashboard
         </Link>
@@ -35,6 +39,11 @@ export default async function TeacherResults({ params }: PageProps<"/zec/teacher
     );
   }
 
+  if (provisional) {
+    const { data: done } = await s.from("zec_attempts").select("id").eq("exam_id", id).eq("status", "submitted");
+    for (const a of done ?? []) await autoMark(a.id);
+    if (done?.length) await computeResults(id);
+  }
   const [{ data: attempts }, { data: results }, { data: qs }] = await Promise.all([
     s.from("zec_attempts").select("id, status").eq("exam_id", id),
     s.from("zec_results").select("total, max_total, pct, grade, position, zec_attempts(zec_learners(ziva_id))").eq("exam_id", id).order("position"),
@@ -77,6 +86,11 @@ export default async function TeacherResults({ params }: PageProps<"/zec/teacher
     <div className="flex flex-col gap-5">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{exam.title}</h1>
+        {provisional && (
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950">
+            Provisional: marked by the system from your marking scheme. Check them and tell the administrator (Comments) if anything is wrong. Learners see results only after release.
+          </p>
+        )}
         <p className="text-sm text-foreground/70">
           {(exam.zec_subjects as unknown as { name: string }).name} · {(exam.zec_classes as unknown as { name: string }).name}
         </p>

@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/server/auth";
 import { db } from "@/server/zec/core";
 import { autoMark } from "@/server/zec/attempt";
-import { classStats } from "@/server/zec/results";
+import { classStats, computeResults } from "@/server/zec/results";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { ActionForm } from "@/features/zec/ActionForm";
-import { approveResults, releaseResults, saveMarks } from "@/features/zec/markingActions";
+import { releaseNow, saveMarks } from "@/features/zec/markingActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { ZecNav, box, when } from "../../ZecNav";
 
@@ -30,7 +30,7 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const s = db();
-  const { data: exam } = await s.from("zec_exams").select("id, title, status, results_status, released_at, zec_classes(name), zec_subjects(name)").eq("id", id).maybeSingle();
+  const { data: exam } = await s.from("zec_exams").select("id, title, status, results_status, results_wait_hours, released_at, zec_classes(name), zec_subjects(name)").eq("id", id).maybeSingle();
   if (!exam) notFound();
   const { data: attempts } = await s
     .from("zec_attempts")
@@ -39,6 +39,8 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
     .order("submitted_at");
   const subs = (attempts ?? []).filter((a) => a.status === "submitted") as unknown as { id: string; submitted_at: string; submit_kind: string; zec_learners: { ziva_id: string } }[];
   for (const a of subs) await autoMark(a.id); // idempotent: keeps your own marks
+  // Provisional results for you (and the teacher) to check before release.
+  if (subs.length && exam.results_status !== "released") await computeResults(id);
   const [{ data: qsData }, { data: ansData }, { data: results }] = await Promise.all([
     s.from("zec_exam_questions").select("id, label, qtype, prompt, options, answer, marks, is_drawing, marking_points, model_answer").eq("exam_id", id).order("sort"),
     subs.length ? s.from("zec_answers").select("attempt_id, question_id, answer_text, choice, auto_mark, admin_mark, needs_review").in("attempt_id", subs.map((a) => a.id)) : Promise.resolve({ data: [] }),
@@ -50,7 +52,8 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
   const review = ans.filter((a) => a.needs_review).length;
   const onlyReview = sp.all !== "1";
   const last = subs.length ? Math.max(...subs.map((a) => Date.parse(a.submitted_at))) : 0;
-  const ready = last ? last + 48 * 3600_000 : 0;
+  const waitH = Number(exam.results_wait_hours ?? 48);
+  const ready = last ? last + waitH * 3600_000 : 0;
   const zivaOf = new Map(subs.map((a) => [a.id, a.zec_learners.ziva_id]));
   const stats = classStats((results ?? []) as { total: number; max_total: number }[]);
   const released = exam.results_status === "released";
@@ -73,16 +76,11 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
             {subs.length} submitted · {(attempts ?? []).filter((a) => a.status === "absent").length} absent · {(attempts ?? []).filter((a) => a.status === "in_progress").length} still writing
           </li>
           <li className={review ? "font-semibold text-amber-800" : "text-green-800"}>{review ? `${review} answer(s) need your marks` : "All answers have marks."}</li>
-          {ready > 0 && <li>48-hour review period {Date.now() >= ready ? "has ended" : `ends ${when(new Date(ready).toISOString())}`}</li>}
+          {ready > 0 && waitH > 0 && <li>Review period ({waitH} hours) {Date.now() >= ready ? "has ended" : `ends ${when(new Date(ready).toISOString())}`}</li>}
         </ul>
         <div className="mt-4 flex flex-wrap gap-3">
-          {exam.results_status === "hidden" && (
-            <ActionForm action={approveResults} submit="Approve results" buttonClass={primaryButtonClasses}>
-              <input type="hidden" name="exam" value={id} />
-            </ActionForm>
-          )}
-          {exam.results_status === "approved" && (
-            <ActionForm action={releaseResults} submit="Release results to the whole class" buttonClass={primaryButtonClasses}>
+          {!released && subs.length > 0 && (
+            <ActionForm action={releaseNow} submit="📢 Release results" buttonClass={primaryButtonClasses}>
               <input type="hidden" name="exam" value={id} />
             </ActionForm>
           )}
@@ -112,7 +110,7 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
 
       {(results ?? []).length > 0 && stats && (
         <section className={`${box} mt-6`}>
-          <h2 className="font-semibold">Class results {exam.results_status === "hidden" ? "(preview, not approved)" : ""}</h2>
+          <h2 className="font-semibold">Class results {released ? "" : "(marked by the system — check, then release)"}</h2>
           <p className="mt-1 text-sm text-foreground/70">
             Out of {stats.max} · highest {stats.highest} · lowest {stats.lowest} · average {stats.average} · {stats.count} learners
           </p>
@@ -144,11 +142,46 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
       {subs.length > 0 && (
         <section className="mt-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Mark answers</h2>
+            <h2 className="font-semibold">{onlyReview ? (review ? "Answers that need your marks" : "Nothing to type: the system marked everything") : "Change any mark"}</h2>
             <Link href={`/admin/zec/marking/${id}${onlyReview ? "?all=1" : ""}`} className="text-sm underline">
-              {onlyReview ? "Show all answers" : "Show only answers that need marks"}
+              {onlyReview ? "Change a mark" : "Back"}
             </Link>
           </div>
+          {onlyReview && (
+            <div className={`${box} mt-3 overflow-x-auto`}>
+              <p className="text-sm font-semibold">Marked automatically from the marking scheme</p>
+              <table className="mt-2 text-sm">
+                <thead>
+                  <tr className="text-left text-foreground/60">
+                    <th className="pr-3">ZEC ID</th>
+                    {qs.filter((q) => !q.is_drawing).map((q) => (
+                      <th key={q.id} className="px-1 text-center">
+                        {q.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {subs.map((a) => (
+                    <tr key={a.id} className="border-t border-black/5 dark:border-white/10">
+                      <td className="pr-3 font-mono text-xs">{a.zec_learners.ziva_id}</td>
+                      {qs.filter((q) => !q.is_drawing).map((q) => {
+                        const x = ansOf(a.id, q.id);
+                        const m = x?.admin_mark ?? x?.auto_mark;
+                        return (
+                          <td key={q.id} className="px-1 text-center">
+                            {x?.needs_review ? "✍️" : m == null ? "–" : Number(m) >= Number(q.marks) ? "✅" : Number(m) > 0 ? "½" : "❌"}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-xs text-foreground/60">✅ right · ❌ wrong · ✍️ needs your mark below. To change a mark, tap &quot;Change a mark&quot;.</p>
+            </div>
+          )}
+          {(!onlyReview || review > 0) && (
           <ActionForm action={saveMarks} submit="Save marks" className="mt-3 flex flex-col gap-4" buttonClass={`${primaryButtonClasses} sticky bottom-3`}>
             <input type="hidden" name="exam" value={id} />
             {qs.map((q) => {
@@ -186,7 +219,7 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
                                 step="0.5"
                                 min={0}
                                 max={Number(q.marks)}
-                                defaultValue={current == null ? "" : Number(current)}
+                                defaultValue={onlyReview || current == null ? "" : Number(current)}
                                 className={`${fieldClasses} mt-0 w-24`}
                               />
                               {x?.admin_mark == null && x?.auto_mark != null && <span className="text-foreground/60">marked automatically</span>}
@@ -206,6 +239,7 @@ export default async function ZecMarking({ params, searchParams }: PageProps<"/a
               </label>
             )}
           </ActionForm>
+          )}
         </section>
       )}
       <p className="mt-6 text-sm">
