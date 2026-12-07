@@ -20,7 +20,7 @@ export default async function SubmitExam({ searchParams }: PageProps<"/zec/teach
   if (id) {
     const { data } = await s
       .from("zec_submissions")
-      .select("id, teacher_id, status, subject_id, class_id, title, instructions, preferred_start, preferred_duration, question_paper_id, scheme_paper_id, rights_confirmed, admin_comment")
+      .select("id, teacher_id, status, subject_id, class_id, title, instructions, preferred_start, preferred_duration, question_paper_id, scheme_paper_id, scheme_in_paper, rights_confirmed, admin_comment")
       .eq("id", id)
       .maybeSingle();
     if (!data || data.teacher_id !== me.id) notFound();
@@ -45,6 +45,7 @@ export default async function SubmitExam({ searchParams }: PageProps<"/zec/teach
       hasQ: Boolean(data.question_paper_id),
       hasS: Boolean(data.scheme_paper_id),
       rights: data.rights_confirmed,
+      inPaper: data.scheme_in_paper,
     };
   }
   const blocked = me.status !== "approved" ? "Your account is deactivated, so you cannot submit examinations." : !subjects.length ? "No subjects have been assigned to you yet." : null;

@@ -4,6 +4,7 @@ import { requireTeacher } from "@/server/zec/teacher";
 import { teacherLogout } from "@/features/zec/teacherActions";
 import { TeacherPasswordForm } from "@/features/zec/TeacherForms";
 import { Card } from "../../Card";
+import { MyComments } from "@/features/zec/MyComments";
 
 export const metadata: Metadata = { title: "My account" };
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export default async function TeacherAccount() {
         </dl>
         <p className="mt-3 text-xs text-foreground/70">To change these details, message the administrator on WhatsApp.</p>
       </Card>
+      <MyComments who="teacher" id={me.id} />
       <Card title="Change password">
         <TeacherPasswordForm />
       </Card>
