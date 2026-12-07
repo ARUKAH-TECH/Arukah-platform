@@ -1,0 +1,38 @@
+import type { Metadata, Viewport } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { brands } from "@/config/brands";
+
+export const metadata: Metadata = {
+  title: { default: "ZIVA EXAMINATION CONSULT (ZEC)", template: "%s · ZEC" },
+  description: "ZIVA EXAMINATION CONSULT: online class tests, mock examinations and BECE practice for JHS learners, by ZIVA Online and Special Classes.",
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = { themeColor: "#0b3d91" };
+
+// ZEC has its own bare frame: no website header, footer or chat bubble.
+export default function ZecLayout({ children }: LayoutProps<"/zec">) {
+  const logo = brands.ziva.logo;
+  return (
+    <div className="flex min-h-full flex-1 flex-col bg-[#f4f7fc] text-foreground dark:bg-zinc-950">
+      <header className="border-b-[3px] border-[#f2b705] bg-[#0b3d91] text-white">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3">
+          <Link href="/zec" className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white">
+              <Image src={logo.src} alt="ZIVA logo" width={38} height={(38 * logo.height) / logo.width} />
+            </span>
+            <span className="leading-tight">
+              <span className="block text-base font-bold tracking-tight">ZIVA EXAMINATION CONSULT</span>
+              <span className="block text-xs text-white/75">ZEC · by ZIVA Online and Special Classes</span>
+            </span>
+          </Link>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
+      <footer className="px-4 py-6 text-center text-xs text-foreground/60">
+        ZIVA EXAMINATION CONSULT is part of ZIVA Online and Special Classes, a division of ZIVARUKAH VENTURES (registered business, ORC, Kumasi).
+      </footer>
+    </div>
+  );
+}
