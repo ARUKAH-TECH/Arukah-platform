@@ -33,15 +33,20 @@ export default async function TeacherMonitor({ searchParams }: PageProps<"/zec/t
   const me = await requireTeacher();
   const sp = await searchParams;
   const s = db();
-  const { data: subs } = await s
-    .from("zec_submissions")
-    .select("exam_id, zec_exams!zec_submissions_exam_id_fkey(id, title, duration_min, opens_at, closes_at, status, zec_subjects(name))")
-    .eq("teacher_id", me.id)
-    .not("exam_id", "is", null);
-  type Exam = { id: string; title: string; duration_min: number; opens_at: string; closes_at: string; status: string; zec_subjects: { name: string } };
+  const [{ data: subs }, { data: mine }] = await Promise.all([
+    s
+      .from("zec_submissions")
+      .select("exam_id, zec_exams!zec_submissions_exam_id_fkey(id, title, duration_min, opens_at, closes_at, status, subject_id, zec_subjects(name))")
+      .eq("teacher_id", me.id)
+      .not("exam_id", "is", null),
+    s.from("zec_teacher_subjects").select("subject_id").eq("teacher_id", me.id),
+  ]);
+  // Only the teacher's own papers, in the subject(s) they are registered for.
+  const subjects = new Set((mine ?? []).map((x) => x.subject_id));
+  type Exam = { id: string; title: string; duration_min: number; opens_at: string; closes_at: string; status: string; subject_id: string; zec_subjects: { name: string } };
   const exams = ((subs ?? []) as unknown as { zec_exams: Exam | null }[])
     .map((x) => x.zec_exams)
-    .filter((e): e is Exam => Boolean(e) && ["published", "closed"].includes(e!.status))
+    .filter((e): e is Exam => Boolean(e) && ["published", "closed"].includes(e!.status) && subjects.has(e!.subject_id))
     .sort((a, b) => Date.parse(b.opens_at) - Date.parse(a.opens_at));
   const now = Date.now();
   const wanted = String(sp.exam ?? "");
