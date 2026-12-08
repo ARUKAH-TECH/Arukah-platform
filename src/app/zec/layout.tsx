@@ -11,6 +11,19 @@ export const metadata: Metadata = {
   manifest: "/zec.webmanifest",
   appleWebApp: { capable: true, title: "ZEC", statusBarStyle: "default" },
   icons: { apple: "/zec-icons/apple-180.png" },
+  // Shared links (WhatsApp, Facebook) show the ZIVA logo picture, not the ZIVARUKAH one.
+  openGraph: {
+    title: "ZIVA EXAMINATION CONSULT (ZEC)",
+    description: "JHS learners (B7–B9): write exams on your phone and get marked results, grades and positions. BECE practice by ZIVA Online and Special Classes.",
+    siteName: "ZIVA EXAMINATION CONSULT",
+    locale: "en_GH",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "ZIVA EXAMINATION CONSULT (ZEC)",
+    description: "JHS exams and BECE practice on your phone.",
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#0b3d91" };
