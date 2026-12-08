@@ -53,10 +53,10 @@ export function LoginForm() {
 
 export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: string; name: string }[]; code?: string }) {
   const [state, action, busy] = useActionState(register, undefined);
-  const [inviter, setInviter] = useState<{ ok: boolean; text: string } | null>(null);
+  const [inviter, setInviter] = useState<{ ok: boolean; text: string; askLocation?: boolean } | null>(null);
   // A shared link (…/zec/register?code=XYZ) fills in the code and shows who invited them.
   useEffect(() => {
-    if (linkCode) void lookupInvite(linkCode).then((r) => setInviter({ ok: r.ok, text: r.ok ? (r.inviter ?? "") : (r.message ?? "") }));
+    if (linkCode) void lookupInvite(linkCode).then((r) => setInviter({ ok: r.ok, text: r.ok ? (r.inviter ?? "") : (r.message ?? ""), askLocation: r.askLocation }));
   }, [linkCode]);
 
   if (state?.ok && state.data?.recovery) {
@@ -109,7 +109,7 @@ export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: 
   async function check(code: string) {
     if (!code.trim()) return setInviter(null);
     const r = await lookupInvite(code);
-    setInviter({ ok: r.ok, text: r.ok ? (r.inviter ?? "") : (r.message ?? "") });
+    setInviter({ ok: r.ok, text: r.ok ? (r.inviter ?? "") : (r.message ?? ""), askLocation: r.askLocation });
   }
 
   return (
@@ -154,6 +154,12 @@ export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: 
           {inviter ? inviter.text : "Filled in from your invitation code"}
         </p>
       </div>
+      {(inviter?.askLocation || state?.data?.location) && (
+        <div>
+          <Label htmlFor="location">Where is your school? (town and city)</Label>
+          <input id="location" name="location" required maxLength={120} defaultValue={state?.data?.location} className={field} />
+        </div>
+      )}
       <div>
         <Label htmlFor="password">Choose a password</Label>
         <input id="password" name="password" type="password" required minLength={6} autoComplete="new-password" className={field} />

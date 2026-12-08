@@ -53,12 +53,16 @@ function schoolMatches(label: string, school: string): boolean {
   return typed.includes(words[0].slice(0, 6)) || typed === initials;
 }
 
+/** Paradise Hope School is at Akrafo-Kokoben, off the Barekese road, Kumasi. Kokoben or Akrafo alone is enough; any other place (Barekese, Asuofua…) only with Kumasi. */
+const needsLocation = (label: string) => /paradise/i.test(label);
+const locationMatches = (loc: string) => /kokob|akraf|kuma[sz]/i.test(loc.replace(/[^a-z]/gi, ""));
+
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const UUID = /^[0-9a-f-]{36}$/;
 const LOCKED = "Too many attempts. Please wait 15 minutes and try again.";
 
 /** Looks up an invitation code for the registration form (shows who invited). */
-export async function lookupInvite(code: string): Promise<{ ok: boolean; inviter?: string; message?: string }> {
+export async function lookupInvite(code: string): Promise<{ ok: boolean; inviter?: string; message?: string; askLocation?: boolean }> {
   const c = code.toUpperCase().replace(/\s+/g, "");
   if (!/^[A-Z0-9-]{2,24}$/.test(c)) return { ok: false, message: "Enter the invitation code exactly as given." };
   if (await tooManyAttempts("invite-lookup", 30, 15)) return { ok: false, message: LOCKED };
@@ -77,6 +81,7 @@ export async function lookupInvite(code: string): Promise<{ ok: boolean; inviter
   }
   return {
     ok: true,
+    askLocation: row!.kind === "free" && needsLocation(row!.label),
     inviter:
       row!.kind === "free"
         ? `Invitation code ${c}`
@@ -90,12 +95,13 @@ export async function lookupInvite(code: string): Promise<{ ok: boolean; inviter
 
 export async function register(_: FormState, f: FormData): Promise<FormState> {
   const school = text(f, "school").replace(/\s+/g, " ");
+  const location = text(f, "location").replace(/\s+/g, " ").slice(0, 120);
   const classId = text(f, "class");
   const code = text(f, "code").toUpperCase().replace(/\s+/g, "");
   const password = String(f.get("password") ?? "");
   const confirm = String(f.get("confirm") ?? "");
   const consent = f.get("consent") === "yes";
-  const keep = { school, class: classId, code };
+  const keep = { school, class: classId, code, location };
 
   if (school.length < 2 || school.length > 120) return { error: "Enter your school name.", data: keep };
   if (!UUID.test(classId)) return { error: "Choose your class.", data: keep };
@@ -120,7 +126,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
     return { error: "This invitation code is not valid.", data: keep };
   }
 
-  if (invite!.kind === "free" && !schoolMatches(invite!.label, school)) {
+  if (invite!.kind === "free" && (!schoolMatches(invite!.label, school) || (needsLocation(invite!.label) && !locationMatches(location)))) {
     await recordAttempt("register", false);
     return { error: "This invitation code is not valid.", data: keep };
   }
@@ -138,6 +144,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
       .insert({
         application_no,
         school,
+        school_location: invite!.kind === "free" ? location : "",
         class_id: classId,
         academic_year_id: year.id,
         invite_code_id: invite!.id,

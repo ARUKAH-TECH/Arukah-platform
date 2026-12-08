@@ -18,6 +18,7 @@ type Row = {
   id: string;
   ziva_id: string;
   school: string;
+  school_location: string;
   status: string;
   class_id: string;
   missed_count: number;
@@ -40,7 +41,7 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
   const [{ data }, { data: classes }, { data: refs }] = await Promise.all([
     s
       .from("zec_learners")
-      .select("id, ziva_id, school, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, paid_until, zec_classes(name), inviter:zec_learners!zec_learners_inviter_learner_id_fkey(ziva_id)")
+      .select("id, ziva_id, school, school_location, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, paid_until, zec_classes(name), inviter:zec_learners!zec_learners_inviter_learner_id_fkey(ziva_id)")
       .in("status", ["approved", "inactive", "suspended"])
       .order("ziva_id"),
     s.from("zec_classes").select("id, name").eq("is_active", true).order("sort"),
@@ -66,7 +67,8 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE[r.status] ?? ""}`}>{r.status === "approved" ? "active" : r.status}</span>
             </div>
             <p className="mt-1 text-sm">
-              {r.school} · {r.zec_classes.name}
+              {r.school}
+              {r.school_location ? ` (${r.school_location})` : ""} · {r.zec_classes.name}
             </p>
             <p className="text-xs text-foreground/60">
               Fee: {r.fee_exempt ? "free" : r.paid_until && Date.parse(r.paid_until) > Date.now() ? `paid until ${when(r.paid_until)}` : "not paid"} · Approved{" "}
