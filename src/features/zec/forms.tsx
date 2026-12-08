@@ -1,5 +1,6 @@
 "use client";
 
+import { HEARD_FROM } from "@/features/zec/heardFrom";
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { changePassword, checkStatus, login, lookupInvite, recover, register, type FormState } from "@/features/zec/actions";
@@ -161,6 +162,19 @@ export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: 
         <Label htmlFor="confirm">Type the password again</Label>
         <input id="confirm" name="confirm" type="password" required minLength={6} autoComplete="new-password" className={field} />
       </div>
+      <label className="text-sm font-semibold">
+        Where did you hear about ZEC?
+        <select name="heard_from" required defaultValue="" className={field}>
+          <option value="" disabled>
+            Choose one
+          </option>
+          {HEARD_FROM.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="flex items-start gap-3 rounded-lg border border-black/10 p-3 text-sm dark:border-white/10">
         <input type="checkbox" name="consent" value="yes" required className="mt-1 h-5 w-5" />
         <span>My parent or guardian agrees to my registration with ZIVA EXAMINATION CONSULT.</span>

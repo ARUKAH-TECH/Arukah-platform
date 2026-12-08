@@ -8,6 +8,7 @@ import { newFreeCode, revokeFreeCode } from "@/features/zec/feeAdminActions";
 import { markAlertsRead } from "@/features/zec/requestActions";
 import Link from "next/link";
 import { ZecNav, box } from "./ZecNav";
+import { HEARD_FROM, heardFromLabel } from "@/features/zec/heardFrom";
 
 export const metadata: Metadata = { title: "ZEC" };
 export const dynamic = "force-dynamic";
@@ -15,11 +16,11 @@ export const dynamic = "force-dynamic";
 export default async function ZecOverview() {
   const admin = await requireAdmin();
   const s = db();
-  const [{ data: years }, { data: classes }, { data: general }, { data: learners }, { data: alerts }, { count: requests }, { data: examRows }] = await Promise.all([
+  const [{ data: years }, { data: classes }, { data: general }, { data: learners }, { data: alerts }, { count: requests }, { data: examRows }, { data: teacherRows }] = await Promise.all([
     s.from("zec_academic_years").select("id, label, is_active, activated_at").order("label", { ascending: false }),
     s.from("zec_classes").select("id, code, name, is_active").order("sort"),
     s.from("zec_invite_codes").select("code, zec_academic_years(label)").eq("kind", "general").is("revoked_at", null).maybeSingle(),
-    s.from("zec_learners").select("status, class_id"),
+    s.from("zec_learners").select("status, class_id, heard_from"),
     s.from("zec_admin_alerts").select("id, message, created_at").is("read_at", null).order("created_at", { ascending: false }).limit(20),
     s.from("zec_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
     s
@@ -28,6 +29,7 @@ export default async function ZecOverview() {
       .in("status", ["published", "closed"])
       .order("opens_at", { ascending: false })
       .limit(30),
+    s.from("zec_teachers").select("heard_from"),
   ]);
   const exams = (examRows ?? []) as unknown as {
     id: string;
@@ -57,6 +59,14 @@ export default async function ZecOverview() {
     { label: "Suspended", n: count("suspended") },
     { label: "Rejected", n: count("rejected") },
   ];
+  const heardKeys = [...HEARD_FROM.map(([k]) => k as string), ""];
+  const heard = heardKeys
+    .map((k) => ({
+      label: heardFromLabel(k),
+      learners: (learners ?? []).filter((l) => (l.heard_from ?? "") === k).length,
+      teachers: (teacherRows ?? []).filter((t) => (t.heard_from ?? "") === k).length,
+    }))
+    .filter((h) => h.learners + h.teachers > 0);
   const gen = general as unknown as { code: string; zec_academic_years: { label: string } } | null;
 
   return (
@@ -94,6 +104,32 @@ export default async function ZecOverview() {
           </li>
         ))}
       </ul>
+
+      <section className={`${box} mt-6`}>
+        <h2 className="font-semibold">Where they heard about ZEC</h2>
+        {heard.length === 0 ? (
+          <p className="mt-2 text-sm text-foreground/60">No answers yet.</p>
+        ) : (
+          <table className="mt-3 w-full text-sm">
+            <thead>
+              <tr className="text-left text-foreground/60">
+                <th className="py-1 pr-2">Place</th>
+                <th className="pr-2">Learners</th>
+                <th className="pr-2">Teachers</th>
+              </tr>
+            </thead>
+            <tbody>
+              {heard.map((h) => (
+                <tr key={h.label} className="border-t border-black/5 dark:border-white/10">
+                  <td className="py-1 pr-2">{h.label}</td>
+                  <td className="pr-2 tabular-nums">{h.learners}</td>
+                  <td className="pr-2 tabular-nums">{h.teachers}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
 
       <section className={`${box} mt-6`}>
         <h2 className="font-semibold">Examinations and results</h2>
