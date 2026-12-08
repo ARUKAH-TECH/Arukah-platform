@@ -4,6 +4,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/server/zec/core";
+import { mailReady, sendMail } from "@/server/mail";
 
 // ZEC teacher contributors: their own sign-in (email address + password),
 // separate from learners and from the website admin. Session tokens are kept
@@ -86,6 +87,14 @@ export async function notifyTeacher(teacherId: string | null, title: string, bod
   if (!teacherId) return;
   const { error } = await db().from("zec_teacher_notifications").insert({ teacher_id: teacherId, title: title.slice(0, 120), body: body.slice(0, 800), link });
   if (error) console.error("[zec] teacher notify failed", error.message);
+  // The same message also goes to the teacher's Gmail (when the owner has set up the ZEC Gmail in Vercel).
+  if (mailReady()) {
+    const { data: t } = await db().from("zec_teachers").select("email, full_name").eq("id", teacherId).maybeSingle();
+    if (t?.email) {
+      const open = `https://zivarukah.com${link || "/zec/teacher/home"}`;
+      await sendMail(t.email, `ZEC: ${title}`, `Dear ${t.full_name},\n\n${body || title}\n\nOpen your ZEC teacher portal: ${open}`);
+    }
+  }
 }
 
 export async function submissionEvent(submissionId: string, actor: "teacher" | "admin" | "system", action: string, comment = "", detail: Record<string, unknown> = {}) {
