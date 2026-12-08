@@ -4,6 +4,8 @@ import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { saveCategory, saveClassSubjects, saveGrades, saveSubject, setSubjectStatus, toggleCategory } from "@/features/zec/adminActions";
+import { sendTestEmail } from "@/features/zec/mailActions";
+import { mailReady } from "@/server/mail";
 import { deleteSubject, saveScheduleSettings, setMathsScience } from "@/features/zec/teacherAdminActions";
 import { RATE_LABELS, zecSettings } from "@/server/zec/schedule";
 import { ZecNav, box } from "../ZecNav";
@@ -11,8 +13,9 @@ import { ZecNav, box } from "../ZecNav";
 export const metadata: Metadata = { title: "ZEC subjects & grades" };
 export const dynamic = "force-dynamic";
 
-export default async function ZecSettings() {
+export default async function ZecSettings({ searchParams }: PageProps<"/admin/zec/settings">) {
   const admin = await requireAdmin();
+  const mail = String((await searchParams).mail ?? "");
   const s = db();
   const [{ data: subjects }, { data: classes }, { data: links }, { data: cats }, { data: grades }, settings] = await Promise.all([
     s.from("zec_subjects").select("id, code, name, status, maths_science, is_core").order("name"),
@@ -29,6 +32,25 @@ export default async function ZecSettings() {
     <AdminShell email={admin.email}>
       <h1 className="text-2xl font-semibold tracking-tight">📝 ZEC subjects, categories & grades</h1>
       <ZecNav active="settings" />
+
+      <section id="email" className={`${box} mt-6`}>
+        <h2 className="font-semibold">📧 Emails to teachers</h2>
+        <p className="mt-1 text-sm">
+          {mailReady()
+            ? `On: teachers get every portal message in their Gmail too, sent from ${process.env.GMAIL_USER}.`
+            : "Off: add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel, then redeploy."}
+        </p>
+        {mail === "ok" && <p className="mt-2 rounded-lg bg-green-100 px-3 py-2 text-sm text-green-900">✅ Test email sent. Check the ZEC Gmail inbox.</p>}
+        {mail === "fail" && (
+          <p className="mt-2 rounded-lg bg-red-100 px-3 py-2 text-sm text-red-800">
+            ❌ Gmail refused. Check that GMAIL_APP_PASSWORD is the 16 letters with no spaces and GMAIL_USER is the same Gmail.
+          </p>
+        )}
+        {mail === "missing" && <p className="mt-2 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">The Gmail settings are not in Vercel yet.</p>}
+        <form action={sendTestEmail} className="mt-2">
+          <button className={secondaryButtonClasses}>Send a test email</button>
+        </form>
+      </section>
 
       <section className={`${box} mt-6`}>
         <h2 className="font-semibold">Subjects</h2>
