@@ -41,6 +41,18 @@ function inviteValid(row: Invite | null): boolean {
   return Boolean(row.owner && ["approved", "inactive"].includes(row.owner.status));
 }
 
+/**
+ * A free school code (e.g. PS) only works for learners of that school. The school typed must contain the
+ * start of the school's first name word ("paradi…") or its initials ("PHS"). Kept quiet on purpose.
+ */
+function schoolMatches(label: string, school: string): boolean {
+  const words = label.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const typed = school.toLowerCase().replace(/[^a-z]/g, "");
+  const initials = words.map((w) => w[0]).join("");
+  return typed.includes(words[0].slice(0, 6)) || typed === initials;
+}
+
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const UUID = /^[0-9a-f-]{36}$/;
 const LOCKED = "Too many attempts. Please wait 15 minutes and try again.";
@@ -67,7 +79,7 @@ export async function lookupInvite(code: string): Promise<{ ok: boolean; inviter
     ok: true,
     inviter:
       row!.kind === "free"
-        ? `${row!.label || "ZIVA EXAMINATION CONSULT"} (free code)`
+        ? `Invitation code ${c}`
         : row!.kind === "general"
           ? "ZIVA EXAMINATION CONSULT (general code)"
           : row!.kind === "teacher"
@@ -104,6 +116,11 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
   const invite = inv as unknown as (Invite & { id: string; owner_learner_id: string | null; owner_teacher_id: string | null }) | null;
   const inviteOk = inviteValid(invite);
   if (!inviteOk) {
+    await recordAttempt("register", false);
+    return { error: "This invitation code is not valid.", data: keep };
+  }
+
+  if (invite!.kind === "free" && !schoolMatches(invite!.label, school)) {
     await recordAttempt("register", false);
     return { error: "This invitation code is not valid.", data: keep };
   }
