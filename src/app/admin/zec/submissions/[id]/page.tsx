@@ -7,6 +7,8 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { ActionForm } from "@/features/zec/ActionForm";
 import { PdfImport } from "@/features/zec/PdfImport";
 import { SimpleReview } from "@/features/zec/SimpleReview";
+import { ChatGptCheck } from "@/features/zec/ChatGptCheck";
+import { aiQueue, aiTurn } from "@/server/zec/aiCheck";
 import type { DraftQuestion } from "@/features/zec/bankActions";
 import { approveSubmission, returnSubmission } from "@/features/zec/teacherAdminActions";
 import { ghanaShow, subStatus } from "@/features/zec/submissionStatus";
@@ -19,6 +21,34 @@ export const dynamic = "force-dynamic";
 
 const TYPE: Record<string, string> = { mcq: "Choice", tf: "True/false", gap: "Gap", short: "Short", essay: "Long", practical: "Practical", heading: "Heading" };
 
+type Q = { label: string | null; qtype: string; prompt: string; options: unknown; marks: number; answer: string | null; marking_points: string | null };
+
+/** The request pasted into ChatGPT. No teacher or learner details are included. */
+function chatPrompt(p: { subject: string; cls: string; title: string; instructions: string; questions: Q[] }) {
+  const head = [
+    `Please check this examination paper for Ghana JHS learners (GES curriculum).`,
+    `Subject: ${p.subject}. Class: ${p.cls}. Title: ${p.title}.`,
+    p.instructions ? `Instructions to candidates: ${p.instructions}` : "",
+    ``,
+    `Check every question and the marking scheme, then tell me:`,
+    `1. Questions with mistakes (wrong facts, spelling, unclear wording, missing options).`,
+    `2. Answers in the marking scheme that are wrong or missing.`,
+    `3. Questions outside the JHS curriculum, or too hard or too easy for this class.`,
+    `4. Marks that look wrong.`,
+    `Give the question number and a short correction for each problem. Keep it short.`,
+    `End with one line: RECOMMEND: APPROVE, FIX FIRST or REJECT.`,
+    ``,
+  ];
+  if (!p.questions.length) return [...head, `The question paper and the marking scheme are in the attached file(s).`].filter((x, i) => x || i > 2).join("\n");
+  const body = p.questions.map((q) => {
+    if (q.qtype === "heading") return `\n${q.prompt}`;
+    const opts = Array.isArray(q.options) && q.options.length ? "\n" + (q.options as string[]).map((o, i) => `   ${String.fromCharCode(65 + i)}. ${o}`).join("\n") : "";
+    const ans = q.answer || q.marking_points ? `\n   Marking scheme: ${[q.answer, q.marking_points].filter(Boolean).join(" — ")}` : "\n   Marking scheme: (none given)";
+    return `${q.label || "?"}. ${q.prompt} [${Number(q.marks)} mark${Number(q.marks) === 1 ? "" : "s"}]${opts}${ans}`;
+  });
+  return [...head, `QUESTIONS:`, ...body].join("\n");
+}
+
 export default async function ZecSubmission({ params }: PageProps<"/admin/zec/submissions/[id]">) {
   const admin = await requireAdmin();
   const { id } = await params;
@@ -27,7 +57,7 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
   const { data: sub } = await s
     .from("zec_submissions")
     .select(
-      "id, ref_no, title, instructions, status, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, teacher_response_at, official_duration, duration_note, rights_confirmed, scheme_in_paper, subject_id, class_id, exam_id, question_paper_id, scheme_paper_id, zec_teachers(full_name, school, email), zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status), qp:zec_papers!zec_submissions_question_paper_id_fkey(id, storage_path), sp:zec_papers!zec_submissions_scheme_paper_id_fkey(id, storage_path)",
+      "id, ref_no, title, instructions, status, ai_feedback, ai_checked_at, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, teacher_response_at, official_duration, duration_note, rights_confirmed, scheme_in_paper, subject_id, class_id, exam_id, question_paper_id, scheme_paper_id, zec_teachers(full_name, school, email), zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status), qp:zec_papers!zec_submissions_question_paper_id_fkey(id, storage_path), sp:zec_papers!zec_submissions_scheme_paper_id_fkey(id, storage_path)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -50,6 +80,8 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
     s.from("zec_subjects").select("id, name").eq("status", "active").order("name"),
     zecSettings(),
   ]);
+  const queue = await aiQueue();
+  const turn = aiTurn(queue, id);
   const live = (questions ?? []).filter((q) => !q.is_archived);
   const rec = recommendedMinutes(live as { qtype: string; marks: number; is_drawing: boolean }[], settings.rates);
   const len = officialMinutes(sub.preferred_duration, rec);
@@ -112,6 +144,28 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
           )}
         </div>
       </section>
+
+      {(reviewable || sub.ai_checked_at) && (
+        <div className="mt-6">
+          <ChatGptCheck
+            id={id}
+            prompt={chatPrompt({
+              subject: (sub.zec_subjects as unknown as { name: string }).name,
+              cls: (sub.zec_classes as unknown as { name: string }).name,
+              title: sub.title,
+              instructions: sub.instructions ?? "",
+              questions: live,
+            })}
+            needsFiles={!live.length}
+            feedback={sub.ai_feedback ?? ""}
+            checkedAt={sub.ai_checked_at}
+            place={turn.place}
+            now={turn.now}
+            left={queue.left}
+            perDay={queue.perDay}
+          />
+        </div>
+      )}
 
       {reviewable && (
         <div className="mt-6">

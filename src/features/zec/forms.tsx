@@ -53,6 +53,7 @@ export function LoginForm() {
 
 export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: string; name: string }[]; code?: string }) {
   const [state, action, busy] = useActionState(register, undefined);
+  const [schoolName, setSchoolName] = useState("");
   const [inviter, setInviter] = useState<{ ok: boolean; text: string; askLocation?: boolean } | null>(null);
   // A shared link (…/zec/register?code=XYZ) fills in the code and shows who invited them.
   useEffect(() => {
@@ -116,7 +117,7 @@ export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: 
     <form action={action} className="flex flex-col gap-4">
       <div>
         <Label htmlFor="school">School name</Label>
-        <input id="school" name="school" required maxLength={120} defaultValue={state?.data?.school} className={field} />
+        <input id="school" name="school" required maxLength={120} defaultValue={state?.data?.school} onChange={(e) => setSchoolName(e.target.value)} className={field} />
       </div>
       <div>
         <Label htmlFor="class">Class</Label>
@@ -154,7 +155,7 @@ export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: 
           {inviter ? inviter.text : "Filled in from your invitation code"}
         </p>
       </div>
-      {(inviter?.askLocation || state?.data?.location) && (
+      {(inviter?.askLocation || state?.data?.location || /paradis/i.test(schoolName || state?.data?.school || "")) && (
         <div>
           <Label htmlFor="location">Where is your school? (town and city)</Label>
           <input id="location" name="location" required maxLength={120} defaultValue={state?.data?.location} className={field} />
