@@ -1,5 +1,6 @@
 "use client";
 
+import { HEARD_FROM } from "@/features/zec/heardFrom";
 import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/browser";
@@ -98,6 +99,19 @@ export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: s
       <label className={lab}>
         Type the password again
         <input name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
+      </label>
+      <label className={lab}>
+        Where did you hear about ZEC?
+        <select name="heard_from" required defaultValue="" className={field}>
+          <option value="" disabled>
+            Choose one
+          </option>
+          {HEARD_FROM.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="flex items-start gap-3 rounded-xl border border-black/15 bg-white p-3 text-sm dark:border-white/15 dark:bg-zinc-900">
         <input type="checkbox" name="consent" value="yes" required className="mt-0.5 h-5 w-5 shrink-0" />

@@ -16,6 +16,7 @@ import {
   teacherPasswordProblem,
 } from "@/server/zec/teacher";
 import { findSlot, showTime } from "@/server/zec/schedule";
+import { heardFromValue } from "@/features/zec/heardFrom";
 
 export type TState = { error?: string; ok?: string } | undefined;
 
@@ -59,7 +60,7 @@ export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
     const application_no = `ZT-${randomCode(6)}`;
     const { data: row, error } = await s
       .from("zec_teachers")
-      .insert({ application_no, full_name: name, school, email, password_hash, wanted_subjects: wanted, consent: true })
+      .insert({ application_no, full_name: name, school, email, password_hash, wanted_subjects: wanted, consent: true, heard_from: heardFromValue(f.get("heard_from")) })
       .select("id")
       .single();
     if (!error && row) {

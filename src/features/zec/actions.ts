@@ -19,6 +19,7 @@ import {
   verifySecret,
 } from "@/server/zec/core";
 import { feesStart } from "@/server/zec/fees";
+import { heardFromValue } from "@/features/zec/heardFrom";
 
 export type FormState = { error?: string; ok?: string; data?: Record<string, string> } | undefined;
 
@@ -127,6 +128,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
         inviter_teacher_id: invite!.kind === "teacher" ? invite!.owner_teacher_id : null,
         password_hash,
         parent_consent: true,
+        heard_from: heardFromValue(f.get("heard_from")),
         // Paradise Hope (free code) learners keep the PS numbers; they are free only if they join before fees start.
         is_ps: invite!.kind === "free",
         fee_exempt: invite!.kind === "free" && Date.now() < (await feesStart()).getTime(),
