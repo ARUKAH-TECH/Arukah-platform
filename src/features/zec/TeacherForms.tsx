@@ -46,8 +46,18 @@ export function TeacherLoginForm() {
   );
 }
 
-export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: string }[] }) {
+export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: string; maths_science?: boolean }[] }) {
   const [state, action, busy] = useActionState(applyAsTeacher, undefined);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const isMs = (id: string) => Boolean(subjects.find((x) => x.id === id)?.maths_science);
+  // One subject only; Mathematics and Science can be ticked together.
+  function toggle(id: string) {
+    setChosen((now) => {
+      if (now.includes(id)) return now.filter((x) => x !== id);
+      if (isMs(id) && now.every(isMs)) return [...now, id];
+      return [id];
+    });
+  }
   if (state?.ok) {
     return (
       <div className="flex flex-col gap-3 text-center">
@@ -70,8 +80,8 @@ export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: s
   return (
     <form action={action} className="flex flex-col gap-3">
       <label className={lab}>
-        Full name
-        <input name="name" required maxLength={100} autoComplete="name" className={field} />
+        Your name (one name is fine)
+        <input name="name" required minLength={2} maxLength={100} autoComplete="name" className={field} />
       </label>
       <label className={lab}>
         School where you teach
@@ -82,15 +92,15 @@ export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: s
         <input name="email" type="email" required autoComplete="email" placeholder="yourname@gmail.com" className={field} />
       </label>
       <fieldset>
-        <legend className={lab}>Tick the subject(s) you teach</legend>
+        <legend className={lab}>Choose the subject you teach</legend>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {subjects.map((x) => (
             <label key={x.id} className="flex items-center gap-2 rounded-lg border border-black/15 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-zinc-900">
-              <input type="checkbox" name="subject" value={x.id} className="h-5 w-5" /> {x.name}
+              <input type="checkbox" name="subject" value={x.id} checked={chosen.includes(x.id)} onChange={() => toggle(x.id)} className="h-5 w-5" /> {x.name}
             </label>
           ))}
         </div>
-        <p className="mt-1 text-xs text-foreground/70">Mathematics and Integrated Science teachers can submit for both.</p>
+        <p className="mt-1 text-xs text-foreground/70">Choose one subject. Only Mathematics and Science teachers can choose both.</p>
       </fieldset>
       <label className={lab}>
         Choose a password (at least 4 characters)

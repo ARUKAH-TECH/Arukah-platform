@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Apply as a teacher" };
 export const dynamic = "force-dynamic";
 
 export default async function TeacherApply() {
-  const { data: subjects } = await db().from("zec_subjects").select("id, name").eq("status", "active").order("name");
+  const { data: subjects } = await db().from("zec_subjects").select("id, name, maths_science").eq("status", "active").order("name");
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-2xl font-bold tracking-tight">Apply as a teacher contributor</h1>

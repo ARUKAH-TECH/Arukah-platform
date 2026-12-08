@@ -39,7 +39,7 @@ export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
   const email = normaliseEmail(text(f, "email"));
   const picked = [...new Set(f.getAll("subject").map(String).filter((x) => UUID.test(x)))].slice(0, 20);
   const password = String(f.get("password") ?? "");
-  if (name.length < 3 || name.length > 100) return { error: "Enter your full name." };
+  if (name.length < 2 || name.length > 100) return { error: "Enter your name." };
   if (school.length < 3 || school.length > 120) return { error: "Enter the name of the school where you teach." };
   if (!email) return { error: "Enter your Gmail address, for example kofi.mensah@gmail.com." };
   if (!picked.length) return { error: "Tick at least one subject you want to contribute." };
@@ -50,8 +50,10 @@ export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
   if (await tooManyAttempts("teacher-apply", 10, 60)) return { error: LOCKED };
 
   const s = db();
-  const { data: subj } = await s.from("zec_subjects").select("id, name").eq("status", "active").in("id", picked);
+  const { data: subj } = await s.from("zec_subjects").select("id, name, maths_science").eq("status", "active").in("id", picked);
   if (!subj?.length) return { error: "Tick at least one subject you want to contribute." };
+  // One subject only; Mathematics and Science teachers may tick both.
+  if (subj.length > 1 && !subj.every((x) => x.maths_science)) return { error: "Choose one subject only. Only Mathematics and Science teachers can choose both." };
   const wanted = subj.map((x) => x.name).join(", ").slice(0, 300);
   const { data: existing } = await s.from("zec_teachers").select("id").eq("email", email).maybeSingle();
   if (existing) return { error: "An application with this email address already exists. Sign in, or ask the administrator on WhatsApp." };
