@@ -38,6 +38,9 @@ export default async function TeacherHome() {
               <span>📋 My submissions &amp; messages</span>
               {((unread ?? 0) > 0 || (returned ?? 0) > 0) && <span className="rounded-full bg-red-600 px-2 text-xs text-white">{(unread ?? 0) || returned}</span>}
             </Link>
+            <Link href="/zec/teacher/monitor" className={item}>
+              📡 Live monitor
+            </Link>
             <Link href="/zec/teacher/results" className={item}>
               📊 Learners&apos; results
             </Link>
