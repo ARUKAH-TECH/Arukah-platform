@@ -208,10 +208,12 @@ async function approveCore(id: string, categoryId: string, comment: string): Pro
   const s = db();
   const { data: sub } = await s
     .from("zec_submissions")
-    .select("id, ref_no, teacher_id, subject_id, class_id, title, instructions, preferred_start, preferred_duration, proposed_start, question_paper_id, scheme_paper_id, scheme_in_paper, status")
+    .select("id, ref_no, teacher_id, subject_id, class_id, title, instructions, preferred_start, preferred_duration, proposed_start, question_paper_id, scheme_paper_id, scheme_in_paper, status, ai_checked_at")
     .eq("id", id)
     .maybeSingle();
   if (!sub || !REVIEWABLE.includes(sub.status)) return { error: "This submission is not waiting for review." };
+  // The owner's rule: every paper is checked with ChatGPT, and the feedback saved, before it is accepted.
+  if (!sub.ai_checked_at) return { error: "Check this paper with ChatGPT first and save the feedback (purple box at the top)." };
   if (!sub.question_paper_id || (!sub.scheme_paper_id && !sub.scheme_in_paper))
     return { error: "Both the question paper and the marking scheme are needed before approval." };
   const { data: year } = await s.from("zec_academic_years").select("id").eq("is_active", true).maybeSingle();

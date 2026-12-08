@@ -131,6 +131,10 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
     return { error: "This invitation code is not valid.", data: keep };
   }
 
+  // Anyone (any code) who writes Paradise Hope School must say where the school is.
+  const paradise = schoolMatches("Paradise Hope School", school);
+  if (paradise && location.length < 2) return { error: "Enter where your school is (town and city).", data: keep };
+
   const { data: year } = await s.from("zec_academic_years").select("id").eq("is_active", true).maybeSingle();
   const { data: cls } = await s.from("zec_classes").select("id").eq("id", classId).eq("is_active", true).maybeSingle();
   if (!year) return { error: "Registration is closed at the moment.", data: keep };
@@ -144,7 +148,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
       .insert({
         application_no,
         school,
-        school_location: invite!.kind === "free" ? location : "",
+        school_location: invite!.kind === "free" || paradise ? location : "",
         class_id: classId,
         academic_year_id: year.id,
         invite_code_id: invite!.id,
