@@ -93,13 +93,13 @@ export async function questionPaperPdf(opts: { title: string; subtitle: string; 
   return Buffer.from(await doc.save());
 }
 
-/** Replaces school names with "ZEC" (longest first), so a school's paper is presented as a ZEC paper. */
+/** Replaces school names with "ZIVA EXAMINATION CONSULT" (longest first), so a school's paper is presented as a ZEC paper. */
 export function zecName(text: string, schools: string[]): string {
   let out = text;
   const names = [...new Set(schools.map((s) => s.trim()).filter((s) => s.length >= 4))].sort((a, b) => b.length - a.length);
   for (const n of names) {
     const re = new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"), "gi");
-    out = out.replace(re, "ZEC");
+    out = out.replace(re, "ZIVA EXAMINATION CONSULT");
   }
   return out;
 }
