@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { db } from "@/server/zec/core";
 
 export const metadata: Metadata = { title: { absolute: "Sign in to ZEC · ZIVA EXAMINATION CONSULT" } };
 
 // One link for everybody (zivarukah.com/zec/signin): each person picks who they are.
-const DOORS: [string, string, string, string, string, string][] = [
-  ["🎓", "I am a learner", "Write examinations, practise and see your results.", "/zec", "New learner? Register", "/zec/register"],
+export const dynamic = "force-dynamic";
+
+const doors = (code: string): [string, string, string, string, string, string][] => [
+  // New learners register with this year's general code already filled in (the code changes each academic year).
+  ["🎓", "I am a learner", "Write examinations, practise and see your results.", "/zec", "New learner? Register", code ? `/zec/register?code=${encodeURIComponent(code)}` : "/zec/register"],
   ["👩🏾‍🏫", "I am a teacher or reviewer", "Submit papers, review submissions and see your contribution.", "/zec/teacher", "New teacher? Apply", "/zec/teacher/apply"],
   ["🛡️", "ZEC Director / administrator", "Manage learners, teachers, examinations and finance.", "/admin/zec", "", ""],
 ];
 
-export default function SignInChooser() {
+export default async function SignInChooser() {
+  const { data: general } = await db().from("zec_invite_codes").select("code").eq("kind", "general").is("revoked_at", null).maybeSingle();
+  const DOORS = doors(general?.code ?? "");
   return (
     <div className="flex flex-col gap-5">
       <div className="text-center">
