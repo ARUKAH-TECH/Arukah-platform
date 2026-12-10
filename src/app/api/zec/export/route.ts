@@ -10,6 +10,7 @@ import { xlsx } from "@/server/zec/xlsx";
 //   type=learner&learner=…   one learner's history
 //   type=subjects            subject performance across released results
 //   type=year&year=…         academic-year summary by examination
+//   type=learners            every registered learner (no passwords: they are never stored readably)
 
 const UUID = /^[0-9a-f-]{36}$/;
 type Table = { title: string; subtitle: string; head: string[]; rows: (string | number)[][]; widths: number[] };
@@ -83,6 +84,33 @@ async function build(sp: URLSearchParams): Promise<Table | null> {
     });
     const who = l as unknown as { ziva_id: string; school: string; zec_classes: { name: string } } | null;
     return { title: "Learner report", subtitle: who ? `${who.ziva_id} · ${who.school} · ${who.zec_classes.name}` : "", head: ["Examination", "Subject", "Status", "Marks", "%", "Grade", "Position"], rows, widths: [150, 110, 65, 55, 45, 40, 50] };
+  }
+  if (type === "learners") {
+    const { data } = await s
+      .from("zec_learners")
+      .select("ziva_id, application_no, school, school_location, status, created_at, last_login_at, fee_exempt, bece_free, paid_until, recovery_hash, zec_classes(name)")
+      .not("ziva_id", "is", null)
+      .order("ziva_id");
+    const t = (iso: string | null) =>
+      iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Accra" }) : "never";
+    const rows = ((data ?? []) as unknown as { ziva_id: string; application_no: string; school: string; school_location: string; status: string; created_at: string; last_login_at: string | null; fee_exempt: boolean; bece_free: boolean; paid_until: string | null; recovery_hash: string | null; zec_classes: { name: string } | null }[]).map((r) => [
+      r.ziva_id,
+      r.application_no,
+      r.school + (r.school_location ? ` (${r.school_location})` : ""),
+      r.zec_classes?.name ?? "",
+      r.status === "approved" ? "active" : r.status,
+      t(r.created_at),
+      t(r.last_login_at),
+      r.fee_exempt ? "marked free" : r.bece_free ? "BECE free group" : r.paid_until && Date.parse(r.paid_until) > Date.now() ? "paid" : "free until 1 June 2027",
+      r.recovery_hash ? "yes" : "no",
+    ]);
+    return {
+      title: "Registered learners",
+      subtitle: `${rows.length} learners · passwords are never stored readably: use Reset password in Admin > ZEC learners`,
+      head: ["ZEC ID", "Application no.", "School", "Class", "Status", "Registered", "Last sign-in", "Fee", "Recovery code"],
+      rows,
+      widths: [70, 60, 120, 50, 40, 60, 60, 55, 40],
+    };
   }
   if (type === "subjects") {
     const { data } = await s.from("zec_results").select("pct, zec_exams!inner(results_status, zec_subjects(name), zec_classes(name))").eq("zec_exams.results_status", "released");
