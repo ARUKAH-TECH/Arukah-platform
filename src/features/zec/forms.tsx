@@ -3,7 +3,7 @@
 import { HEARD_FROM } from "@/features/zec/heardFrom";
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
-import { changePassword, checkStatus, login, lookupInvite, recover, register, type FormState } from "@/features/zec/actions";
+import { changePassword, checkStatus, login, lookupInvite, recover, register, saveMyName, type FormState } from "@/features/zec/actions";
 
 export const field =
   "mt-1 w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-base outline-none focus:border-[#0b3d91] dark:border-white/15 dark:bg-zinc-900";
@@ -115,6 +115,11 @@ export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: 
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      <div>
+        <Label htmlFor="full_name">Your full name</Label>
+        <input id="full_name" name="full_name" required minLength={3} maxLength={100} autoComplete="name" defaultValue={state?.data?.full_name} className={field} />
+        <p className="mt-1 text-xs text-foreground/60">Private: only you and the ZEC Director see your name. Results and rankings show your ZEC ID only.</p>
+      </div>
       <div>
         <Label htmlFor="school">School name</Label>
         <input id="school" name="school" required maxLength={120} defaultValue={state?.data?.school} onChange={(e) => setSchoolName(e.target.value)} className={field} />
@@ -313,6 +318,22 @@ export function ChangePasswordForm() {
       <button type="submit" disabled={busy} className={button}>
         {busy ? "Saving…" : "Change password"}
       </button>
+    </form>
+  );
+}
+
+/** Learner adds or corrects their private full name. */
+export function MyNameForm({ current }: { current: string }) {
+  const [state, action, busy] = useActionState(saveMyName, undefined);
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input name="full_name" required minLength={3} maxLength={100} autoComplete="name" defaultValue={current} placeholder="First name and surname" className={field} />
+      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.ok && <p className="text-sm text-green-800">✅ {state.ok}</p>}
+      <button disabled={busy} className="self-start rounded-full bg-[#0b3d91] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60">
+        {busy ? "Saving…" : current ? "Save my name" : "Add my name"}
+      </button>
+      <p className="text-xs text-foreground/60">Only you and the ZEC Director see your name. Results show your ZEC ID only.</p>
     </form>
   );
 }

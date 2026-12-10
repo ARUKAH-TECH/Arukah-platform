@@ -5,7 +5,7 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { newReferral, promoteLearner, revokeReferral, setLearnerStatus } from "@/features/zec/adminActions";
 import { setBeceFree, setFeeExempt } from "@/features/zec/feeAdminActions";
-import { resetLearnerPassword } from "@/features/zec/requestActions";
+import { resetLearnerPassword, setLearnerName } from "@/features/zec/requestActions";
 import { ActionForm } from "@/features/zec/ActionForm";
 import { deleteLearner } from "@/features/zec/deleteActions";
 import { ZecNav, box, when } from "../ZecNav";
@@ -19,6 +19,7 @@ type Row = {
   paid_until: string | null;
   id: string;
   ziva_id: string;
+  full_name: string;
   school: string;
   school_location: string;
   status: string;
@@ -44,7 +45,7 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
   const [{ data }, { data: classes }, { data: refs }] = await Promise.all([
     s
       .from("zec_learners")
-      .select("id, ziva_id, school, school_location, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, bece_free, paid_until, zec_classes(name), inviter_learner_id")
+      .select("id, ziva_id, full_name, school, school_location, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, bece_free, paid_until, zec_classes(name), inviter_learner_id")
       .in("status", ["approved", "inactive", "suspended"])
       .order("ziva_id"),
     s.from("zec_classes").select("id, name").eq("is_active", true).order("sort"),
@@ -57,14 +58,14 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
   const missing = [...new Set(all.map((r) => r.inviter_learner_id).filter((x): x is string => Boolean(x) && !zidOf.has(x!)))];
   if (missing.length) for (const r of (await s.from("zec_learners").select("id, ziva_id").in("id", missing)).data ?? []) zidOf.set(r.id, r.ziva_id);
   for (const r of all) r.inviter = r.inviter_learner_id && zidOf.get(r.inviter_learner_id) ? { ziva_id: zidOf.get(r.inviter_learner_id)! } : null;
-  const rows = all.filter((r) => !q || r.ziva_id.toLowerCase().includes(q) || r.school.toLowerCase().includes(q));
+  const rows = all.filter((r) => !q || r.ziva_id.toLowerCase().includes(q) || r.school.toLowerCase().includes(q) || r.full_name.toLowerCase().includes(q));
 
   return (
     <AdminShell email={admin.email}>
       <h1 className="text-2xl font-semibold tracking-tight">📝 ZEC learners</h1>
       <ZecNav active="learners" />
       <form className="mt-4 flex gap-2">
-        <input name="q" defaultValue={q} placeholder="Search ZEC ID or school" className={`${fieldClasses} mt-0`} />
+        <input name="q" defaultValue={q} placeholder="Search ZEC ID, name or school" className={`${fieldClasses} mt-0`} />
         <button className={secondaryButtonClasses}>Search</button>
       </form>
       <p className="mt-3 text-sm text-foreground/60">
@@ -81,7 +82,10 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
         {rows.map((r) => (
           <li key={r.id} className={box}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-lg font-bold">{r.ziva_id}</p>
+              <p>
+                <span className="font-mono text-lg font-bold">{r.ziva_id}</span>
+                <span className="block text-sm font-semibold">{r.full_name || <span className="font-normal text-foreground/50">name not added yet</span>}</span>
+              </p>
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE[r.status] ?? ""}`}>{r.status === "approved" ? "active" : r.status}</span>
             </div>
             <p className="mt-1 text-sm">
@@ -110,6 +114,10 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
                   <input type="hidden" name="on" value={r.fee_exempt ? "0" : "1"} />
                   <button className={secondaryButtonClasses}>{r.fee_exempt ? "Make paying" : "Make free (no fee)"}</button>
                 </form>
+                <ActionForm action={setLearnerName} submit="Save name" className="flex items-end gap-1" buttonClass={secondaryButtonClasses}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <input name="full_name" defaultValue={r.full_name} placeholder="Full name" className={`${fieldClasses} mt-0 max-w-[12rem]`} />
+                </ActionForm>
                 <ActionForm action={resetLearnerPassword} submit="🔑 Reset password" className="flex flex-col" buttonClass={secondaryButtonClasses}>
                   <input type="hidden" name="id" value={r.id} />
                 </ActionForm>

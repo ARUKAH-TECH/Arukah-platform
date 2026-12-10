@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import {
   db,
   endAllSessions,
@@ -94,6 +95,7 @@ export async function lookupInvite(code: string): Promise<{ ok: boolean; inviter
 }
 
 export async function register(_: FormState, f: FormData): Promise<FormState> {
+  const fullName = text(f, "full_name").replace(/\s+/g, " ");
   const school = text(f, "school").replace(/\s+/g, " ");
   const location = text(f, "location").replace(/\s+/g, " ").slice(0, 120);
   const classId = text(f, "class");
@@ -101,8 +103,9 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
   const password = String(f.get("password") ?? "");
   const confirm = String(f.get("confirm") ?? "");
   const consent = f.get("consent") === "yes";
-  const keep = { school, class: classId, code, location };
+  const keep = { full_name: fullName, school, class: classId, code, location };
 
+  if (fullName.length < 3 || fullName.length > 100 || !fullName.includes(" ")) return { error: "Enter your full name (first name and surname).", data: keep };
   if (school.length < 2 || school.length > 120) return { error: "Enter your school name.", data: keep };
   if (!UUID.test(classId)) return { error: "Choose your class.", data: keep };
   const pwBad = passwordProblem(password);
@@ -147,6 +150,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
       .from("zec_learners")
       .insert({
         application_no,
+        full_name: fullName,
         school,
         school_location: invite!.kind === "free" || paradise ? location : "",
         class_id: classId,
@@ -299,4 +303,15 @@ export async function changePassword(_: FormState, f: FormData): Promise<FormSta
   await startSession(learner.id);
   await logActivity(learner.id, "learner", "changed password");
   return { ok: "Your password has been changed." };
+}
+
+/** Learner: add or correct their own full name (private: only the learner and the Director see it). */
+export async function saveMyName(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireLearner();
+  const name = text(f, "full_name").replace(/\s+/g, " ");
+  if (name.length < 3 || name.length > 100 || !name.includes(" ")) return { error: "Enter your full name (first name and surname)." };
+  await db().from("zec_learners").update({ full_name: name }).eq("id", me.id);
+  await logActivity(me.id, "learner", "name saved");
+  revalidatePath("/zec/home");
+  return { ok: "Your name is saved." };
 }

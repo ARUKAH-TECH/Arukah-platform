@@ -163,3 +163,16 @@ export async function resetLearnerPassword(_: { error?: string; ok?: string } | 
   await logActivity(id, "admin", "password reset by the Director");
   return { ok: `New password for ${l.ziva_id}: ${temp}  (shown only now: give it to the learner)` };
 }
+
+/** Admin: add or correct a learner's private full name. */
+export async function setLearnerName(_: { error?: string; ok?: string } | undefined, f: FormData): Promise<{ error?: string; ok?: string }> {
+  await requireAdmin();
+  const id = text(f, "id");
+  const name = text(f, "full_name").replace(/\s+/g, " ");
+  if (!UUID.test(id)) return { error: "Unknown learner." };
+  if (name.length > 100 || (name && name.length < 3)) return { error: "Enter the full name." };
+  await db().from("zec_learners").update({ full_name: name }).eq("id", id);
+  await logActivity(id, "admin", "name corrected by the Director");
+  revalidatePath("/admin/zec/learners");
+  return { ok: "Saved." };
+}
