@@ -26,7 +26,8 @@ type Row = {
   last_login_at: string | null;
   decided_at: string | null;
   zec_classes: { name: string };
-  inviter: { ziva_id: string } | null;
+  inviter_learner_id: string | null;
+  inviter?: { ziva_id: string } | null;
 };
 
 const BADGE: Record<string, string> = {
@@ -42,14 +43,20 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
   const [{ data }, { data: classes }, { data: refs }] = await Promise.all([
     s
       .from("zec_learners")
-      .select("id, ziva_id, school, school_location, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, bece_free, paid_until, zec_classes(name), inviter:zec_learners!zec_learners_inviter_learner_id_fkey(ziva_id)")
+      .select("id, ziva_id, school, school_location, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, bece_free, paid_until, zec_classes(name), inviter_learner_id")
       .in("status", ["approved", "inactive", "suspended"])
       .order("ziva_id"),
     s.from("zec_classes").select("id, name").eq("is_active", true).order("sort"),
     s.from("zec_invite_codes").select("code, owner_learner_id").eq("kind", "referral").is("revoked_at", null),
   ]);
   const refOf = new Map((refs ?? []).map((r) => [r.owner_learner_id as string, r.code as string]));
-  const rows = ((data ?? []) as unknown as Row[]).filter((r) => !q || r.ziva_id.toLowerCase().includes(q) || r.school.toLowerCase().includes(q));
+  // The inviter is another learner: looked up separately (a self-join embed is ambiguous to the database API).
+  const all = (data ?? []) as unknown as Row[];
+  const zidOf = new Map(all.map((r) => [r.id, r.ziva_id]));
+  const missing = [...new Set(all.map((r) => r.inviter_learner_id).filter((x): x is string => Boolean(x) && !zidOf.has(x!)))];
+  if (missing.length) for (const r of (await s.from("zec_learners").select("id, ziva_id").in("id", missing)).data ?? []) zidOf.set(r.id, r.ziva_id);
+  for (const r of all) r.inviter = r.inviter_learner_id && zidOf.get(r.inviter_learner_id) ? { ziva_id: zidOf.get(r.inviter_learner_id)! } : null;
+  const rows = all.filter((r) => !q || r.ziva_id.toLowerCase().includes(q) || r.school.toLowerCase().includes(q));
 
   return (
     <AdminShell email={admin.email}>

@@ -19,18 +19,24 @@ type Row = {
   reject_reason: string;
   zec_classes: { name: string };
   zec_invite_codes: { code: string; kind: string } | null;
-  inviter: { ziva_id: string } | null;
+  inviter_learner_id: string | null;
+  inviter?: { ziva_id: string } | null;
 };
 
 export default async function ZecApplications() {
   const admin = await requireAdmin();
   const { data } = await db()
     .from("zec_learners")
-    .select("id, application_no, school, status, created_at, decided_at, reject_reason, zec_classes(name), zec_invite_codes!zec_learners_invite_code_id_fkey(code, kind), inviter:zec_learners!zec_learners_inviter_learner_id_fkey(ziva_id)")
+    .select("id, application_no, school, status, created_at, decided_at, reject_reason, zec_classes(name), zec_invite_codes!zec_learners_invite_code_id_fkey(code, kind), inviter_learner_id")
     .in("status", ["pending", "rejected"])
     .order("created_at", { ascending: false })
     .limit(300);
   const rows = (data ?? []) as unknown as Row[];
+  // The inviter is another learner: looked up separately (a self-join embed is ambiguous to the database API).
+  const ids = [...new Set(rows.map((r) => r.inviter_learner_id).filter((x): x is string => Boolean(x)))];
+  const { data: inv } = ids.length ? await db().from("zec_learners").select("id, ziva_id").in("id", ids) : { data: [] };
+  const zidOf = new Map((inv ?? []).map((r) => [r.id, r.ziva_id as string]));
+  for (const r of rows) r.inviter = r.inviter_learner_id && zidOf.get(r.inviter_learner_id) ? { ziva_id: zidOf.get(r.inviter_learner_id)! } : null;
   const pending = rows.filter((r) => r.status === "pending");
   const rejected = rows.filter((r) => r.status === "rejected").slice(0, 30);
 
