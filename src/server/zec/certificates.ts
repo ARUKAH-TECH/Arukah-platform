@@ -1,7 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { drawCertificate } from "@/server/zec/certificateDesign";
 import { db, randomCode } from "@/server/zec/core";
 
 // ZEC certificates of consistency, every calendar quarter (owner's decision, 10 Dec 2026).
@@ -87,60 +87,27 @@ export async function candidates(period: string): Promise<Candidate[]> {
 
 export const newCertNo = (period: string) => `ZEC-C-${period.slice(2, 4)}Q${period.slice(6)}-${randomCode(6)}`;
 
-/** The certificate as a landscape A4 PDF. */
+/** The certificate as a landscape A4 PDF in the ZEC navy-and-gold design. */
 export async function certificatePdf(c: { cert_no: string; name_on_cert: string; ziva_id: string; school: string; class_name: string; period: string; level: string; issued_at: string; stats: Record<string, number | null> }) {
-  const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const italic = await doc.embedFont(StandardFonts.TimesRomanItalic);
-  const serif = await doc.embedFont(StandardFonts.TimesRomanBold);
-  const W = 842;
-  const H = 595;
-  const page = doc.addPage([W, H]);
-  const NAVY = rgb(0.043, 0.239, 0.569);
-  const GOLD = rgb(0.85, 0.65, 0.05);
-  const tone = c.level === "gold" ? GOLD : c.level === "silver" ? rgb(0.55, 0.57, 0.6) : rgb(0.7, 0.42, 0.2);
-  const clean = (s: string) => s.replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
-  const centre = (t: string, y: number, size: number, f = font, color = rgb(0.12, 0.12, 0.12)) => {
-    const s = clean(t);
-    page.drawText(s, { x: (W - f.widthOfTextAtSize(s, size)) / 2, y, size, font: f, color });
-  };
-  page.drawRectangle({ x: 18, y: 18, width: W - 36, height: H - 36, borderColor: NAVY, borderWidth: 6 });
-  page.drawRectangle({ x: 30, y: 30, width: W - 60, height: H - 60, borderColor: tone, borderWidth: 2 });
-  page.drawText("ZEC", { x: 250, y: 160, size: 260, font: bold, color: NAVY, opacity: 0.05 });
+  let logo: Uint8Array | null = null;
   try {
-    const logo = await doc.embedJpg(await readFile(join(process.cwd(), "public/branding/ziva/ziva-logo.jpg")));
-    page.drawImage(logo, { x: W / 2 - 32, y: H - 120, width: 64, height: 64 * (logo.height / logo.width) });
+    logo = await readFile(join(process.cwd(), "public/branding/ziva/ziva-logo.jpg"));
   } catch {
-    /* logo optional */
+    logo = null;
   }
-  centre("ZIVA EXAMINATION CONSULT (ZEC)", H - 145, 18, bold, NAVY);
-  centre("CERTIFICATE OF CONSISTENCY", H - 185, 30, serif, tone);
-  centre(`${(LEVELS[c.level as Level]?.label ?? c.level).toUpperCase()} AWARD`, H - 212, 13, bold, tone);
-  centre("This is to certify that", H - 250, 13, italic);
-  centre(c.name_on_cert, H - 292, 32, serif, NAVY);
-  page.drawLine({ start: { x: W / 2 - 220, y: H - 302 }, end: { x: W / 2 + 220, y: H - 302 }, thickness: 1, color: tone });
-  centre(`ZEC ID ${c.ziva_id} · ${c.school}${c.class_name ? ` · ${c.class_name}` : ""}`, H - 324, 11.5);
-  centre(`showed consistent effort in ZEC examinations and practice during ${periodTitle(c.period)}`, H - 352, 13, italic);
   const st = c.stats;
-  centre(
-    `${st.examsSet ? `Examinations written: ${st.examsWritten} of ${st.examsSet}` : "Practice-based award"} · Weeks with practice: ${st.weeks} of ${st.totalWeeks}`,
-    H - 376,
-    11,
-  );
-  page.drawLine({ start: { x: 110, y: 128 }, end: { x: 330, y: 128 }, thickness: 0.8, color: rgb(0.3, 0.3, 0.3) });
-  page.drawText(clean(DIRECTOR), { x: 110, y: 112, size: 12, font: bold });
-  page.drawText("Director, ZIVA EXAMINATION CONSULT", { x: 110, y: 97, size: 10, font });
-  const issued = new Date(c.issued_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" });
-  page.drawText(`Issued: ${issued}`, { x: 520, y: 128, size: 10.5, font });
-  page.drawText(`Certificate no.: ${c.cert_no}`, { x: 520, y: 112, size: 10.5, font: bold });
-  page.drawText("Check it at zivarukah.com/zec/verify", { x: 520, y: 97, size: 10, font, color: NAVY });
-  centre(
-    "A ZEC certificate of consistency. ZEC is a private examination-practice service, not GES, NaCCA or WAEC; this is not an official examination certificate.",
-    50,
-    8,
-    font,
-    rgb(0.4, 0.4, 0.4),
-  );
-  return Buffer.from(await doc.save());
+  const pdf = await drawCertificate({
+    certNo: c.cert_no,
+    name: c.name_on_cert,
+    zivaId: c.ziva_id,
+    school: c.school,
+    className: c.class_name,
+    periodTitle: periodTitle(c.period),
+    level: (["gold", "silver", "bronze"].includes(c.level) ? c.level : "bronze") as "gold" | "silver" | "bronze",
+    issued: new Date(c.issued_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" }),
+    statsLine: `${st.examsSet ? `Examinations written: ${st.examsWritten} of ${st.examsSet}` : "Practice-based award"}  |  Weeks with practice: ${st.weeks} of ${st.totalWeeks}`,
+    director: DIRECTOR,
+    logoJpg: logo,
+  });
+  return Buffer.from(pdf);
 }
