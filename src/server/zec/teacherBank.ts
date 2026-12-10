@@ -6,7 +6,7 @@ import { zecName, type PaperQ } from "@/server/zec/paperPdf";
 // The teachers' question bank: papers and questions in the teacher's own subject(s).
 // Written papers (and past BECE / approved questions) can be read with their marking schemes and downloaded as a
 // ZEC-watermarked PDF. Papers not yet written by learners can only be read on screen: no answers, no download.
-// School names are always shown as "ZEC".
+// School names are always shown as "ZIVA EXAMINATION CONSULT".
 
 const UUID = /^[0-9a-f-]{36}$/;
 
