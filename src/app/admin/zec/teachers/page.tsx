@@ -4,7 +4,8 @@ import { requireAdmin } from "@/server/auth";
 import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { ActionForm } from "@/features/zec/ActionForm";
-import { decideTeacher, resetTeacherPassword, setTeacherActive, setTeacherSubjects } from "@/features/zec/teacherAdminActions";
+import { askTeacherForInfo, decideTeacher, resetTeacherPassword, setTeacherActive, setTeacherSubjects } from "@/features/zec/teacherAdminActions";
+import { ROLE_LABEL } from "@/features/zec/teacherPolicy";
 import { subStatus } from "@/features/zec/submissionStatus";
 import { deleteTeacher } from "@/features/zec/deleteActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
@@ -13,20 +14,49 @@ import { ZecNav, box, when } from "../ZecNav";
 export const metadata: Metadata = { title: "ZEC teachers" };
 export const dynamic = "force-dynamic";
 
-type T = { id: string; teacher_no: string | null; application_no: string; full_name: string; school: string; email: string; wanted_subjects: string; status: string; created_at: string };
+type T = {
+  id: string;
+  teacher_no: string | null;
+  application_no: string;
+  full_name: string;
+  school: string;
+  email: string;
+  wanted_subjects: string;
+  status: string;
+  created_at: string;
+  qualification: string;
+  experience_years: number | null;
+  classes: string;
+  preferred_role: string;
+  info_request: string;
+  info_requested_at: string | null;
+  info_response: string;
+  info_answered_at: string | null;
+};
+type Acc = { user_id: string; policy_version: string; signature: string; accepted_at: string };
+type Mail = { to_email: string; subject: string; ok: boolean; error: string; sent_at: string };
 
 export default async function ZecTeachers() {
   const admin = await requireAdmin();
   const s = db();
-  const [{ data: teachers }, { data: subjects }, { data: links }, { data: subs }] = await Promise.all([
-    s.from("zec_teachers").select("id, teacher_no, application_no, full_name, school, email, wanted_subjects, status, created_at").order("created_at", { ascending: false }),
+  const [{ data: teachers }, { data: subjects }, { data: links }, { data: subs }, { data: accs }, { data: mails }] = await Promise.all([
+    s
+      .from("zec_teachers")
+      .select(
+        "id, teacher_no, application_no, full_name, school, email, wanted_subjects, status, created_at, qualification, experience_years, classes, preferred_role, info_request, info_requested_at, info_response, info_answered_at",
+      )
+      .order("created_at", { ascending: false }),
     s.from("zec_subjects").select("id, name, status, maths_science").neq("status", "archived").order("name"),
     s.from("zec_teacher_subjects").select("teacher_id, subject_id"),
     s.from("zec_submissions").select("id, teacher_id, title, status, ref_no, zec_exams!zec_submissions_exam_id_fkey(status)").neq("status", "draft").order("created_at", { ascending: false }),
+    s.from("zec_policy_acceptances").select("user_id, policy_version, signature, accepted_at").eq("user_kind", "teacher").order("accepted_at", { ascending: false }),
+    s.from("zec_email_log").select("to_email, subject, ok, error, sent_at").order("sent_at", { ascending: false }).limit(30),
   ]);
+  const signed = new Map<string, Acc>();
+  for (const a of (accs ?? []) as Acc[]) if (!signed.has(a.user_id)) signed.set(a.user_id, a);
   const all = (teachers ?? []) as T[];
-  const pending = all.filter((t) => t.status === "pending");
-  const others = all.filter((t) => t.status !== "pending");
+  const pending = all.filter((t) => t.status === "pending" || t.status === "info_requested");
+  const others = all.filter((t) => t.status !== "pending" && t.status !== "info_requested");
   const mine = (id: string) => new Set((links ?? []).filter((l) => l.teacher_id === id).map((l) => l.subject_id));
   const active = (subjects ?? []).filter((x) => x.status === "active");
 
@@ -35,8 +65,8 @@ export default async function ZecTeachers() {
       <h1 className="text-2xl font-semibold tracking-tight">👩🏾‍🏫 ZEC teachers</h1>
       <ZecNav active="teachers" />
       <p className="mt-4 text-sm leading-6 text-foreground/75">
-        Teachers apply at <strong>zivarukah.com/zec/teacher/apply</strong> and tick their subjects. You only approve or reject: approved teachers get the
-        subjects they ticked. You can still change a teacher&apos;s subjects below. Mathematics and Integrated Science teachers can submit for both.
+        Teachers apply at <strong>zivarukah.com/zec/teacher/apply</strong>, read and sign the teachers&apos; policy, and choose one subject. You approve,
+        reject or ask for more information; every decision is emailed to the applicant. Approved teachers get the subject they chose. You can still change a teacher&apos;s subjects below. Mathematics and Integrated Science teachers can submit for both.
       </p>
 
       <section className={`${box} mt-6`}>
@@ -51,10 +81,32 @@ export default async function ZecTeachers() {
               <p className="text-sm">
                 {t.school} · {t.email} · applied {when(t.created_at)}
               </p>
-              <p className="text-sm">Subjects ticked: {t.wanted_subjects} (given automatically when you approve)</p>
+              <p className="text-sm">
+                Subject: <strong>{t.wanted_subjects}</strong> (given when you approve) · Classes: {t.classes || "not given"}
+              </p>
+              <p className="text-sm">
+                Qualification: {t.qualification || "not given"} · Experience: {t.experience_years ?? "?"} years · Prefers: {ROLE_LABEL[t.preferred_role] ?? t.preferred_role}
+              </p>
+              <p className="text-xs text-foreground/70">
+                {signed.get(t.id)
+                  ? `Policy version ${signed.get(t.id)!.policy_version} signed "${signed.get(t.id)!.signature}" on ${when(signed.get(t.id)!.accepted_at)}`
+                  : "Applied before the policy step (no signature on record)"}
+              </p>
+              {t.status === "info_requested" && (
+                <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-950">
+                  You asked ({when(t.info_requested_at)}): {t.info_request} — waiting for the applicant&apos;s answer.
+                </p>
+              )}
+              {t.info_response && t.status === "pending" && (
+                <p className="mt-2 rounded-lg bg-blue-50 p-2 text-sm text-blue-950">
+                  You asked: {t.info_request}
+                  <br />
+                  <strong>Answer ({when(t.info_answered_at)}):</strong> {t.info_response}
+                </p>
+              )}
               <form action={decideTeacher} className="mt-2 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="id" value={t.id} />
-                <input name="note" placeholder="Note (optional)" className={`${fieldClasses} mt-0 max-w-xs`} />
+                <input name="note" placeholder="Internal note (never emailed)" className={`${fieldClasses} mt-0 max-w-xs`} />
                 <button name="decision" value="approved" className={primaryButtonClasses}>
                   Approve
                 </button>
@@ -62,6 +114,13 @@ export default async function ZecTeachers() {
                   Reject
                 </button>
               </form>
+              <details className="mt-2 text-sm">
+                <summary className="cursor-pointer font-semibold">Ask for more information</summary>
+                <ActionForm action={askTeacherForInfo} submit="Send the request by email" className="mt-2 flex flex-col gap-1" buttonClass={`${secondaryButtonClasses} self-start`}>
+                  <input type="hidden" name="id" value={t.id} />
+                  <textarea name="question" rows={3} maxLength={1000} placeholder="What do you need to know?" className={fieldClasses} />
+                </ActionForm>
+              </details>
             </li>
           ))}
         </ul>
@@ -139,6 +198,18 @@ export default async function ZecTeachers() {
               </li>
             );
           })}
+        </ul>
+      </section>
+      <section className={`${box} mt-6`}>
+        <h2 className="font-semibold">Emails sent to teachers (last 30)</h2>
+        {!mails?.length && <p className="mt-2 text-sm text-foreground/70">None yet.</p>}
+        <ul className="mt-2 flex flex-col gap-1 text-sm">
+          {((mails ?? []) as Mail[]).map((m, i) => (
+            <li key={i}>
+              {m.ok ? "✅" : "❌"} {when(m.sent_at)} · {m.to_email} · {m.subject}
+              {!m.ok && <span className="text-red-700"> — not sent: {m.error}</span>}
+            </li>
+          ))}
         </ul>
       </section>
     </AdminShell>

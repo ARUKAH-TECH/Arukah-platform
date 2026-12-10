@@ -14,9 +14,15 @@ const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
 const clean = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 
 export async function sendMail(to: string, subject: string, body: string): Promise<boolean> {
+  return (await sendMailResult(to, subject, body)).ok;
+}
+
+/** Same as sendMail, but also says why an email was not sent (for the email log). */
+export async function sendMailResult(to: string, subject: string, body: string): Promise<{ ok: boolean; why: string }> {
   const user = process.env.GMAIL_USER?.trim();
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
-  if (!user || !pass || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)) return false;
+  if (!user || !pass) return { ok: false, why: "ZEC Gmail is not set up in Vercel" };
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)) return { ok: false, why: "bad email address" };
 
   const text = `${body}\n\n—\nZIVA EXAMINATION CONSULT (ZEC)\nzivarukah.com/zec`;
   const message = [
@@ -32,7 +38,7 @@ export async function sendMail(to: string, subject: string, body: string): Promi
     (b64(text).match(/.{1,76}/g) ?? []).join("\r\n"),
   ].join("\r\n");
 
-  return new Promise<boolean>((resolve) => {
+  return new Promise<{ ok: boolean; why: string }>((resolve) => {
     let buf = "";
     let step = 0;
     let done = false;
@@ -42,7 +48,7 @@ export async function sendMail(to: string, subject: string, body: string): Promi
       if (!ok) console.error("[mail] not sent:", why);
       clearTimeout(timer);
       sock.end();
-      resolve(ok);
+      resolve({ ok, why: ok ? "" : (why ?? "unknown").slice(0, 200) });
     };
     const sock = tls.connect({ host: "smtp.gmail.com", port: 465, servername: "smtp.gmail.com" });
     const timer = setTimeout(() => finish(false, "timeout"), 12000);

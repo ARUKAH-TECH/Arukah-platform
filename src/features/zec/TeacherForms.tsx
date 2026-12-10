@@ -5,6 +5,7 @@ import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/browser";
 import {
+  answerInfoRequest,
   applyAsTeacher,
   saveSubmission,
   teacherChangePassword,
@@ -14,6 +15,7 @@ import {
   type TState,
 } from "@/features/zec/teacherActions";
 import { button, field } from "@/features/zec/forms";
+import { ROLE_LABEL, TEACHER_POLICY, TEACHER_POLICY_TITLE, TEACHER_POLICY_VERSION } from "@/features/zec/teacherPolicy";
 
 function Problem({ state }: { state: TState }) {
   return state?.error ? (
@@ -46,7 +48,33 @@ export function TeacherLoginForm() {
   );
 }
 
-export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: string; maths_science?: boolean }[] }) {
+export function TeacherPolicyText() {
+  return (
+    <div className="flex flex-col gap-3 text-sm leading-6">
+      <p className="font-semibold">
+        {TEACHER_POLICY_TITLE} · version {TEACHER_POLICY_VERSION}
+      </p>
+      {TEACHER_POLICY.map((sec) => (
+        <div key={sec.heading}>
+          <p className="font-semibold">{sec.heading}</p>
+          <ul className="ml-5 list-disc">
+            {sec.points.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TeacherApplyForm({
+  subjects,
+  classes,
+}: {
+  subjects: { id: string; name: string; maths_science?: boolean }[];
+  classes: { id: string; name: string }[];
+}) {
   const [state, action, busy] = useActionState(applyAsTeacher, undefined);
   const [chosen, setChosen] = useState<string[]>([]);
   const isMs = (id: string) => Boolean(subjects.find((x) => x.id === id)?.maths_science);
@@ -69,7 +97,8 @@ export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: s
           Your application number is <strong className="font-mono text-lg">{state.ok}</strong>. Keep it.
         </p>
         <p className="text-sm text-foreground/75">
-          The administrator will check your application. When it is approved, sign in with your Gmail address and the password you chose.
+          A confirmation has been sent to your Gmail. The ZEC Director will review your application and email you the decision. When it is approved,
+          sign in with your Gmail address and the password you chose.
         </p>
         <Link href="/zec/teacher" className="underline">
           Go to teacher sign in
@@ -80,12 +109,20 @@ export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: s
   return (
     <form action={action} className="flex flex-col gap-3">
       <label className={lab}>
-        Your name (one name is fine)
-        <input name="name" required minLength={2} maxLength={100} autoComplete="name" className={field} />
+        Full name
+        <input name="name" required minLength={3} maxLength={100} autoComplete="name" className={field} />
       </label>
       <label className={lab}>
-        School where you teach
+        School where you teach (or last taught)
         <input name="school" required maxLength={120} className={field} />
+      </label>
+      <label className={lab}>
+        Professional qualification
+        <input name="qualification" required maxLength={200} placeholder="For example: Diploma in Basic Education, B.Ed. Mathematics" className={field} />
+      </label>
+      <label className={lab}>
+        Years of teaching experience
+        <input name="experience" type="number" inputMode="numeric" required min={0} max={60} className={`${field} max-w-[8rem]`} />
       </label>
       <label className={lab}>
         Gmail address (you sign in with it)
@@ -102,6 +139,27 @@ export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: s
         </div>
         <p className="mt-1 text-xs text-foreground/70">Choose one subject. Only Mathematics and Science teachers can choose both.</p>
       </fieldset>
+      <fieldset>
+        <legend className={lab}>Classes you can prepare examinations for</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {classes.map((c) => (
+            <label key={c.id} className="flex items-center gap-2 rounded-lg border border-black/15 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-zinc-900">
+              <input type="checkbox" name="class" value={c.id} className="h-5 w-5" /> {c.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className={lab}>
+        Preferred role
+        <select name="role" required defaultValue="subject_teacher" className={field}>
+          {Object.entries(ROLE_LABEL).map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <span className="mt-1 block text-xs font-normal text-foreground/70">The Director decides your role. Most teachers start as Subject Teachers.</span>
+      </label>
       <label className={lab}>
         Choose a password (at least 4 characters)
         <input name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
@@ -123,16 +181,59 @@ export function TeacherApplyForm({ subjects }: { subjects: { id: string; name: s
           ))}
         </select>
       </label>
+      <details className="rounded-xl border border-black/15 bg-white p-3 dark:border-white/15 dark:bg-zinc-900">
+        <summary className="cursor-pointer text-sm font-semibold">📄 Read the teachers&apos; policy (required)</summary>
+        <div className="mt-3 max-h-96 overflow-y-auto">
+          <TeacherPolicyText />
+        </div>
+        <Link href="/zec/teacher/policy" target="_blank" className="mt-2 inline-block text-sm underline">
+          Open the policy on its own page
+        </Link>
+      </details>
+      <label className="flex items-start gap-3 rounded-xl border border-black/15 bg-white p-3 text-sm dark:border-white/15 dark:bg-zinc-900">
+        <input type="checkbox" name="policy" value="yes" required className="mt-0.5 h-5 w-5 shrink-0" />
+        <span>I have read the {TEACHER_POLICY_TITLE} and I agree to it. I understand that agreeing does not mean I am appointed.</span>
+      </label>
+      <label className={lab}>
+        Signature: type your full name exactly as above
+        <input name="signature" required minLength={3} maxLength={100} autoComplete="off" className={field} />
+      </label>
       <label className="flex items-start gap-3 rounded-xl border border-black/15 bg-white p-3 text-sm dark:border-white/15 dark:bg-zinc-900">
         <input type="checkbox" name="consent" value="yes" required className="mt-0.5 h-5 w-5 shrink-0" />
         <span>
-          I agree that ZIVARUKAH keeps my name, school, email address and subjects to manage my teacher contributor account. They are not shown to learners
+          I agree that ZIVARUKAH keeps my name, school, email address, qualification, experience, classes and subjects to manage my teacher contributor
+          account. They are not shown to learners
           or to other teachers.
         </span>
       </label>
       <Problem state={state} />
       <button disabled={busy} className={button}>
         {busy ? "Sending…" : "Send my application"}
+      </button>
+    </form>
+  );
+}
+
+export function AnswerInfoForm() {
+  const [state, action, busy] = useActionState(answerInfoRequest, undefined);
+  if (state?.ok) return <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900">✅ {state.ok}</p>;
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <label className={lab}>
+        Gmail address you applied with
+        <input name="email" type="email" required autoComplete="username" className={field} />
+      </label>
+      <label className={lab}>
+        Password
+        <input name="password" type="password" required autoComplete="current-password" className={field} />
+      </label>
+      <label className={lab}>
+        Your answer to the Director
+        <textarea name="answer" required minLength={3} maxLength={2000} rows={6} className={field} />
+      </label>
+      <Problem state={state} />
+      <button disabled={busy} className={button}>
+        {busy ? "Sending…" : "Send my answer"}
       </button>
     </form>
   );

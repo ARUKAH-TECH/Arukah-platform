@@ -8,6 +8,7 @@ import {
   allowedSubjects,
   endAllTeacherSessions,
   endTeacherSession,
+  mailTeacher,
   normaliseEmail,
   notifyTeacher,
   requireTeacher,
@@ -17,6 +18,7 @@ import {
 } from "@/server/zec/teacher";
 import { findSlot, showTime } from "@/server/zec/schedule";
 import { heardFromValue } from "@/features/zec/heardFrom";
+import { ROLE_LABEL, TEACHER_POLICY_KEY, TEACHER_POLICY_TITLE, TEACHER_POLICY_VERSION, sameName } from "@/features/zec/teacherPolicy";
 
 export type TState = { error?: string; ok?: string } | undefined;
 
@@ -38,23 +40,40 @@ export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
   const school = text(f, "school").replace(/\s+/g, " ");
   const email = normaliseEmail(text(f, "email"));
   const picked = [...new Set(f.getAll("subject").map(String).filter((x) => UUID.test(x)))].slice(0, 20);
+  const classIds = [...new Set(f.getAll("class").map(String).filter((x) => UUID.test(x)))].slice(0, 10);
+  const qualification = text(f, "qualification").replace(/\s+/g, " ");
+  const experienceText = text(f, "experience");
+  const experience = Number(experienceText);
+  const role = text(f, "role");
+  const signature = text(f, "signature").replace(/\s+/g, " ");
   const password = String(f.get("password") ?? "");
-  if (name.length < 2 || name.length > 100) return { error: "Enter your name." };
-  if (school.length < 3 || school.length > 120) return { error: "Enter the name of the school where you teach." };
+  if (name.length < 3 || name.length > 100) return { error: "Enter your full name." };
+  if (school.length < 3 || school.length > 120) return { error: "Enter the name of the school where you teach (or last taught)." };
   if (!email) return { error: "Enter your Gmail address, for example kofi.mensah@gmail.com." };
-  if (!picked.length) return { error: "Tick at least one subject you want to contribute." };
+  if (qualification.length < 2 || qualification.length > 200) return { error: "Enter your professional qualification, for example Diploma in Basic Education." };
+  if (!/^\d{1,2}$/.test(experienceText) || experience > 60) return { error: "Enter your years of teaching experience as a number (0 if you are just starting)." };
+  if (!picked.length) return { error: "Choose the subject you want to contribute." };
+  if (!classIds.length) return { error: "Tick the classes you can prepare examinations for." };
+  if (!(role in ROLE_LABEL)) return { error: "Choose your preferred role." };
   const bad = teacherPasswordProblem(password);
   if (bad) return { error: bad };
   if (password !== String(f.get("confirm") ?? "")) return { error: "The two passwords are not the same." };
+  if (f.get("policy") !== "yes") return { error: "Read the teachers' policy and tick the box to agree to it." };
+  if (!sameName(signature, name)) return { error: "Type your full name exactly as above to sign the policy." };
   if (f.get("consent") !== "yes") return { error: "Tick the box to agree to how your details are used." };
   if (await tooManyAttempts("teacher-apply", 10, 60)) return { error: LOCKED };
 
   const s = db();
-  const { data: subj } = await s.from("zec_subjects").select("id, name, maths_science").eq("status", "active").in("id", picked);
-  if (!subj?.length) return { error: "Tick at least one subject you want to contribute." };
+  const [{ data: subj }, { data: cls }] = await Promise.all([
+    s.from("zec_subjects").select("id, name, maths_science").eq("status", "active").in("id", picked),
+    s.from("zec_classes").select("id, name, sort").eq("is_active", true).in("id", classIds).order("sort"),
+  ]);
+  if (!subj?.length) return { error: "Choose the subject you want to contribute." };
+  if (!cls?.length) return { error: "Tick the classes you can prepare examinations for." };
   // One subject only; Mathematics and Science teachers may tick both.
   if (subj.length > 1 && !subj.every((x) => x.maths_science)) return { error: "Choose one subject only. Only Mathematics and Science teachers can choose both." };
   const wanted = subj.map((x) => x.name).join(", ").slice(0, 300);
+  const classes = cls.map((x) => x.name).join(", ").slice(0, 100);
   const { data: existing } = await s.from("zec_teachers").select("id").eq("email", email).maybeSingle();
   if (existing) return { error: "An application with this email address already exists. Sign in, or ask the administrator on WhatsApp." };
   const password_hash = await hashSecret(password);
@@ -62,14 +81,45 @@ export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
     const application_no = `ZT-${randomCode(6)}`;
     const { data: row, error } = await s
       .from("zec_teachers")
-      .insert({ application_no, full_name: name, school, email, password_hash, wanted_subjects: wanted, consent: true, heard_from: heardFromValue(f.get("heard_from")) })
+      .insert({
+        application_no,
+        full_name: name,
+        school,
+        email,
+        password_hash,
+        wanted_subjects: wanted,
+        consent: true,
+        heard_from: heardFromValue(f.get("heard_from")),
+        qualification,
+        experience_years: experience,
+        classes,
+        preferred_role: role,
+      })
       .select("id")
       .single();
     if (!error && row) {
       // The ticked subjects become the teacher's subjects when the administrator approves.
       await s.from("zec_teacher_subjects").insert(subj.map((x) => ({ teacher_id: row.id, subject_id: x.id })));
+      await s.from("zec_policy_acceptances").insert({
+        policy_key: TEACHER_POLICY_KEY,
+        policy_version: TEACHER_POLICY_VERSION,
+        user_kind: "teacher",
+        user_id: row.id,
+        reference: application_no,
+        signature,
+      });
       await recordAttempt("teacher-apply", true);
-      await alertAdmin(`New teacher application: ${name} (${school}).`);
+      await alertAdmin(`New teacher application: ${name} (${school}), ${wanted}.`);
+      await mailTeacher(
+        row.id,
+        `ZEC: application received (${application_no})`,
+        `Thank you for applying to contribute to ZIVA EXAMINATION CONSULT (ZEC).\n\n` +
+          `Application number: ${application_no}\nSubject: ${wanted}\nClasses: ${classes}\nPreferred role: ${ROLE_LABEL[role]}\n` +
+          `Policy accepted: ${TEACHER_POLICY_TITLE}, version ${TEACHER_POLICY_VERSION}, signed "${signature}".\n\n` +
+          `The ZEC Director will review your application. Accepting the policy does not mean you are appointed. ` +
+          `We will email you when a decision is made, or if we need more information. Participation is free: ZEC never charges teachers.`,
+        "application_received",
+      );
       return { ok: application_no };
     }
     if (error.code !== "23505") {
@@ -78,6 +128,31 @@ export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
     }
   }
   return { error: "Something went wrong. Please try again." };
+}
+
+/** The applicant answers the Director's request for more information (signs in with email + password). */
+export async function answerInfoRequest(_: TState, f: FormData): Promise<TState> {
+  const email = normaliseEmail(text(f, "email"));
+  const password = String(f.get("password") ?? "");
+  const answer = text(f, "answer").slice(0, 2000);
+  if (!email) return { error: "Enter the Gmail address you applied with." };
+  const key = `teacher:${email}`;
+  if (await tooManyAttempts(key)) return { error: LOCKED };
+  const { data } = await db().from("zec_teachers").select("id, status, password_hash, full_name, application_no").eq("email", email).maybeSingle();
+  if (!data || !(await verifySecret(password, data.password_hash))) {
+    await recordAttempt(key, false);
+    return { error: "Email address or password is not correct." };
+  }
+  await recordAttempt(key, true);
+  if (data.status !== "info_requested") return { error: "There is no request for more information on this application." };
+  if (answer.length < 3) return { error: "Write your answer." };
+  await db()
+    .from("zec_teachers")
+    .update({ status: "pending", info_response: answer, info_answered_at: new Date().toISOString() })
+    .eq("id", data.id)
+    .eq("status", "info_requested");
+  await alertAdmin(`Teacher applicant answered your request: ${data.full_name} (${data.application_no}).`);
+  return { ok: "Thank you. Your answer was sent to the Director, and your application is back in the review queue." };
 }
 
 export async function teacherLogin(_: TState, f: FormData): Promise<TState> {
@@ -93,6 +168,7 @@ export async function teacherLogin(_: TState, f: FormData): Promise<TState> {
   }
   await recordAttempt(key, true);
   if (data.status === "pending") return { error: "Your application is still waiting for the administrator's approval." };
+  if (data.status === "info_requested") redirect("/zec/teacher/apply/more?asked=1");
   if (data.status === "rejected") return { error: "Your application was not approved. Contact the administrator on WhatsApp if you have questions." };
   await startTeacherSession(data.id);
   redirect("/zec/teacher/home");

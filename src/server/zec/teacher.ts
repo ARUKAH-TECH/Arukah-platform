@@ -4,7 +4,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/server/zec/core";
-import { mailReady, sendMail } from "@/server/mail";
+import { sendMailResult } from "@/server/mail";
 
 // ZEC teacher contributors: their own sign-in (email address + password),
 // separate from learners and from the website admin. Session tokens are kept
@@ -83,18 +83,28 @@ export async function allowedSubjects(teacherId: string): Promise<{ id: string; 
   return list.filter((x) => assigned.has(x.id) || (ms && x.maths_science)).map((x) => ({ id: x.id, name: x.name, assigned: assigned.has(x.id) }));
 }
 
+/**
+ * Emails a teacher (or applicant) and records the result in the email log.
+ * Returns true only when Gmail accepted the email.
+ */
+export async function mailTeacher(teacherId: string, subject: string, body: string, kind = ""): Promise<boolean> {
+  const { data: t } = await db().from("zec_teachers").select("email, full_name").eq("id", teacherId).maybeSingle();
+  if (!t?.email) return false;
+  const r = await sendMailResult(t.email, subject, `Dear ${t.full_name},\n\n${body}`);
+  const { error } = await db()
+    .from("zec_email_log")
+    .insert({ teacher_id: teacherId, to_email: t.email, subject: subject.slice(0, 200), kind: kind.slice(0, 40), ok: r.ok, error: r.why });
+  if (error) console.error("[zec] email log failed", error.message);
+  return r.ok;
+}
+
 export async function notifyTeacher(teacherId: string | null, title: string, body = "", link = "") {
   if (!teacherId) return;
   const { error } = await db().from("zec_teacher_notifications").insert({ teacher_id: teacherId, title: title.slice(0, 120), body: body.slice(0, 800), link });
   if (error) console.error("[zec] teacher notify failed", error.message);
-  // The same message also goes to the teacher's Gmail (when the owner has set up the ZEC Gmail in Vercel).
-  if (mailReady()) {
-    const { data: t } = await db().from("zec_teachers").select("email, full_name").eq("id", teacherId).maybeSingle();
-    if (t?.email) {
-      const open = `https://zivarukah.com${link || "/zec/teacher/home"}`;
-      await sendMail(t.email, `ZEC: ${title}`, `Dear ${t.full_name},\n\n${body || title}\n\nOpen your ZEC teacher portal: ${open}`);
-    }
-  }
+  // The same message also goes to the teacher's Gmail (logged, including failures).
+  const open = `https://zivarukah.com${link || "/zec/teacher/home"}`;
+  await mailTeacher(teacherId, `ZEC: ${title}`, `${body || title}\n\nOpen your ZEC teacher portal: ${open}`, "notification");
 }
 
 export async function submissionEvent(submissionId: string, actor: "teacher" | "admin" | "system", action: string, comment = "", detail: Record<string, unknown> = {}) {
