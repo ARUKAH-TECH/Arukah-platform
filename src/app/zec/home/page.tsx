@@ -197,6 +197,16 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
                 </p>
                 {feePaymentsOn() ? (
                   <form action={payFee} className="mt-3">
+                    <label className="mb-2 flex items-start gap-2 text-xs">
+                      <input type="checkbox" name="terms" value="yes" className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>
+                        I have read the{" "}
+                        <a href="/zec/policies/subscription" target="_blank" className="underline">
+                          subscription terms
+                        </a>{" "}
+                        with my parent or guardian and we agree to them.
+                      </span>
+                    </label>
                     <button className="w-full rounded-full bg-[#0b3d91] px-5 py-3 font-semibold text-white">Pay GH₵{feeAmount} now</button>
                   </form>
                 ) : (
@@ -210,6 +220,16 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
                 </p>
                 {feePaymentsOn() && (
                   <form action={payFee} className="mt-3">
+                    <label className="mb-2 flex items-start gap-2 text-xs">
+                      <input type="checkbox" name="terms" value="yes" className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>
+                        I have read the{" "}
+                        <a href="/zec/policies/subscription" target="_blank" className="underline">
+                          subscription terms
+                        </a>{" "}
+                        with my parent or guardian and we agree to them.
+                      </span>
+                    </label>
                     <button className="w-full rounded-full border border-[#0b3d91] px-5 py-2.5 text-sm font-semibold text-[#0b3d91] dark:text-white">
                       Pay for {monthLabel(fee.payFor)} early (GH₵{feeAmount})
                     </button>

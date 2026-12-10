@@ -198,6 +198,7 @@ export async function confirmFee(reference: string): Promise<{ state: "paid" | "
       console.error("[zec-fee] activate failed", error.message);
       return { state: "pending" };
     }
+    await paidNotice(reference);
     return { state: "paid" };
   }
   if (tx.status === "failed" || tx.status === "abandoned") {
@@ -205,4 +206,47 @@ export async function confirmFee(reference: string): Promise<{ state: "paid" | "
     return { state: "failed" };
   }
   return { state: "pending" };
+}
+
+/** Fee status of every learner (for the Director's overview). */
+export async function feeStatusCounts(): Promise<Record<FeeStatus, number>> {
+  const s = db();
+  const [{ data: rows }, start, beceUntil, { data: pend }] = await Promise.all([
+    s.from("zec_learners").select("id, fee_exempt, bece_free, paid_until, created_at").in("status", ["approved", "inactive"]),
+    feesStart(),
+    beceFreeUntil(),
+    s.from("zec_fee_payments").select("learner_id").eq("status", "pending").gt("created_at", new Date(Date.now() - 2 * DAY).toISOString()),
+  ]);
+  const pending = new Set((pend ?? []).map((p) => p.learner_id as string));
+  const out: Record<FeeStatus, number> = { free: 0, active: 0, renewal_due: 0, grace: 0, suspended: 0, pending: 0, due: 0 };
+  const now = Date.now();
+  for (const l of rows ?? []) {
+    const joinedAfter = Date.parse(l.created_at) >= start.getTime();
+    const r = feeRule({
+      now,
+      start: joinedAfter ? 0 : start.getTime(),
+      exempt: Boolean(l.fee_exempt),
+      bece: Boolean(l.bece_free),
+      beceUntil: beceUntil.getTime(),
+      paidUntil: l.paid_until ? Date.parse(l.paid_until) : null,
+      pending: pending.has(l.id),
+    });
+    out[r.status]++;
+  }
+  return out;
+}
+
+/** Tells the learner (in ZEC) that a payment is confirmed and which month it covers. Sent once per payment. */
+export async function paidNotice(reference: string) {
+  const s = db();
+  const { data: p } = await s.from("zec_fee_payments").select("learner_id, period_start, amount_ghs, note").eq("reference", reference).eq("status", "success").maybeSingle();
+  if (!p?.learner_id || !p.period_start || String(p.note).includes("[notified]")) return;
+  const month = new Date(p.period_start).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  await s.from("zec_notifications").insert({
+    learner_id: p.learner_id,
+    title: "Payment confirmed",
+    body: `GH₵${Number(p.amount_ghs)} received for ${month}. Your examinations are open for the whole month. Reference ${reference}.`,
+    link: "/zec/home?tab=exams#fee",
+  });
+  await s.from("zec_fee_payments").update({ note: `${p.note ?? ""} [notified]`.trim().slice(0, 300) }).eq("reference", reference);
 }

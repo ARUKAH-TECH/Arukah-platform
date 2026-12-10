@@ -43,7 +43,7 @@ export async function endAllTeacherSessions(teacherId: string) {
   await db().from("zec_teacher_sessions").delete().eq("teacher_id", teacherId);
 }
 
-export type ZecTeacher = { id: string; teacher_no: string | null; full_name: string; school: string; email: string; status: "approved" | "deactivated" };
+export type ZecTeacher = { id: string; teacher_no: string | null; full_name: string; school: string; email: string; status: "approved" | "deactivated"; roles: string[] };
 
 /** The signed-in teacher, or null. Deactivated teachers can still sign in to see their history, but cannot submit. */
 export const currentTeacher = cache(async (): Promise<ZecTeacher | null> => {
@@ -51,14 +51,14 @@ export const currentTeacher = cache(async (): Promise<ZecTeacher | null> => {
   if (!token) return null;
   const { data } = await db()
     .from("zec_teacher_sessions")
-    .select("expires_at, zec_teachers(id, teacher_no, full_name, school, email, status)")
+    .select("expires_at, zec_teachers(id, teacher_no, full_name, school, email, status, roles)")
     .eq("token_hash", sha256(token))
     .maybeSingle();
-  const row = data as unknown as { expires_at: string; zec_teachers: { id: string; teacher_no: string | null; full_name: string; school: string; email: string; status: string } | null } | null;
+  const row = data as unknown as { expires_at: string; zec_teachers: { id: string; teacher_no: string | null; full_name: string; school: string; email: string; status: string; roles: string[] | null } | null } | null;
   if (!row?.zec_teachers || Date.parse(row.expires_at) < Date.now()) return null;
   const t = row.zec_teachers;
   if (t.status !== "approved" && t.status !== "deactivated") return null;
-  return { ...t, status: t.status };
+  return { ...t, status: t.status, roles: t.roles ?? ["subject_teacher"] };
 });
 
 export async function requireTeacher(): Promise<ZecTeacher> {
@@ -110,4 +110,18 @@ export async function notifyTeacher(teacherId: string | null, title: string, bod
 export async function submissionEvent(submissionId: string, actor: "teacher" | "admin" | "system", action: string, comment = "", detail: Record<string, unknown> = {}) {
   const { error } = await db().from("zec_submission_events").insert({ submission_id: submissionId, actor, action, comment: comment.slice(0, 2000), detail });
   if (error) console.error("[zec] submission event failed", error.message);
+}
+
+export const isReviewer = (t: ZecTeacher) => t.roles.includes("subject_reviewer") || t.roles.includes("senior_reviewer");
+export const isSenior = (t: ZecTeacher) => t.roles.includes("senior_reviewer");
+
+/** An active reviewer who covers this submission's subject (and did not write it), or null. */
+export async function reviewerFor(submissionId: string): Promise<{ me: ZecTeacher; sub: { id: string; teacher_id: string | null; subject_id: string; round: number; status: string } } | null> {
+  const me = await requireTeacher();
+  if (me.status !== "approved" || !isReviewer(me)) return null;
+  const { data: sub } = await db().from("zec_submissions").select("id, teacher_id, subject_id, round, status").eq("id", submissionId).maybeSingle();
+  if (!sub || sub.teacher_id === me.id) return null;
+  const subjects = await allowedSubjects(me.id);
+  if (!subjects.some((x) => x.id === sub.subject_id)) return null;
+  return { me, sub };
 }

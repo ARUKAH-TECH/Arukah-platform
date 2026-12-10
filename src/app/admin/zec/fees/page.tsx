@@ -3,8 +3,9 @@ import { requireAdmin } from "@/server/auth";
 import { db } from "@/server/zec/core";
 import { beceFreeUntil, feePaymentsOn, feesStart, monthlyFee } from "@/server/zec/fees";
 import { AdminShell } from "@/features/admin/AdminShell";
-import { saveBeceFreeUntil, saveFeeAmount, saveFeesStart } from "@/features/zec/feeAdminActions";
-import { fieldClasses, primaryButtonClasses } from "@/features/admin/ui";
+import { recordManualPayment, reversePayment, saveBeceFreeUntil, saveFeeAmount, saveFeesStart } from "@/features/zec/feeAdminActions";
+import { ActionForm } from "@/features/zec/ActionForm";
+import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { ZecNav, box, when } from "../ZecNav";
 
 export const metadata: Metadata = { title: "ZEC fees" };
@@ -14,7 +15,21 @@ const money = (n: number) => `GH₵${(Math.round(n * 100) / 100).toFixed(2)}`;
 const monthKey = (iso: string) => iso.slice(0, 7);
 const monthName = (k: string) => new Date(`${k}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
-type Pay = { reference: string; ziva_id: string; amount_ghs: number; fees_ghs: number | null; status: string; channel: string; paid_at: string | null; period_end: string | null; created_at: string };
+type Pay = {
+  reference: string;
+  ziva_id: string;
+  amount_ghs: number;
+  fees_ghs: number | null;
+  status: string;
+  channel: string;
+  paid_at: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  created_at: string;
+  method: string;
+  momo_ref: string;
+  reversed_reason: string;
+};
 
 export default async function ZecFees() {
   const admin = await requireAdmin();
@@ -23,7 +38,11 @@ export default async function ZecFees() {
   const lastBeceDay = new Date(beceUntil.getTime() - 86_400_000);
   const [fee, { data: pays }, { data: exams }, { count: exempt }, { count: paying }, { count: bece }] = await Promise.all([
     monthlyFee(),
-    s.from("zec_fee_payments").select("reference, ziva_id, amount_ghs, fees_ghs, status, channel, paid_at, period_end, created_at").order("created_at", { ascending: false }).limit(2000),
+    s
+      .from("zec_fee_payments")
+      .select("reference, ziva_id, amount_ghs, fees_ghs, status, channel, paid_at, period_start, period_end, created_at, method, momo_ref, reversed_reason")
+      .order("created_at", { ascending: false })
+      .limit(2000),
     s
       .from("zec_exams")
       .select("id, title, opens_at, status, submission_id, zec_attempts(status)")
@@ -64,6 +83,17 @@ export default async function ZecFees() {
   }
   const allMonths = [...new Set([...months.keys(), ...help.keys()])].sort().reverse();
   const waiting = ((pays ?? []) as Pay[]).filter((p) => p.status === "pending").length;
+  // Possible duplicates: the same learner paid twice for the same month, or started several payments in one day.
+  const byMonth = new Map<string, Pay[]>();
+  for (const p of ok) {
+    const k = `${p.ziva_id}|${(p.period_start ?? "").slice(0, 7)}`;
+    byMonth.set(k, [...(byMonth.get(k) ?? []), p]);
+  }
+  const doublePaid = [...byMonth.values()].filter((v) => v.length > 1);
+  const pendByDay = new Map<string, number>();
+  for (const p of (pays ?? []) as Pay[]) if (p.status === "pending") pendByDay.set(`${p.ziva_id}|${p.created_at.slice(0, 10)}`, (pendByDay.get(`${p.ziva_id}|${p.created_at.slice(0, 10)}`) ?? 0) + 1);
+  const manyStarts = [...pendByDay.entries()].filter(([, n]) => n >= 3);
+  const reversed = ((pays ?? []) as Pay[]).filter((p) => p.status === "reversed");
 
   return (
     <AdminShell email={admin.email}>
@@ -90,6 +120,51 @@ export default async function ZecFees() {
         </p>
         {!feePaymentsOn() && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-950">Online payment is switched off (Paystack settings are missing in Vercel).</p>}
       </section>
+
+      <section className={`${box} mt-6`}>
+        <h2 className="font-semibold">Record a MoMo payment you checked yourself</h2>
+        <p className="mt-1 text-sm text-foreground/70">
+          For money sent straight to the ZEC MoMo number. Check the SMS first. One month per entry; the month is worked out automatically. Each MoMo
+          transaction ID can be used only once.
+        </p>
+        <ActionForm action={recordManualPayment} submit="Record and apply" className="mt-3 grid gap-2 sm:grid-cols-2" buttonClass={`${primaryButtonClasses} sm:col-span-2 justify-self-start`}>
+          <label className="text-sm">
+            Learner&apos;s ZEC ID
+            <input name="ziva_id" required placeholder="ZEC/26/0001" className={fieldClasses} />
+          </label>
+          <label className="text-sm">
+            MoMo transaction ID (from the SMS)
+            <input name="momo_ref" required className={fieldClasses} />
+          </label>
+          <label className="text-sm">
+            Amount received (GH₵)
+            <input name="amount" type="number" step="0.01" required defaultValue={fee} className={fieldClasses} />
+          </label>
+          <label className="text-sm">
+            Note (optional)
+            <input name="note" maxLength={200} className={fieldClasses} />
+          </label>
+        </ActionForm>
+      </section>
+
+      {(doublePaid.length > 0 || manyStarts.length > 0) && (
+        <section className="mt-6 rounded-2xl border-2 border-amber-500 bg-amber-50 p-4 text-sm text-amber-950">
+          <h2 className="font-semibold">⚠️ Possible duplicate payments</h2>
+          <ul className="mt-2 list-disc pl-5">
+            {doublePaid.map((v) => (
+              <li key={v[0].reference}>
+                {v[0].ziva_id} paid {v.length} times for {monthName((v[0].period_start ?? "").slice(0, 7))}: {v.map((p) => p.reference).join(", ")}. Paid ahead, or
+                a mistake? Reverse one below if it was a mistake.
+              </li>
+            ))}
+            {manyStarts.map(([k, n]) => (
+              <li key={k}>
+                {k.split("|")[0]} started {n} payments on {k.split("|")[1]} that were not finished.
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={`${box} mt-6`}>
         <h2 className="font-semibold">By month, with the teachers who helped</h2>
@@ -189,22 +264,47 @@ export default async function ZecFees() {
                 <th className="pr-2">ZEC ID</th>
                 <th className="pr-2">Amount</th>
                 <th className="pr-2">How</th>
-                <th>Paid until</th>
+                <th className="pr-2">Month</th>
+                <th>Reference</th>
               </tr>
             </thead>
             <tbody>
               {ok.slice(0, 100).map((p) => (
-                <tr key={p.reference} className="border-t border-black/10 dark:border-white/10">
+                <tr key={p.reference} className="border-t border-black/10 align-top dark:border-white/10">
                   <td className="py-1 pr-2">{when(p.paid_at)}</td>
                   <td className="pr-2 font-mono">{p.ziva_id}</td>
                   <td className="pr-2">{money(Number(p.amount_ghs))}</td>
-                  <td className="pr-2">{p.channel === "mobile_money" ? "MoMo" : p.channel}</td>
-                  <td>{when(p.period_end)}</td>
+                  <td className="pr-2">
+                    {p.method === "manual" ? `MoMo, checked by you (${p.momo_ref})` : p.channel === "mobile_money" ? "MoMo (Paystack)" : p.channel}
+                  </td>
+                  <td className="pr-2">{p.period_start ? monthName(p.period_start.slice(0, 7)) : "—"}</td>
+                  <td>
+                    <span className="font-mono text-xs">{p.reference}</span>
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs text-red-700">Reverse</summary>
+                      <ActionForm action={reversePayment} submit="Reverse this payment" className="mt-1 flex flex-col gap-1" buttonClass={`${secondaryButtonClasses} self-start`}>
+                        <input type="hidden" name="reference" value={p.reference} />
+                        <input name="reason" required placeholder="Reason (kept in the record)" className={fieldClasses} />
+                      </ActionForm>
+                    </details>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {reversed.length > 0 && (
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer">Reversed payments ({reversed.length})</summary>
+            <ul className="mt-2 flex flex-col gap-1">
+              {reversed.map((p) => (
+                <li key={p.reference}>
+                  {p.reference} · {p.ziva_id} · {money(Number(p.amount_ghs))} — {p.reversed_reason}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
     </AdminShell>
   );

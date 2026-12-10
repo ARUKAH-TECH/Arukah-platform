@@ -187,8 +187,10 @@ export async function importQuestions(input: { classId: string; subjectId: strin
     idOf.set(it.key, data.id);
   }
   await logActivity(null, "admin", "questions imported", { count: items.length });
+  // Flag questions that look like ones already in the bank, for a person to decide.
+  const { data: flagged } = await s.rpc("zec_flag_similar", { p_questions: [...idOf.values()], p_min: 0.55 });
   revalidatePath("/admin/zec/bank");
-  return { ok: `${items.length} questions saved to the bank.` };
+  return { ok: `${items.length} questions saved to the bank.${flagged ? ` ${flagged} possible repeat(s) flagged for checking.` : ""}` };
 }
 
 /** Applies a reviewed marking scheme: text by question number, matched to bank questions of one paper. */

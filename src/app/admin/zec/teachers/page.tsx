@@ -6,6 +6,7 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { ActionForm } from "@/features/zec/ActionForm";
 import { askTeacherForInfo, decideTeacher, resetTeacherPassword, setTeacherActive, setTeacherSubjects } from "@/features/zec/teacherAdminActions";
 import { ROLE_LABEL } from "@/features/zec/teacherPolicy";
+import { setTeacherRoles } from "@/features/zec/reviewActions";
 import { subStatus } from "@/features/zec/submissionStatus";
 import { deleteTeacher } from "@/features/zec/deleteActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
@@ -32,6 +33,7 @@ type T = {
   info_requested_at: string | null;
   info_response: string;
   info_answered_at: string | null;
+  roles: string[] | null;
 };
 type Acc = { user_id: string; policy_version: string; signature: string; accepted_at: string };
 type Mail = { to_email: string; subject: string; ok: boolean; error: string; sent_at: string };
@@ -43,7 +45,7 @@ export default async function ZecTeachers() {
     s
       .from("zec_teachers")
       .select(
-        "id, teacher_no, application_no, full_name, school, email, wanted_subjects, status, created_at, qualification, experience_years, classes, preferred_role, info_request, info_requested_at, info_response, info_answered_at",
+        "id, teacher_no, application_no, full_name, school, email, wanted_subjects, status, created_at, qualification, experience_years, classes, preferred_role, info_request, info_requested_at, info_response, info_answered_at, roles",
       )
       .order("created_at", { ascending: false }),
     s.from("zec_subjects").select("id, name, status, maths_science").neq("status", "archived").order("name"),
@@ -136,6 +138,7 @@ export default async function ZecTeachers() {
               <li key={t.id} className="rounded-xl border border-black/10 p-3 dark:border-white/10">
                 <p className="font-semibold">
                   {t.full_name}{t.teacher_no && <span className="font-mono text-sm"> · {t.teacher_no}</span>}{" "}
+                  <span className="text-xs font-normal text-foreground/70">{(t.roles ?? ["subject_teacher"]).map((r) => ROLE_LABEL[r] ?? r).join(", ")}</span>{" "}
                   <span className={`rounded-full px-2 py-0.5 text-xs ${t.status === "approved" ? "bg-green-100 text-green-900" : "bg-red-100 text-red-900"}`}>
                     {t.status === "approved" ? "active" : t.status}
                   </span>
@@ -157,6 +160,18 @@ export default async function ZecTeachers() {
                         {!active.length && <span className="text-sm text-foreground/70">Activate subjects first in Subjects &amp; grades.</span>}
                       </div>
                       <button className={`${secondaryButtonClasses} mt-2`}>Save subjects</button>
+                    </form>
+                    <form action={setTeacherRoles} className="mt-3">
+                      <input type="hidden" name="id" value={t.id} />
+                      <p className="text-sm font-semibold">Roles (a teacher holds more than one role only if you tick it)</p>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {Object.entries(ROLE_LABEL).map(([v, l]) => (
+                          <label key={v} className="flex items-center gap-1 rounded-full border border-black/15 px-3 py-1 text-sm dark:border-white/15">
+                            <input type="checkbox" name="role" value={v} defaultChecked={(t.roles ?? ["subject_teacher"]).includes(v)} /> {l}
+                          </label>
+                        ))}
+                      </div>
+                      <button className={`${secondaryButtonClasses} mt-2`}>Save roles</button>
                     </form>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <form action={setTeacherActive}>

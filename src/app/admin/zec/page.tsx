@@ -9,6 +9,7 @@ import { markAlertsRead } from "@/features/zec/requestActions";
 import Link from "next/link";
 import { ZecNav, box } from "./ZecNav";
 import { HEARD_FROM, heardFromLabel } from "@/features/zec/heardFrom";
+import { FEE_LABEL, feeStatusCounts, type FeeStatus } from "@/server/zec/fees";
 
 export const metadata: Metadata = { title: "ZEC" };
 export const dynamic = "force-dynamic";
@@ -29,8 +30,18 @@ export default async function ZecOverview() {
       .in("status", ["published", "closed"])
       .order("opens_at", { ascending: false })
       .limit(30),
-    s.from("zec_teachers").select("heard_from"),
+    s.from("zec_teachers").select("heard_from, status, roles"),
   ]);
+  const [feeCounts, { data: subRows }, { data: monthPays }] = await Promise.all([
+    feeStatusCounts(),
+    s.from("zec_submissions").select("status"),
+    s.from("zec_fee_payments").select("amount_ghs, status, paid_at, created_at").gte("created_at", new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString()),
+  ]);
+  const tCount = (st: string) => (teacherRows ?? []).filter((t) => t.status === st).length;
+  const reviewers = (teacherRows ?? []).filter((t) => t.status === "approved" && ((t.roles as string[] | null) ?? []).some((r) => r !== "subject_teacher")).length;
+  const sCount = (...st: string[]) => (subRows ?? []).filter((x) => st.includes(x.status)).length;
+  const monthRevenue = (monthPays ?? []).filter((p) => p.status === "success").reduce((n, p) => n + Number(p.amount_ghs), 0);
+  const monthWaiting = (monthPays ?? []).filter((p) => p.status === "pending").length;
   const exams = (examRows ?? []) as unknown as {
     id: string;
     title: string;
@@ -104,6 +115,49 @@ export default async function ZecOverview() {
           </li>
         ))}
       </ul>
+
+      <section className={`${box} mt-6`}>
+        <h2 className="font-semibold">Director&apos;s summary</h2>
+        <div className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <p className="font-semibold">Learners by fee status</p>
+            <ul className="mt-1">
+              {(Object.keys(FEE_LABEL) as FeeStatus[]).map((k) => (
+                <li key={k}>
+                  {FEE_LABEL[k]}: <strong>{feeCounts[k]}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="font-semibold">Teachers</p>
+            <ul className="mt-1">
+              <li>
+                Applications waiting: <strong>{tCount("pending")}</strong> · more information asked: <strong>{tCount("info_requested")}</strong>
+              </li>
+              <li>
+                Active: <strong>{tCount("approved")}</strong> (reviewers: {reviewers}) · deactivated: {tCount("deactivated")} · rejected: {tCount("rejected")}
+              </li>
+            </ul>
+            <p className="mt-3 font-semibold">Teacher examinations</p>
+            <ul className="mt-1">
+              <li>
+                Waiting for review: <strong>{sCount("pending_review", "resubmitted")}</strong> · missing marking scheme: {sCount("rejected_no_scheme")}
+              </li>
+              <li>
+                Returned for correction: {sCount("returned")} · rejected: {sCount("rejected")} · approved: {sCount("approved", "scheduled")}
+              </li>
+            </ul>
+            <p className="mt-3 font-semibold">This month&apos;s money</p>
+            <p className="mt-1">
+              Confirmed: <strong>GH₵{monthRevenue.toFixed(2)}</strong> · payments not finished: {monthWaiting} ·{" "}
+              <Link href="/admin/zec/appreciation" className="underline">
+                Finance &amp; teacher appreciation
+              </Link>
+            </p>
+          </div>
+        </div>
+      </section>
 
       <section className={`${box} mt-6`}>
         <h2 className="font-semibold">Where they heard about ZEC</h2>

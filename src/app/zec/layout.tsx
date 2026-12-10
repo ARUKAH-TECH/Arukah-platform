@@ -1,3 +1,4 @@
+import { DISCLAIMER } from "@/features/zec/policies";
 import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -56,6 +57,12 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
       <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
       <footer className="relative z-10 px-4 py-6 text-center text-xs text-foreground/60">
         <p>ZIVA EXAMINATION CONSULT is part of ZIVA Online and Special Classes, a division of ZIVARUKAH VENTURES (registered business, ORC, Kumasi).</p>
+        <p className="mx-auto mt-2 max-w-xl">{DISCLAIMER}</p>
+        <p className="mt-2">
+          <Link href="/zec/policies" className="underline">
+            ZEC policies and rules
+          </Link>
+        </p>
         <p className="mt-3 text-sm">
           Built by <strong className="text-foreground/80">ARUKAH TECH</strong> ·{" "}
           <a
