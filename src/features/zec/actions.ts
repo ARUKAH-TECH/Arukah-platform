@@ -136,7 +136,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
   if (paradise && location.length < 2) return { error: "Enter where your school is (town and city).", data: keep };
 
   const { data: year } = await s.from("zec_academic_years").select("id").eq("is_active", true).maybeSingle();
-  const { data: cls } = await s.from("zec_classes").select("id").eq("id", classId).eq("is_active", true).maybeSingle();
+  const { data: cls } = await s.from("zec_classes").select("id, code").eq("id", classId).eq("is_active", true).maybeSingle();
   if (!year) return { error: "Registration is closed at the moment.", data: keep };
   if (!cls) return { error: "Choose your class.", data: keep };
 
@@ -157,9 +157,10 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
         password_hash,
         parent_consent: true,
         heard_from: heardFromValue(f.get("heard_from")),
-        // Paradise Hope (free code) learners keep the PS numbers; they are free only if they join before fees start.
+        // Paradise Hope (PS code) learners keep the PS numbers. From fees start everybody pays (owner, 10 Dec 2026),
+        // except the current BECE candidates: B9 learners who join before fees start stay free until BECE ends.
         is_ps: invite!.kind === "free",
-        fee_exempt: invite!.kind === "free" && Date.now() < (await feesStart()).getTime(),
+        bece_free: cls.code === "B9" && Date.now() < (await feesStart()).getTime(),
       })
       .select("id")
       .single();
@@ -180,7 +181,7 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
         ok: String(zid),
         data: {
           recovery,
-          free: invite!.kind === "free" && Date.now() < start.getTime() ? "1" : "",
+          free: "",
           feesFrom: Date.now() < start.getTime() ? start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" }) : "",
         },
       };
