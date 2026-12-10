@@ -232,7 +232,13 @@ export async function login(_: FormState, f: FormData): Promise<FormState> {
   const ok = data ? await verifySecret(password, data.password_hash) : await verifySecret(password, null);
   if (!data || !ok) {
     await recordAttempt(key, false);
-    return { error: "ZEC ID or password is not correct." };
+    // Paradise Hope learners often forget the "PS" in their ID: say so instead of "wrong password".
+    if (!data && !zivaId.includes("/PS/")) {
+      const ps = zivaId.replace(/^ZEC\/(\d{2})\//, "ZEC/$1/PS/");
+      const { data: hasPs } = await db().from("zec_learners").select("id").eq("ziva_id", ps).maybeSingle();
+      if (hasPs) return { error: `There is no learner ${zivaId}. Paradise Hope learners' IDs have PS in them: did you mean ${ps}?` };
+    }
+    return { error: "ZEC ID or password is not correct. Check your ZEC ID (Paradise Hope IDs look like ZEC/26/PS/0001), or tap \"Forgot your password?\"." };
   }
   await recordAttempt(key, true);
   if (data.status === "suspended") return { error: "This account is suspended. Please contact ZIVA." };

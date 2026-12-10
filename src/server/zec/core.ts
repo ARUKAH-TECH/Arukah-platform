@@ -50,7 +50,8 @@ const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export function normaliseZivaId(input: string): string | null {
   const m = input.trim().toUpperCase().match(/^(?:ZEC)?[\s/-]*(\d{2})[\s/-]+(?:(PS)[\s/-]+)?(\d{1,6})$/);
   if (!m) return null;
-  return `ZEC/${m[1]}/${m[2] ? "PS/" : ""}${m[3].padStart(4, "0")}`;
+  // "1", "001", "0001" and "00001" all mean 0001.
+  return `ZEC/${m[1]}/${m[2] ? "PS/" : ""}${String(Number(m[3])).padStart(4, "0")}`;
 }
 
 export function normaliseApplicationNo(input: string): string | null {
@@ -60,7 +61,7 @@ export function normaliseApplicationNo(input: string): string | null {
 }
 
 export const passwordProblem = (pw: string) =>
-  pw.length < 6 ? "Use at least 6 characters for the password." : pw.length > 100 ? "That password is too long." : null;
+  pw.length < 4 ? "Use at least 4 characters for the password." : pw.length > 100 ? "That password is too long." : null;
 
 // ---------- rate limits (stored in the database, so they hold across servers)
 

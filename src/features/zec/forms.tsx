@@ -163,11 +163,11 @@ export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: 
       )}
       <div>
         <Label htmlFor="password">Choose a password</Label>
-        <input id="password" name="password" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        <input id="password" name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </div>
       <div>
         <Label htmlFor="confirm">Type the password again</Label>
-        <input id="confirm" name="confirm" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        <input id="confirm" name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </div>
       <label className="text-sm font-semibold">
         Where did you hear about ZEC?
@@ -278,11 +278,11 @@ export function RecoverForm() {
       </div>
       <div>
         <Label htmlFor="password">New password</Label>
-        <input id="password" name="password" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        <input id="password" name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </div>
       <div>
         <Label htmlFor="confirm">Type the new password again</Label>
-        <input id="confirm" name="confirm" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        <input id="confirm" name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </div>
       <Problem state={state} />
       <button type="submit" disabled={busy} className={button}>
@@ -302,11 +302,11 @@ export function ChangePasswordForm() {
       </div>
       <div>
         <Label htmlFor="password">New password</Label>
-        <input id="password" name="password" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        <input id="password" name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </div>
       <div>
         <Label htmlFor="confirm">Type the new password again</Label>
-        <input id="confirm" name="confirm" type="password" required minLength={6} autoComplete="new-password" className={field} />
+        <input id="confirm" name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
       </div>
       <Problem state={state} />
       {state?.ok && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900 dark:bg-green-950/30 dark:text-green-200">{state.ok}</p>}
