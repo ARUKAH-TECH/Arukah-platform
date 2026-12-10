@@ -13,7 +13,10 @@ import { getVideos } from "@/server/videos";
 // otherwise the sitemap ships localhost URLs. See docs/ENVIRONMENT.md.
 const baseUrl = process.env.SITE_URL || "http://localhost:3000";
 
-const routes = ["", "/about", "/tech", "/footwear", "/ziva", "/books", "/projects", "/ministry", "/ministry/outreach", "/ministry/support", "/contact", "/advertise", "/articles", "/literacy", "/programmes", "/terms", "/refunds", "/bible", "/bible/books", "/bible/devotionals", "/bible/studies", "/bible/topics", "/videos"];
+const routes = ["", "/about", "/tech", "/footwear", "/ziva", "/books", "/projects", "/ministry", "/ministry/outreach", "/ministry/support", "/contact", "/advertise", "/articles", "/literacy", "/programmes", "/terms", "/refunds", "/bible", "/bible/books", "/bible/devotionals", "/bible/studies", "/bible/topics", "/videos",
+  // ZEC public pages (learner dashboards, exams and admin stay hidden from search engines).
+  "/zec", "/zec/signin", "/zec/register", "/zec/teacher", "/zec/teacher/apply", "/zec/teacher/policy", "/zec/policies",
+  "/zec/policies/quality", "/zec/policies/subscription", "/zec/policies/terms", "/zec/policies/exam-rules"];
 
 // Refreshed at most every hour, and immediately after an admin edit
 // (the CMS actions revalidate /sitemap.xml).

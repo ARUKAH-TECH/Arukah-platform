@@ -5,7 +5,12 @@ import { currentTeacher } from "@/server/zec/teacher";
 import { TeacherLoginForm } from "@/features/zec/TeacherForms";
 import { Card } from "../Card";
 
-export const metadata: Metadata = { title: "Teacher contributors" };
+export const metadata: Metadata = {
+  title: "Teacher contributors",
+  description: "Teachers in Ghana: contribute examination papers to ZIVA EXAMINATION CONSULT (ZEC). Taking part is free.",
+  alternates: { canonical: "/zec/teacher" },
+  robots: { index: true, follow: true },
+};
 export const dynamic = "force-dynamic";
 
 export default async function TeacherLanding({ searchParams }: PageProps<"/zec/teacher">) {

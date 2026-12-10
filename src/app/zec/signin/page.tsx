@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/server/zec/core";
 
-export const metadata: Metadata = { title: { absolute: "Sign in to ZEC · ZIVA EXAMINATION CONSULT" } };
+export const metadata: Metadata = {
+  title: { absolute: "Sign in to ZEC · ZIVA EXAMINATION CONSULT" },
+  description: "One place for learners, teachers and reviewers to sign in to ZIVA EXAMINATION CONSULT (ZEC), or to register.",
+  alternates: { canonical: "/zec/signin" },
+  robots: { index: true, follow: true },
+};
 
 // One link for everybody (zivarukah.com/zec/signin): each person picks who they are.
 export const dynamic = "force-dynamic";

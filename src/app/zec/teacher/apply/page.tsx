@@ -4,7 +4,12 @@ import { db } from "@/server/zec/core";
 import { TeacherApplyForm } from "@/features/zec/TeacherForms";
 import { Card } from "../../Card";
 
-export const metadata: Metadata = { title: "Apply as a teacher" };
+export const metadata: Metadata = {
+  title: "Apply as a teacher",
+  description: "Apply to become a ZEC Subject Teacher or Reviewer. Free to join: no fees, no subscription.",
+  alternates: { canonical: "/zec/teacher/apply" },
+  robots: { index: true, follow: true },
+};
 
 export const dynamic = "force-dynamic";
 

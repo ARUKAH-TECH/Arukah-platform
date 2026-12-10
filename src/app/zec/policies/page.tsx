@@ -4,7 +4,12 @@ import { DISCLAIMER, POLICIES } from "@/features/zec/policies";
 import { TEACHER_POLICY_TITLE } from "@/features/zec/teacherPolicy";
 import { Card } from "../Card";
 
-export const metadata: Metadata = { title: "ZEC policies" };
+export const metadata: Metadata = {
+  title: "ZEC policies",
+  description: "Quality assurance, fees, learner terms and examination rules of ZIVA EXAMINATION CONSULT (ZEC).",
+  alternates: { canonical: "/zec/policies" },
+  robots: { index: true, follow: true },
+};
 
 export default function Policies() {
   return (

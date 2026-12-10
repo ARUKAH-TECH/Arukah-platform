@@ -4,7 +4,7 @@ import { TeacherPolicyText } from "@/features/zec/TeacherForms";
 import { TEACHER_POLICY_TITLE } from "@/features/zec/teacherPolicy";
 import { Card } from "../../Card";
 
-export const metadata: Metadata = { title: TEACHER_POLICY_TITLE };
+export const metadata: Metadata = { title: TEACHER_POLICY_TITLE, alternates: { canonical: "/zec/teacher/policy" }, robots: { index: true, follow: true } };
 
 export default function TeacherPolicy() {
   return (

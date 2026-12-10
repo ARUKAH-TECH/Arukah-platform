@@ -4,7 +4,12 @@ import { db } from "@/server/zec/core";
 import { RegisterForm } from "@/features/zec/forms";
 import { Card } from "../Card";
 
-export const metadata: Metadata = { title: "Register" };
+export const metadata: Metadata = {
+  title: "Register as a learner",
+  description: "Register for ZIVA EXAMINATION CONSULT (ZEC): BECE mock examinations and practice for JHS learners in Ghana.",
+  alternates: { canonical: "/zec/register" },
+  robots: { index: true, follow: true },
+};
 export const dynamic = "force-dynamic";
 
 export default async function RegisterPage({ searchParams }: PageProps<"/zec/register">) {
