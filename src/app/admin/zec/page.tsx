@@ -301,17 +301,17 @@ export default async function ZecOverview() {
   );
 }
 
-/** Free invitation codes: learners who join with one never pay the monthly fee. */
+/** Special invitation codes (PS = Paradise Hope). From fees start these learners pay like everyone else. */
 async function FreeCodes() {
   const { data } = await db().from("zec_invite_codes").select("id, code, label, created_at").eq("kind", "free").is("revoked_at", null).order("created_at");
-  const { data: used } = await db().from("zec_learners").select("invite_code_id").eq("fee_exempt", true);
+  const { data: used } = await db().from("zec_learners").select("invite_code_id").not("invite_code_id", "is", null);
   const count = (id: string) => (used ?? []).filter((u) => u.invite_code_id === id).length;
   return (
     <section className={`${box} mt-6`}>
-      <h2 className="font-semibold">Free codes (no monthly fee)</h2>
+      <h2 className="font-semibold">Special codes (PS = Paradise Hope)</h2>
       <p className="mt-1 text-sm text-foreground/70">
-        PS is the Paradise Hope School code: those learners get PS numbers, and those who join before fees start never pay. Everyone else, and Paradise
-        learners who join after fees start, pay monthly from the start date set in Fees.
+        PS is the Paradise Hope School code: those learners get PS numbers. From the start date set in Fees, everybody pays monthly, Paradise
+        included. Only the BECE free group (and learners you mark free) do not pay.
       </p>
       <ul className="mt-3 flex flex-col gap-2">
         {(data ?? []).map((c) => (

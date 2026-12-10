@@ -49,6 +49,30 @@ export async function setFeeExempt(f: FormData) {
   revalidatePath("/admin/zec/learners");
 }
 
+/** Adds one learner to the protected BECE free group, or removes them. */
+export async function setBeceFree(f: FormData) {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return;
+  const on = text(f, "on") === "1";
+  await db().from("zec_learners").update({ bece_free: on }).eq("id", id);
+  await logActivity(id, "admin", on ? "added to BECE free group" : "removed from BECE free group");
+  revalidatePath("/admin/zec/learners");
+  revalidatePath("/admin/zec/fees");
+}
+
+/** The last day of free access for the BECE group (set when BECE ends). */
+export async function saveBeceFreeUntil(f: FormData) {
+  await requireAdmin();
+  const v = text(f, "until");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  // Free through the whole of that day: the stored moment is the start of the next day.
+  const next = new Date(Date.parse(`${v}T00:00:00Z`) + 86_400_000).toISOString();
+  await db().from("zec_settings").upsert({ key: "bece_free_until", value: next, updated_at: new Date().toISOString() });
+  await logActivity(null, "admin", "BECE free end date changed", { last_free_day: v });
+  revalidatePath("/admin/zec/fees");
+}
+
 /** The day the monthly fee begins (nobody pays before it). */
 export async function saveFeesStart(f: FormData) {
   await requireAdmin();

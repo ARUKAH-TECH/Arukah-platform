@@ -4,14 +4,18 @@ import { db } from "@/server/zec/core";
 import { initializeTransaction, toPesewas, verifyTransaction } from "@/server/paystack";
 import { quickPaymentsEnabled } from "@/server/quickPayments";
 
-// ZEC monthly fee. Learners who joined with a free code (fee_exempt) never pay.
-// Everyone else pays one month at a time through Paystack, after approval.
-// A month is added only after Paystack itself confirms the exact amount
-// (never because the browser came back from Paystack).
+// ZEC monthly fee (owner's plan, 10 Dec 2026): GH₵20 per CALENDAR month from 1 June 2027.
+// A payment covers the 1st to the last day of one month (no part months). After a paid month
+// there are 5 grace days; from the 6th day examinations stop until the next month is paid.
+// Free: learners the Director marked free, and the protected BECE group until BECE ends.
+// A month is added only after Paystack itself confirms the exact amount (or the Director
+// verifies a MoMo payment by hand) — never because the browser came back from Paystack.
 
 export const FEE_REF = /^ZF-[A-Z0-9]{10}$/;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const newRef = () => "ZF-" + Array.from(randomBytes(10), (b) => ALPHABET[b % ALPHABET.length]).join("");
+export const newFeeRef = () => "ZF-" + Array.from(randomBytes(10), (b) => ALPHABET[b % ALPHABET.length]).join("");
+export const GRACE_DAYS = 5;
+const DAY = 86_400_000;
 
 export async function monthlyFee(): Promise<number> {
   const { data } = await db().from("zec_settings").select("value").eq("key", "monthly_fee_ghs").maybeSingle();
@@ -19,26 +23,120 @@ export async function monthlyFee(): Promise<number> {
   return Number.isFinite(v) && v >= 1 && v <= 1000 ? v : 20;
 }
 
-/** No learner pays before this date (owner: 1 May 2027). Kept in Settings so it can change. */
-export async function feesStart(): Promise<Date> {
-  const { data } = await db().from("zec_settings").select("value").eq("key", "fees_start").maybeSingle();
-  const d = new Date(String(data?.value ?? "2027-05-01T00:00:00Z"));
-  return Number.isFinite(d.getTime()) ? d : new Date("2027-05-01T00:00:00Z");
+async function dateSetting(key: string, fallback: string): Promise<Date> {
+  const { data } = await db().from("zec_settings").select("value").eq("key", key).maybeSingle();
+  const d = new Date(String(data?.value ?? fallback));
+  return Number.isFinite(d.getTime()) ? d : new Date(fallback);
 }
 
-export type FeeState = { exempt: boolean; paidUntil: string | null; due: boolean; notYet: Date | null };
+/** No learner pays before this date (owner: 1 June 2027). Kept in Settings so it can change. */
+export const feesStart = () => dateSetting("fees_start", "2027-06-01T00:00:00Z");
+/** The protected BECE group is free until this day (the Director sets it when BECE ends). */
+export const beceFreeUntil = () => dateSetting("bece_free_until", "2027-08-01T00:00:00Z");
 
-/**
- * Before the start date nobody pays. From then everyone pays monthly, except
- * learners who joined with a free code (Paradise Hope) before the start date,
- * and learners the administrator marked free.
- */
+/** First moment of the calendar month (Ghana time is UTC). */
+export const monthStart = (t: number) => {
+  const d = new Date(t);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+};
+export const nextMonth = (t: number) => {
+  const d = new Date(t);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+};
+
+export type FeeStatus = "free" | "active" | "renewal_due" | "grace" | "suspended" | "pending" | "due";
+export const FEE_LABEL: Record<FeeStatus, string> = {
+  free: "Free Access",
+  active: "Active",
+  renewal_due: "Renewal Due",
+  grace: "Grace Period",
+  suspended: "Suspended",
+  pending: "Payment Pending Verification",
+  due: "Payment Due",
+};
+
+export type FeeState = {
+  status: FeeStatus;
+  /** true = examinations cannot be started now. */
+  due: boolean;
+  exempt: boolean;
+  bece: boolean;
+  paidUntil: string | null;
+  /** End of the paid month (last day), for display. */
+  expires: string | null;
+  graceEnds: string | null;
+  /** The calendar month a payment now would cover. */
+  payFor: string;
+  notYet: Date | null;
+  freeUntil: Date | null;
+};
+
+/** Pure rule, kept separate so it can be tested. */
+export function feeRule(p: {
+  now: number;
+  start: number;
+  exempt: boolean;
+  bece: boolean;
+  beceUntil: number;
+  paidUntil: number | null;
+  pending: boolean;
+}): Omit<FeeState, "paidUntil" | "exempt" | "bece" | "notYet" | "freeUntil"> {
+  const cur = monthStart(p.now);
+  const covered = p.paidUntil ?? 0;
+  // Same rule as the database (zec_fee_paid): the current month, or the month after the last paid one.
+  const payFor = new Date(covered > cur ? (monthStart(covered) < covered ? nextMonth(covered) : covered) : cur).toISOString();
+  const expires = p.paidUntil ? new Date(p.paidUntil - 1).toISOString() : null;
+  const base = { expires, graceEnds: null as string | null, payFor };
+  if (p.now < p.start || p.exempt || (p.bece && p.now < p.beceUntil)) return { ...base, status: "free", due: false };
+  if (covered > p.now) {
+    // Paid for this month. The last 5 days of it: renewal due.
+    return { ...base, status: covered - p.now <= GRACE_DAYS * DAY ? "renewal_due" : "active", due: false };
+  }
+  // Not covered now. Grace runs 5 days after the paid month ends (or after fees start, for everyone already on ZEC then).
+  const freeEnded = p.bece ? Math.max(p.start, p.beceUntil) : p.start;
+  const graceFrom = p.paidUntil ?? (freeEnded > p.now - 40 * DAY ? freeEnded : 0);
+  const graceEnd = graceFrom ? graceFrom + GRACE_DAYS * DAY : 0;
+  if (graceFrom && p.now < graceEnd) return { ...base, graceEnds: new Date(graceEnd - 1).toISOString(), status: p.pending ? "pending" : "grace", due: false };
+  if (p.pending) return { ...base, status: "pending", due: true };
+  return { ...base, status: p.paidUntil || p.start ? "suspended" : "due", due: true };
+}
+
 export async function feeState(learnerId: string): Promise<FeeState> {
-  const [{ data }, start] = await Promise.all([db().from("zec_learners").select("fee_exempt, paid_until").eq("id", learnerId).maybeSingle(), feesStart()]);
+  const s = db();
+  const [{ data }, start, beceUntil, { count }] = await Promise.all([
+    s.from("zec_learners").select("fee_exempt, bece_free, paid_until, created_at").eq("id", learnerId).maybeSingle(),
+    feesStart(),
+    beceFreeUntil(),
+    s
+      .from("zec_fee_payments")
+      .select("id", { count: "exact", head: true })
+      .eq("learner_id", learnerId)
+      .eq("status", "pending")
+      .gt("created_at", new Date(Date.now() - 2 * DAY).toISOString()),
+  ]);
+  const now = Date.now();
   const exempt = Boolean(data?.fee_exempt);
+  const bece = Boolean(data?.bece_free);
   const paidUntil = data?.paid_until ?? null;
-  const notYet = Date.now() < start.getTime() ? start : null;
-  return { exempt, paidUntil, notYet, due: !notYet && !exempt && !(paidUntil && Date.parse(paidUntil) > Date.now()) };
+  // A learner who joins after fees started gets no grace: they pay before their first examination.
+  const joinedAfter = data?.created_at ? Date.parse(data.created_at) >= start.getTime() : false;
+  const r = feeRule({
+    now,
+    start: joinedAfter ? 0 : start.getTime(),
+    exempt,
+    bece,
+    beceUntil: beceUntil.getTime(),
+    paidUntil: paidUntil ? Date.parse(paidUntil) : null,
+    pending: (count ?? 0) > 0,
+  });
+  return {
+    ...r,
+    exempt,
+    bece,
+    paidUntil,
+    notYet: now < start.getTime() ? start : null,
+    freeUntil: exempt ? null : bece && now < beceUntil.getTime() ? beceUntil : null,
+  };
 }
 
 export const feePaymentsOn = () => quickPaymentsEnabled();
@@ -49,7 +147,7 @@ export async function startFee(learnerId: string, zivaId: string): Promise<{ ok:
   if (Date.now() < (await feesStart()).getTime()) return { ok: false, message: "There is no monthly fee yet." };
   const s = db();
   const amount = await monthlyFee();
-  const reference = newRef();
+  const reference = newFeeRef();
   const { error } = await s.from("zec_fee_payments").insert({ reference, learner_id: learnerId, ziva_id: zivaId, amount_ghs: amount });
   if (error) {
     console.error("[zec-fee] insert failed", error.message);

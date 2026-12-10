@@ -4,7 +4,7 @@ import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { newReferral, promoteLearner, revokeReferral, setLearnerStatus } from "@/features/zec/adminActions";
-import { setFeeExempt } from "@/features/zec/feeAdminActions";
+import { setBeceFree, setFeeExempt } from "@/features/zec/feeAdminActions";
 import { deleteLearner } from "@/features/zec/deleteActions";
 import { ActionForm } from "@/features/zec/ActionForm";
 import { ZecNav, box, when } from "../ZecNav";
@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 type Row = {
   fee_exempt: boolean;
+  bece_free: boolean;
   paid_until: string | null;
   id: string;
   ziva_id: string;
@@ -41,7 +42,7 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
   const [{ data }, { data: classes }, { data: refs }] = await Promise.all([
     s
       .from("zec_learners")
-      .select("id, ziva_id, school, school_location, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, paid_until, zec_classes(name), inviter:zec_learners!zec_learners_inviter_learner_id_fkey(ziva_id)")
+      .select("id, ziva_id, school, school_location, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, bece_free, paid_until, zec_classes(name), inviter:zec_learners!zec_learners_inviter_learner_id_fkey(ziva_id)")
       .in("status", ["approved", "inactive", "suspended"])
       .order("ziva_id"),
     s.from("zec_classes").select("id, name").eq("is_active", true).order("sort"),
@@ -71,7 +72,7 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
               {r.school_location ? ` (${r.school_location})` : ""} · {r.zec_classes.name}
             </p>
             <p className="text-xs text-foreground/60">
-              Fee: {r.fee_exempt ? "free" : r.paid_until && Date.parse(r.paid_until) > Date.now() ? `paid until ${when(r.paid_until)}` : "not paid"} · Approved{" "}
+              Fee: {r.fee_exempt ? "marked free" : r.bece_free ? "BECE free group" : r.paid_until && Date.parse(r.paid_until) > Date.now() ? `paid until ${when(r.paid_until)}` : "not paid"} · Approved{" "}
               {when(r.decided_at)} · last sign-in {r.last_login_at ? when(r.last_login_at) : "never"} · invited by {r.inviter?.ziva_id ?? "general code"} · missed in a row: {r.missed_count}
             </p>
             <p className="mt-1 text-xs">
@@ -91,6 +92,11 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="on" value={r.fee_exempt ? "0" : "1"} />
                   <button className={secondaryButtonClasses}>{r.fee_exempt ? "Make paying" : "Make free (no fee)"}</button>
+                </form>
+                <form action={setBeceFree}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="on" value={r.bece_free ? "0" : "1"} />
+                  <button className={secondaryButtonClasses}>{r.bece_free ? "Remove from BECE free group" : "Add to BECE free group"}</button>
                 </form>
                 {r.status !== "suspended" && (
                   <form action={setLearnerStatus}>
