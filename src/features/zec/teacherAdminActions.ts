@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/server/auth";
 import { db, hashSecret, logActivity, randomCode } from "@/server/zec/core";
-import { endAllTeacherSessions, notifyTeacher, submissionEvent } from "@/server/zec/teacher";
+import { endAllTeacherSessions, mailTeacher, notifyTeacher, submissionEvent } from "@/server/zec/teacher";
+import { ROLE_LABEL } from "@/features/zec/teacherPolicy";
 import { importQuestions, type DraftQuestion } from "@/features/zec/bankActions";
 import { findSlot, officialMinutes, recommendedMinutes, showTime, zecSettings, type Rates } from "@/server/zec/schedule";
 
@@ -23,22 +24,67 @@ export async function decideTeacher(f: FormData) {
     .from("zec_teachers")
     .update({ status: decision, admin_note: text(f, "note").slice(0, 500), decided_at: new Date().toISOString() })
     .eq("id", id)
-    .eq("status", "pending")
-    .select("full_name")
+    .in("status", ["pending", "info_requested"])
+    .select("full_name, application_no, wanted_subjects")
     .maybeSingle();
   if (data) {
     await logActivity(null, "admin", `teacher ${decision}`, { teacher: data.full_name });
     if (decision === "approved") {
       const { data: no } = await db().rpc("zec_teacher_number", { p_teacher: id });
-      await notifyTeacher(
+      // In-portal notice (also emailed) plus a full appointment email.
+      await db()
+        .from("zec_teacher_notifications")
+        .insert({ teacher_id: id, title: "Welcome to ZEC", body: `Your teacher contributor account is active. Your teacher ID is ${no ?? "shown in My account"}.`, link: "/zec/teacher/home" });
+      await mailTeacher(
         id,
-        "Welcome to ZEC",
-        `Your teacher contributor account is active. Your teacher ID is ${no ?? "shown in My account"}. You can now submit examinations for your subjects.`,
-        "/zec/teacher/home",
+        `ZEC: application approved (${data.application_no})`,
+        `We are pleased to tell you that your application to contribute to ZIVA EXAMINATION CONSULT (ZEC) has been approved, and your teacher account is now active.\n\n` +
+          `Application number: ${data.application_no}\nTeacher ID: ${no ?? "shown in My account"}\nApproved subject: ${data.wanted_subjects}\nRole: ${ROLE_LABEL.subject_teacher}\n\n` +
+          `Next steps:\n1. Sign in at https://zivarukah.com/zec/teacher with your Gmail address and the password you chose.\n` +
+          `2. Read "My subjects" to see what you can submit for.\n3. Submit your first examination with its question paper and a complete marking scheme. ` +
+          `A submission without a marking scheme is rejected automatically.\n\nParticipation is free. Thank you for supporting ZEC learners.`,
+        "application_approved",
+      );
+    } else {
+      // Respectful, and never includes the Director's internal note.
+      await mailTeacher(
+        id,
+        `ZEC: your application (${data.application_no})`,
+        `Thank you for your interest in contributing to ZIVA EXAMINATION CONSULT (ZEC) and for the time you took to apply.\n\n` +
+          `After careful review, we are not able to approve your application at this time. This is not a judgement of your work as a teacher. ` +
+          `You are welcome to contact ZEC on WhatsApp if you have any questions.`,
+        "application_rejected",
       );
     }
   }
   revalidatePath("/admin/zec/teachers");
+}
+
+/** Asks the applicant for more information. The question is emailed; the applicant answers at /zec/teacher/apply/more. */
+export async function askTeacherForInfo(_: AState, f: FormData): Promise<AState> {
+  await requireAdmin();
+  const id = text(f, "id");
+  const question = text(f, "question").slice(0, 1000);
+  if (!UUID.test(id)) return { error: "Unknown applicant." };
+  if (question.length < 5) return { error: "Write what you need the applicant to tell you." };
+  const { data } = await db()
+    .from("zec_teachers")
+    .update({ status: "info_requested", info_request: question, info_requested_at: new Date().toISOString(), info_response: "", info_answered_at: null })
+    .eq("id", id)
+    .in("status", ["pending", "info_requested"])
+    .select("full_name, application_no")
+    .maybeSingle();
+  if (!data) return { error: "This application is no longer waiting for a decision." };
+  await logActivity(null, "admin", "teacher asked for more information", { teacher: data.full_name });
+  const sent = await mailTeacher(
+    id,
+    `ZEC: more information needed (${data.application_no})`,
+    `Thank you for applying to ZIVA EXAMINATION CONSULT (ZEC). Before deciding, the Director needs more information:\n\n${question}\n\n` +
+      `Please answer here: https://zivarukah.com/zec/teacher/apply/more (sign in with your Gmail address and the password you chose).`,
+    "info_requested",
+  );
+  revalidatePath("/admin/zec/teachers");
+  return sent ? { ok: "Request sent by email." } : { error: "Saved, but the email was NOT sent (see the email log below). Contact the applicant another way." };
 }
 
 /** Activate or deactivate. A deactivated teacher is signed out and can no longer submit. */
