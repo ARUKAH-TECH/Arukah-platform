@@ -67,7 +67,16 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
         <input name="q" defaultValue={q} placeholder="Search ZEC ID or school" className={`${fieldClasses} mt-0`} />
         <button className={secondaryButtonClasses}>Search</button>
       </form>
-      <p className="mt-3 text-sm text-foreground/60">{rows.length} learners</p>
+      <p className="mt-3 text-sm text-foreground/60">
+        {rows.length} learners · Download the list:{" "}
+        <a href="/api/zec/export?type=learners&format=xlsx" className="underline">
+          Excel
+        </a>{" "}
+        ·{" "}
+        <a href="/api/zec/export?type=learners&format=pdf" className="underline">
+          PDF
+        </a>
+      </p>
       <ul className="mt-3 flex flex-col gap-3">
         {rows.map((r) => (
           <li key={r.id} className={box}>
