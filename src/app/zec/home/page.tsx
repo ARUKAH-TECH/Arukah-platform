@@ -112,6 +112,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
   }
   const subjectAvg = [...bySubject.entries()].map(([name, v]) => ({ name, avg: v.sum / v.n })).sort((a, b) => b.avg - a.avg);
 
+  const { data: myCerts } = await db().from("zec_certificates").select("cert_no, period, level").eq("learner_id", me.id).eq("status", "issued").order("period", { ascending: false });
   return (
     <div className="flex flex-col gap-5">
       {/* Header card: who I am and my access status at a glance. */}
@@ -354,6 +355,26 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
       </div>
 
 )}
+
+      {tab === "results" && (myCerts ?? []).length > 0 && (
+        <div id="certificates" className="scroll-mt-4">
+          <Card title="🏅 My certificates">
+            <ul className="flex flex-col gap-2 text-sm">
+              {(myCerts ?? []).map((c) => (
+                <li key={c.cert_no} className="flex items-center justify-between gap-2 rounded-xl border border-black/10 p-3 dark:border-white/10">
+                  <span>
+                    <strong>{c.level === "gold" ? "🥇 Gold" : c.level === "silver" ? "🥈 Silver" : "🥉 Bronze"}</strong> · {c.period.replace("-", " ")}
+                    <span className="block font-mono text-xs text-foreground/60">{c.cert_no}</span>
+                  </span>
+                  <a href={`/api/zec/certificate?no=${c.cert_no}`} className="rounded-full bg-[#0b3d91] px-4 py-2 text-xs font-semibold text-white">
+                    Download
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      )}
 
       {tab === "results" && (
       <>

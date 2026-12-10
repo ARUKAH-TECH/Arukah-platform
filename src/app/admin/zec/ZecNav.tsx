@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export type ZecTab = "overview" | "applications" | "learners" | "requests" | "teachers" | "submissions" | "fees" | "appreciation" | "curriculum" | "practice" | "media" | "comments" | "bank" | "exams" | "marking" | "monitor" | "settings";
+export type ZecTab = "overview" | "applications" | "learners" | "requests" | "teachers" | "submissions" | "fees" | "appreciation" | "curriculum" | "practice" | "media" | "certificates" | "comments" | "bank" | "exams" | "marking" | "monitor" | "settings";
 
 type Item = { id: ZecTab; label: string; href: string };
 
@@ -18,7 +18,8 @@ const MORE: Item[] = [
   { id: "media", label: "🖼️ Media library", href: "/admin/zec/media" },
   { id: "monitor", label: "📡 Live monitoring", href: "/admin/zec/monitor" },
   { id: "fees", label: "💰 Fees & money raised", href: "/admin/zec/fees" },
-  { id: "appreciation", label: "🏅 Finance & teacher appreciation", href: "/admin/zec/appreciation" },
+  { id: "appreciation", label: "💼 Finance & teacher appreciation", href: "/admin/zec/appreciation" },
+  { id: "certificates", label: "🏅 Learner certificates", href: "/admin/zec/certificates" },
   { id: "curriculum", label: "🧭 Strands, topics & repeats", href: "/admin/zec/curriculum" },
   { id: "practice", label: "🏋🏾 Learner practice activity", href: "/admin/zec/practice" },
   { id: "comments", label: "💬 Comments", href: "/admin/zec/comments" },
