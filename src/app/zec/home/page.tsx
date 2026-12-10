@@ -7,7 +7,9 @@ import { ChangePasswordForm } from "@/features/zec/forms";
 import { CorrectionForm, DeletionForm } from "@/features/zec/requestForms";
 import { Card } from "../Card";
 import { InstallZec } from "@/features/zec/ZecApp";
-import { feePaymentsOn, feeState, monthlyFee } from "@/server/zec/fees";
+import { FEE_LABEL, feePaymentsOn, feeState, monthlyFee } from "@/server/zec/fees";
+
+const monthLabel = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 import { payFee } from "@/features/zec/feeActions";
 import { MyComments } from "@/features/zec/MyComments";
 
@@ -165,19 +167,32 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
       {tab === "exams" && (
       <div id="fee" className="scroll-mt-4">
         {fee.exempt ? (
-          <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">✅ No monthly fee for you.</p>
+          <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">✅ Free Access: no monthly fee for you.</p>
+        ) : fee.freeUntil ? (
+          <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">
+            ✅ Free Access for BECE candidates until <strong>{showDate(new Date(fee.freeUntil.getTime() - 1).toISOString())}</strong>.
+          </p>
         ) : fee.notYet ? (
           <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">
-            ✅ ZEC is free until <strong>{showDate(fee.notYet.toISOString())}</strong>. From then the monthly fee is GH₵{feeAmount}, paid here.
+            ✅ ZEC is free until <strong>{showDate(new Date(fee.notYet.getTime() - 1).toISOString())}</strong>. From {showDate(fee.notYet.toISOString())} the fee is
+            GH₵{feeAmount} per calendar month, paid here.
           </p>
         ) : (
-          <Card title={fee.due ? `Monthly fee: GH₵${feeAmount}` : "Monthly fee"}>
+          <Card title={`Monthly fee: ${FEE_LABEL[fee.status]}`}>
+            {fee.graceEnds && (
+              <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                Grace period: you can still write examinations until <strong>{showDate(fee.graceEnds)}</strong>. Pay before then to keep access.
+              </p>
+            )}
+            {fee.status === "pending" && (
+              <p className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-950">Your payment is waiting to be confirmed. This usually takes a few minutes.</p>
+            )}
             {paidNote && <p className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-950">{paidNote}</p>}
             {typeof sp.feeproblem === "string" && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{sp.feeproblem.slice(0, 200)}</p>}
-            {fee.due ? (
+            {fee.status !== "active" && fee.status !== "renewal_due" ? (
               <>
                 <p className="text-sm leading-6">
-                  Pay GH₵{feeAmount} to write examinations for one month. Pay with Mobile Money (or card) through Paystack; your network sends the MoMo SMS as your
+                  Pay GH₵{feeAmount} for <strong>{monthLabel(fee.payFor)}</strong> (1st to last day of the month). Pay with Mobile Money (or card) through Paystack; your network sends the MoMo SMS as your
                   receipt.
                 </p>
                 {feePaymentsOn() ? (
@@ -191,12 +206,12 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
             ) : (
               <>
                 <p className="text-sm">
-                  Paid until <strong>{showDate(fee.paidUntil!)}</strong>.
+                  Paid until <strong>{showDate(fee.expires!)}</strong>.
                 </p>
                 {feePaymentsOn() && (
                   <form action={payFee} className="mt-3">
                     <button className="w-full rounded-full border border-[#0b3d91] px-5 py-2.5 text-sm font-semibold text-[#0b3d91] dark:text-white">
-                      Pay the next month early (GH₵{feeAmount})
+                      Pay for {monthLabel(fee.payFor)} early (GH₵{feeAmount})
                     </button>
                   </form>
                 )}

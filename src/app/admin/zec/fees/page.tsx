@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/server/auth";
 import { db } from "@/server/zec/core";
-import { feePaymentsOn, feesStart, monthlyFee } from "@/server/zec/fees";
+import { beceFreeUntil, feePaymentsOn, feesStart, monthlyFee } from "@/server/zec/fees";
 import { AdminShell } from "@/features/admin/AdminShell";
-import { saveFeeAmount, saveFeesStart } from "@/features/zec/feeAdminActions";
+import { saveBeceFreeUntil, saveFeeAmount, saveFeesStart } from "@/features/zec/feeAdminActions";
 import { fieldClasses, primaryButtonClasses } from "@/features/admin/ui";
 import { ZecNav, box, when } from "../ZecNav";
 
@@ -19,8 +19,9 @@ type Pay = { reference: string; ziva_id: string; amount_ghs: number; fees_ghs: n
 export default async function ZecFees() {
   const admin = await requireAdmin();
   const s = db();
-  const start = await feesStart();
-  const [fee, { data: pays }, { data: exams }, { count: exempt }, { count: paying }] = await Promise.all([
+  const [start, beceUntil] = await Promise.all([feesStart(), beceFreeUntil()]);
+  const lastBeceDay = new Date(beceUntil.getTime() - 86_400_000);
+  const [fee, { data: pays }, { data: exams }, { count: exempt }, { count: paying }, { count: bece }] = await Promise.all([
     monthlyFee(),
     s.from("zec_fee_payments").select("reference, ziva_id, amount_ghs, fees_ghs, status, channel, paid_at, period_end, created_at").order("created_at", { ascending: false }).limit(2000),
     s
@@ -30,6 +31,7 @@ export default async function ZecFees() {
       .in("status", ["published", "closed"]),
     s.from("zec_learners").select("id", { count: "exact", head: true }).eq("fee_exempt", true).in("status", ["approved", "inactive"]),
     s.from("zec_learners").select("id", { count: "exact", head: true }).gt("paid_until", new Date().toISOString()),
+    s.from("zec_learners").select("id", { count: "exact", head: true }).eq("bece_free", true).in("status", ["approved", "inactive"]),
   ]);
   const ok = ((pays ?? []) as Pay[]).filter((p) => p.status === "success" && p.paid_at);
   const gross = ok.reduce((n, p) => n + Number(p.amount_ghs), 0);
@@ -83,7 +85,7 @@ export default async function ZecFees() {
           ))}
         </div>
         <p className="mt-3 text-sm text-foreground/75">
-          Learners paid up now: <strong>{paying ?? 0}</strong> · Free (free code): <strong>{exempt ?? 0}</strong>
+          Learners paid up now: <strong>{paying ?? 0}</strong> · BECE free group: <strong>{bece ?? 0}</strong> · Marked free: <strong>{exempt ?? 0}</strong>
           {waiting > 0 && ` · ${waiting} payment(s) started but not finished`}
         </p>
         {!feePaymentsOn() && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-950">Online payment is switched off (Paystack settings are missing in Vercel).</p>}
@@ -138,12 +140,28 @@ export default async function ZecFees() {
         <p className="mt-1 text-sm text-foreground/75">
           {Date.now() < start.getTime() ? "Fees are paused: nobody pays until " : "Fees started on "}
           <strong>{start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</strong>. From then every learner pays
-          monthly, except Paradise Hope (PS code) learners who joined before that day, and learners you mark free.
+          GH₵{fee} per calendar month (1st to last day), Paradise included. After a paid month there are 5 grace days; from the 6th day
+          examinations stop until the next month is paid. Learners who join after this day pay before their first examination.
         </p>
         <form action={saveFeesStart} className="mt-2 flex flex-wrap items-end gap-2">
           <label className="text-sm">
             Fees start on
             <input name="start" type="date" defaultValue={start.toISOString().slice(0, 10)} className={`${fieldClasses} max-w-[12rem]`} />
+          </label>
+          <button className={primaryButtonClasses}>Save</button>
+        </form>
+      </section>
+
+      <section className={`${box} mt-6`}>
+        <h2 className="font-semibold">BECE free group</h2>
+        <p className="mt-1 text-sm text-foreground/75">
+          Learners already on ZEC who are writing BECE 2027 (B9 learners who joined before fees start) stay free until the day you set here. Add or remove
+          learners on the Learners page. <strong>{bece ?? 0}</strong> learners are in the group.
+        </p>
+        <form action={saveBeceFreeUntil} className="mt-2 flex flex-wrap items-end gap-2">
+          <label className="text-sm">
+            Last free day
+            <input name="until" type="date" defaultValue={lastBeceDay.toISOString().slice(0, 10)} className={`${fieldClasses} max-w-[12rem]`} />
           </label>
           <button className={primaryButtonClasses}>Save</button>
         </form>
@@ -158,7 +176,7 @@ export default async function ZecFees() {
           </label>
           <button className={primaryButtonClasses}>Save</button>
         </form>
-        <p className="mt-2 text-xs text-foreground/60">A payment gives one month from the day it is paid (or from the end of the current paid month, if paid early).</p>
+        <p className="mt-2 text-xs text-foreground/60">A payment covers one calendar month: the current month, or the next month if this one is already paid. There are no part months.</p>
       </section>
 
       <section className={`${box} mt-6`}>

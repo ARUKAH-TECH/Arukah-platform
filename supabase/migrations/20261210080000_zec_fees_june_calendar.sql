@@ -8,7 +8,7 @@
 update public.zec_settings set value = '"2027-06-01T00:00:00Z"', updated_at = now()
   where key = 'fees_start' and value::text like '%2027-05-01%';
 insert into public.zec_settings (key, value) values ('fees_start', '"2027-06-01T00:00:00Z"') on conflict (key) do nothing;
-insert into public.zec_settings (key, value) values ('bece_free_until', '"2027-07-31T00:00:00Z"') on conflict (key) do nothing;
+insert into public.zec_settings (key, value) values ('bece_free_until', '"2027-08-01T00:00:00Z"') on conflict (key) do nothing;
 
 -- The protected BECE group.
 alter table public.zec_learners add column if not exists bece_free boolean not null default false;

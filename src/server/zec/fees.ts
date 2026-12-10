@@ -32,7 +32,7 @@ async function dateSetting(key: string, fallback: string): Promise<Date> {
 /** No learner pays before this date (owner: 1 June 2027). Kept in Settings so it can change. */
 export const feesStart = () => dateSetting("fees_start", "2027-06-01T00:00:00Z");
 /** The protected BECE group is free until this day (the Director sets it when BECE ends). */
-export const beceFreeUntil = () => dateSetting("bece_free_until", "2027-07-31T00:00:00Z");
+export const beceFreeUntil = () => dateSetting("bece_free_until", "2027-08-01T00:00:00Z");
 
 /** First moment of the calendar month (Ghana time is UTC). */
 export const monthStart = (t: number) => {
