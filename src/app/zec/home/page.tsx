@@ -3,7 +3,7 @@ import Link from "next/link";
 import { db, requireLearner } from "@/server/zec/core";
 import { logout } from "@/features/zec/actions";
 import { markNotificationsRead } from "@/features/zec/requestActions";
-import { ChangePasswordForm } from "@/features/zec/forms";
+import { ChangePasswordForm, MyNameForm } from "@/features/zec/forms";
 import { CorrectionForm, DeletionForm } from "@/features/zec/requestForms";
 import { Card } from "../Card";
 import { InstallZec } from "@/features/zec/ZecApp";
@@ -118,7 +118,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
       <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b3d91] via-[#1554b8] to-[#1d6fd8] p-5 text-white shadow-lg">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm opacity-85">Welcome back 👋</p>
+            <p className="text-sm opacity-85">Welcome back{me.full_name ? `, ${me.full_name.split(" ")[0]}` : ""} 👋</p>
             <h1 className="font-mono text-2xl font-bold tracking-tight">{me.ziva_id}</h1>
             <p className="truncate text-sm opacity-85">
               {me.school} · {me.class_name}
@@ -148,6 +148,13 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
           {fee.notYet || fee.exempt || fee.freeUntil ? "✅ Free Access" : `Fee status: ${FEE_LABEL[fee.status]}`}
         </p>
       </section>
+
+      {!me.full_name && (
+        <Card title="Add your name">
+          <p className="mb-2 text-sm text-foreground/75">ZEC now keeps each learner&apos;s name so the Director can help you quickly if you cannot sign in.</p>
+          <MyNameForm current="" />
+        </Card>
+      )}
 
       <InstallZec />
 
@@ -479,8 +486,13 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
 
       {tab === "account" && (
       <div id="account" className="grid scroll-mt-4 gap-5">
+        <Card title="My name (private)">
+          <MyNameForm current={me.full_name} />
+        </Card>
         <Card title="My account">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-foreground/60">Name</dt>
+            <dd className="font-semibold">{me.full_name || "not added yet"}</dd>
             <dt className="text-foreground/60">ZEC ID</dt>
             <dd className="font-mono font-semibold">{me.ziva_id}</dd>
             <dt className="text-foreground/60">School</dt>

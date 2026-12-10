@@ -88,13 +88,14 @@ async function build(sp: URLSearchParams): Promise<Table | null> {
   if (type === "learners") {
     const { data } = await s
       .from("zec_learners")
-      .select("ziva_id, application_no, school, school_location, status, created_at, last_login_at, fee_exempt, bece_free, paid_until, recovery_hash, zec_classes(name)")
+      .select("ziva_id, full_name, application_no, school, school_location, status, created_at, last_login_at, fee_exempt, bece_free, paid_until, recovery_hash, zec_classes(name)")
       .not("ziva_id", "is", null)
       .order("ziva_id");
     const t = (iso: string | null) =>
       iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Accra" }) : "never";
-    const rows = ((data ?? []) as unknown as { ziva_id: string; application_no: string; school: string; school_location: string; status: string; created_at: string; last_login_at: string | null; fee_exempt: boolean; bece_free: boolean; paid_until: string | null; recovery_hash: string | null; zec_classes: { name: string } | null }[]).map((r) => [
+    const rows = ((data ?? []) as unknown as { ziva_id: string; full_name: string; application_no: string; school: string; school_location: string; status: string; created_at: string; last_login_at: string | null; fee_exempt: boolean; bece_free: boolean; paid_until: string | null; recovery_hash: string | null; zec_classes: { name: string } | null }[]).map((r) => [
       r.ziva_id,
+      r.full_name || "(not added)",
       r.application_no,
       r.school + (r.school_location ? ` (${r.school_location})` : ""),
       r.zec_classes?.name ?? "",
@@ -107,9 +108,9 @@ async function build(sp: URLSearchParams): Promise<Table | null> {
     return {
       title: "Registered learners",
       subtitle: `${rows.length} learners · passwords are never stored readably: use Reset password in Admin > ZEC learners`,
-      head: ["ZEC ID", "Application no.", "School", "Class", "Status", "Registered", "Last sign-in", "Fee", "Recovery code"],
+      head: ["ZEC ID", "Name (private)", "Application no.", "School", "Class", "Status", "Registered", "Last sign-in", "Fee", "Recovery code"],
       rows,
-      widths: [70, 60, 120, 50, 40, 60, 60, 55, 40],
+      widths: [62, 85, 50, 90, 42, 35, 55, 55, 50, 35],
     };
   }
   if (type === "subjects") {

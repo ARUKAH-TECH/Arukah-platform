@@ -120,6 +120,8 @@ export async function endAllSessions(learnerId: string) {
 export type ZecLearner = {
   id: string;
   ziva_id: string;
+  /** Private: shown only to the learner and the Director, never in results or to teachers. */
+  full_name: string;
   school: string;
   status: "approved" | "suspended" | "inactive";
   class_id: string;
@@ -134,17 +136,17 @@ export const currentLearner = cache(async (): Promise<ZecLearner | null> => {
   if (!token) return null;
   const { data } = await db()
     .from("zec_sessions")
-    .select("expires_at, zec_learners(id, ziva_id, school, status, class_id, created_at, zec_classes(name), zec_academic_years(label))")
+    .select("expires_at, zec_learners(id, ziva_id, full_name, school, status, class_id, created_at, zec_classes(name), zec_academic_years(label))")
     .eq("token_hash", sha256(token))
     .maybeSingle();
   const row = data as unknown as {
     expires_at: string;
-    zec_learners: { id: string; ziva_id: string; school: string; status: string; class_id: string; created_at: string; zec_classes: { name: string }; zec_academic_years: { label: string } } | null;
+    zec_learners: { id: string; ziva_id: string; full_name: string; school: string; status: string; class_id: string; created_at: string; zec_classes: { name: string }; zec_academic_years: { label: string } } | null;
   } | null;
   if (!row?.zec_learners || new Date(row.expires_at).getTime() < Date.now()) return null;
   const l = row.zec_learners;
   if (l.status !== "approved" && l.status !== "inactive") return null;
-  return { id: l.id, ziva_id: l.ziva_id, school: l.school, status: l.status, class_id: l.class_id, class_name: l.zec_classes.name, academic_year: l.zec_academic_years.label, created_at: l.created_at };
+  return { id: l.id, ziva_id: l.ziva_id, full_name: l.full_name ?? "", school: l.school, status: l.status, class_id: l.class_id, class_name: l.zec_classes.name, academic_year: l.zec_academic_years.label, created_at: l.created_at };
 });
 
 export async function requireLearner(): Promise<ZecLearner> {
