@@ -12,6 +12,9 @@ import { aiQueue, aiTurn } from "@/server/zec/aiCheck";
 import type { DraftQuestion } from "@/features/zec/bankActions";
 import { approveSubmission, returnSubmission } from "@/features/zec/teacherAdminActions";
 import { ghanaShow, subStatus } from "@/features/zec/submissionStatus";
+import { ReviewForm } from "@/features/zec/ReviewForm";
+import { decideMatch, saveDirectorReview, setDirectorView } from "@/features/zec/reviewActions";
+import { RECOMMEND, band, criticalLabel } from "@/features/zec/rubric";
 import { officialMinutes, recommendedMinutes, zecSettings } from "@/server/zec/schedule";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { ZecNav, box } from "../../ZecNav";
@@ -57,7 +60,7 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
   const { data: sub } = await s
     .from("zec_submissions")
     .select(
-      "id, ref_no, title, instructions, status, ai_feedback, ai_checked_at, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, teacher_response_at, official_duration, duration_note, rights_confirmed, scheme_in_paper, subject_id, class_id, exam_id, question_paper_id, scheme_paper_id, zec_teachers(full_name, school, email), zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status), qp:zec_papers!zec_submissions_question_paper_id_fkey(id, storage_path), sp:zec_papers!zec_submissions_scheme_paper_id_fkey(id, storage_path)",
+      "id, ref_no, title, instructions, status, round, director_view, director_reason, director_view_round, ai_feedback, ai_checked_at, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, teacher_response_at, official_duration, duration_note, rights_confirmed, scheme_in_paper, subject_id, class_id, exam_id, question_paper_id, scheme_paper_id, zec_teachers(full_name, school, email), zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status), qp:zec_papers!zec_submissions_question_paper_id_fkey(id, storage_path), sp:zec_papers!zec_submissions_scheme_paper_id_fkey(id, storage_path)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -80,6 +83,28 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
     s.from("zec_subjects").select("id, name").eq("status", "active").order("name"),
     zecSettings(),
   ]);
+  const liveIds = (questions ?? []).filter((q) => !q.is_archived).map((q) => q.id);
+  const [{ data: revs }, { data: matches }] = await Promise.all([
+    s
+      .from("zec_reviews")
+      .select("id, round, kind, total, critical, observations, recommendation, scores, updated_at, zec_teachers(full_name, teacher_no)")
+      .eq("submission_id", id)
+      .order("round", { ascending: false })
+      .order("updated_at"),
+    liveIds.length
+      ? s
+          .from("zec_question_matches")
+          .select("id, question_id, score, status, note, q:zec_questions!zec_question_matches_question_id_fkey(label, prompt), o:zec_questions!zec_question_matches_match_id_fkey(label, prompt, exam_year, submission_id)")
+          .in("question_id", liveIds)
+          .order("score", { ascending: false })
+      : Promise.resolve({ data: [] as never[] }),
+  ]);
+  type Rv = { id: string; round: number; kind: string; total: number; critical: string[]; observations: string; recommendation: string; scores: Record<string, number>; updated_at: string; zec_teachers: { full_name: string; teacher_no: string | null } | null };
+  const reviews = (revs ?? []) as unknown as Rv[];
+  const thisRound = reviews.filter((r) => r.round === sub.round);
+  const directorRev = thisRound.find((r) => r.kind === "director") ?? null;
+  type Mt = { id: string; question_id: string; score: number; status: string; note: string; q: { label: string | null; prompt: string } | null; o: { label: string | null; prompt: string; exam_year: number | null; submission_id: string | null } | null };
+  const flagged = (matches ?? []) as unknown as Mt[];
   const queue = await aiQueue();
   const turn = aiTurn(queue, id);
   const live = (questions ?? []).filter((q) => !q.is_archived);
@@ -165,6 +190,108 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
             perDay={queue.perDay}
           />
         </div>
+      )}
+
+      <section className={`${box} mt-6`}>
+        <h2 className="font-semibold">Quality review (ZEC-EQAS, 100 marks){sub.round > 1 && ` · round ${sub.round} (corrected version)`}</h2>
+        {!thisRound.length && <p className="mt-2 text-sm text-foreground/70">No reviewer has evaluated this version yet. You can approve on your own, or score it yourself below.</p>}
+        <ul className="mt-3 flex flex-col gap-2 text-sm">
+          {thisRound.map((r) => (
+            <li key={r.id} className="rounded-lg border border-black/10 p-2 dark:border-white/10">
+              <strong>{r.kind === "senior" ? "Senior reviewer (consolidated)" : r.kind === "director" ? "You (Director)" : "Reviewer"}</strong>
+              {r.zec_teachers && ` · ${r.zec_teachers.full_name}${r.zec_teachers.teacher_no ? ` (${r.zec_teachers.teacher_no})` : ""}`} ·{" "}
+              <span className={`rounded-full px-2 py-0.5 text-xs ${band(r.total).tone}`}>
+                {r.total}/100 {band(r.total).label}
+              </span>{" "}
+              · {RECOMMEND[r.recommendation]}
+              {r.critical.length > 0 && <span className="block font-semibold text-red-700">Critical: {r.critical.map(criticalLabel).join(", ")}</span>}
+              {r.observations && <span className="block whitespace-pre-line text-foreground/80">{r.observations}</span>}
+            </li>
+          ))}
+        </ul>
+        {reviews.some((r) => r.round !== sub.round) && (
+          <details className="mt-2 text-sm">
+            <summary className="cursor-pointer">Earlier rounds</summary>
+            <ul className="mt-2 flex flex-col gap-1">
+              {reviews
+                .filter((r) => r.round !== sub.round)
+                .map((r) => (
+                  <li key={r.id}>
+                    Round {r.round} · {r.kind} · {r.total}/100 · {RECOMMEND[r.recommendation]}
+                    {r.critical.length > 0 && ` · critical: ${r.critical.map(criticalLabel).join(", ")}`}
+                  </li>
+                ))}
+            </ul>
+          </details>
+        )}
+        {reviewable && thisRound.some((r) => r.kind !== "director") && (
+          <ActionForm action={setDirectorView} submit="Record my view" className="mt-4 flex flex-col gap-2 border-t border-black/10 pt-3 text-sm dark:border-white/10" buttonClass={`${secondaryButtonClasses} self-start`}>
+            <input type="hidden" name="id" value={id} />
+            <p className="font-semibold">
+              Your view of the reviewers&apos; recommendation
+              {sub.director_view && sub.director_view_round === sub.round && (
+                <span className="font-normal"> · recorded: {sub.director_view === "agree" ? "you agree" : "you disagree"} — “{sub.director_reason}”</span>
+              )}
+            </p>
+            <div className="flex gap-3">
+              <label className="flex items-center gap-1">
+                <input type="radio" name="view" value="agree" required /> I agree
+              </label>
+              <label className="flex items-center gap-1">
+                <input type="radio" name="view" value="disagree" /> I disagree
+              </label>
+            </div>
+            <textarea name="reason" rows={2} required placeholder="Your reasons" className={fieldClasses} />
+          </ActionForm>
+        )}
+        {reviewable && (
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer font-semibold">{directorRev ? "Your own rubric score (update)" : "Score it yourself with the rubric (optional)"}</summary>
+            <div className="mt-3">
+              <ReviewForm action={saveDirectorReview} id={id} initial={directorRev} submitLabel="Save my rubric score" />
+            </div>
+          </details>
+        )}
+        <p className="mt-3 text-xs text-foreground/60">
+          Approval is blocked while any critical defect is recorded for this version. ZEC approval is ZEC&apos;s own quality check, not GES, NaCCA or WAEC approval.
+        </p>
+      </section>
+
+      {flagged.length > 0 && (
+        <section className={`${box} mt-6`}>
+          <h2 className="font-semibold">Possible repeated questions ({flagged.filter((m) => m.status === "open").length} to check)</h2>
+          <p className="mt-1 text-sm text-foreground/70">
+            The computer found questions worded like ones already in the bank. A flag is not a decision: you decide. Pairs 85% alike or more must be decided
+            before approval.
+          </p>
+          <ul className="mt-3 flex flex-col gap-3 text-sm">
+            {flagged.map((m) => (
+              <li key={m.id} className="rounded-lg border border-black/10 p-2 dark:border-white/10">
+                <p className="font-semibold">
+                  {m.q?.label || "?"} · {Math.round(Number(m.score) * 100)}% alike · {m.status === "open" ? "not decided" : m.status.replace("_", " ")}
+                </p>
+                <p className="line-clamp-3">This paper: {m.q?.prompt}</p>
+                <p className="line-clamp-3 text-foreground/75">
+                  Bank{m.o?.exam_year ? ` (${m.o.exam_year})` : ""}: {m.o?.prompt}
+                </p>
+                <form action={decideMatch} className="mt-1 flex flex-wrap gap-1">
+                  <input type="hidden" name="id" value={m.id} />
+                  <input type="hidden" name="back" value={`/admin/zec/submissions/${id}`} />
+                  {[
+                    ["exact", "Exact repeat"],
+                    ["similar", "Similar question"],
+                    ["concept", "Same concept"],
+                    ["not_related", "Not related"],
+                  ].map(([v, l]) => (
+                    <button key={v} name="status" value={v} className="rounded-full border border-black/15 px-3 py-1 text-xs dark:border-white/15">
+                      {l}
+                    </button>
+                  ))}
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {reviewable && (

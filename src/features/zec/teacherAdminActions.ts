@@ -6,6 +6,7 @@ import { requireAdmin } from "@/server/auth";
 import { db, hashSecret, logActivity, randomCode } from "@/server/zec/core";
 import { endAllTeacherSessions, mailTeacher, notifyTeacher, submissionEvent } from "@/server/zec/teacher";
 import { ROLE_LABEL } from "@/features/zec/teacherPolicy";
+import { criticalLabel } from "@/features/zec/rubric";
 import { importQuestions, type DraftQuestion } from "@/features/zec/bankActions";
 import { findSlot, officialMinutes, recommendedMinutes, showTime, zecSettings, type Rates } from "@/server/zec/schedule";
 
@@ -249,12 +250,40 @@ export async function approveSimple(input: { id: string; items: DraftQuestion[];
   return approveCore(input.id, cat.id, input.comment ?? "");
 }
 
+/**
+ * ZEC-EQAS rules before approval: no unresolved critical defect; when reviewers have reported, the
+ * Director records agree/disagree with reasons, consistently; near-identical questions are checked by a person.
+ */
+async function qualityGate(id: string, round: number, view: string | null, viewRound: number | null): Promise<string | null> {
+  const s = db();
+  const { data: revs } = await s.from("zec_reviews").select("kind, total, critical, recommendation").eq("submission_id", id).eq("round", round);
+  const all = revs ?? [];
+  const crit = [...new Set(all.flatMap((r) => (r.critical as string[]) ?? []))];
+  if (crit.length) return `A critical defect is recorded (${crit.map(criticalLabel).join(", ")}). Return the paper for correction; it cannot be approved until a corrected version is reviewed without critical defects.`;
+  const reviewers = all.filter((r) => r.kind !== "director");
+  if (reviewers.length) {
+    if (!view || viewRound !== round) return "Reviewers have evaluated this paper. Record whether you agree or disagree with their recommendation, with your reasons (Quality review box), before deciding.";
+    const senior = reviewers.find((r) => r.kind === "senior");
+    const votes = reviewers.filter((r) => r.kind === "review");
+    const rec = senior?.recommendation ?? (votes.filter((r) => r.recommendation === "approve").length * 2 > votes.length ? "approve" : "not approve");
+    if (view === "agree" && rec !== "approve")
+      return "You agreed with the reviewers, who did not recommend approval. Return it for correction, or record that you disagree (with reasons) before approving.";
+  }
+  const { data: qs } = await s.from("zec_questions").select("id").eq("submission_id", id).eq("is_archived", false);
+  const qids = (qs ?? []).map((q) => q.id);
+  if (qids.length) {
+    const { count } = await s.from("zec_question_matches").select("id", { count: "exact", head: true }).in("question_id", qids).eq("status", "open").gte("score", 0.85);
+    if (count) return `${count} question(s) look almost identical to questions already in the bank. Check them in "Possible repeated questions" and decide each one before approving.`;
+  }
+  return null;
+}
+
 async function approveCore(id: string, categoryId: string, comment: string): Promise<{ error?: string; examId?: string }> {
   if (!UUID.test(id) || !UUID.test(categoryId)) return { error: "Choose the examination category." };
   const s = db();
   const { data: sub } = await s
     .from("zec_submissions")
-    .select("id, ref_no, teacher_id, subject_id, class_id, title, instructions, preferred_start, preferred_duration, proposed_start, question_paper_id, scheme_paper_id, scheme_in_paper, status, ai_checked_at")
+    .select("id, ref_no, teacher_id, subject_id, class_id, title, instructions, preferred_start, preferred_duration, proposed_start, question_paper_id, scheme_paper_id, scheme_in_paper, status, ai_checked_at, round, director_view, director_view_round")
     .eq("id", id)
     .maybeSingle();
   if (!sub || !REVIEWABLE.includes(sub.status)) return { error: "This submission is not waiting for review." };
@@ -262,6 +291,8 @@ async function approveCore(id: string, categoryId: string, comment: string): Pro
   if (!sub.ai_checked_at) return { error: "Check this paper with ChatGPT first and save the feedback (purple box at the top)." };
   if (!sub.question_paper_id || (!sub.scheme_paper_id && !sub.scheme_in_paper))
     return { error: "Both the question paper and the marking scheme are needed before approval." };
+  const gate = await qualityGate(id, sub.round, sub.director_view, sub.director_view_round);
+  if (gate) return { error: gate };
   const { data: year } = await s.from("zec_academic_years").select("id").eq("is_active", true).maybeSingle();
   if (!year) return { error: "Activate an academic year first (Overview & codes)." };
 

@@ -33,6 +33,25 @@ async function alertAdmin(message: string) {
   await db().from("zec_admin_alerts").insert({ message: message.slice(0, 500) });
 }
 
+/** Tells the active reviewers of the subject (not the author) that a paper is waiting. */
+async function notifyReviewers(subjectId: string, authorId: string, submissionId: string, title: string, again: boolean) {
+  const s = db();
+  const { data: subj } = await s.from("zec_subjects").select("maths_science").eq("id", subjectId).maybeSingle();
+  // Mathematics/Science reviewers cover both subjects, as for submitting.
+  const subjectIds = subj?.maths_science
+    ? ((await s.from("zec_subjects").select("id").eq("maths_science", true).eq("status", "active")).data ?? []).map((x) => x.id)
+    : [subjectId];
+  const { data: links } = await s.from("zec_teacher_subjects").select("teacher_id").in("subject_id", subjectIds);
+  const ids = [...new Set((links ?? []).map((l) => l.teacher_id as string))].filter((x) => x !== authorId);
+  if (!ids.length) return;
+  const { data: reviewers } = await s.from("zec_teachers").select("id, roles").in("id", ids).eq("status", "approved");
+  for (const r of reviewers ?? []) {
+    const roles = (r.roles as string[] | null) ?? [];
+    if (!roles.includes("subject_reviewer") && !roles.includes("senior_reviewer")) continue;
+    await notifyTeacher(r.id, `${again ? "Corrected paper" : "New paper"} to review: ${title}`, "A paper in your subject is waiting for your evaluation.", `/zec/teacher/reviews/${submissionId}`);
+  }
+}
+
 // ---------- applying and signing in
 
 export async function applyAsTeacher(_: TState, f: FormData): Promise<TState> {
@@ -267,9 +286,9 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
   if (!cls) return { error: "Choose the class: B7, B8 or B9." };
   if (duration !== null && (!Number.isInteger(duration) || duration < 5 || duration > 600)) return { error: "Duration must be between 5 and 600 minutes." };
 
-  let row: { id: string; ref_no: string; status: string; submitted_at: string | null; question_paper_id: string | null; scheme_paper_id: string | null } | null = null;
+  let row: { id: string; ref_no: string; status: string; submitted_at: string | null; question_paper_id: string | null; scheme_paper_id: string | null; round?: number } | null = null;
   if (UUID.test(id)) {
-    const { data } = await s.from("zec_submissions").select("id, ref_no, status, submitted_at, question_paper_id, scheme_paper_id, teacher_id").eq("id", id).maybeSingle();
+    const { data } = await s.from("zec_submissions").select("id, ref_no, status, submitted_at, question_paper_id, scheme_paper_id, teacher_id, round").eq("id", id).maybeSingle();
     if (!data || data.teacher_id !== me.id) return { error: "Submission not found." };
     if (!EDITABLE.includes(data.status)) return { error: "This submission is with the administrator and cannot be changed now." };
     row = data;
@@ -362,6 +381,10 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
       ...fields,
       status: again ? "resubmitted" : "pending_review",
       submitted_at: row.submitted_at ?? now,
+      // A corrected version is a new review round: reviewers score it afresh.
+      round: again ? (row.round ?? 1) + 1 : (row.round ?? 1),
+      director_view: null,
+      director_reason: "",
       admin_comment: "",
       proposed_start: slot.start.toISOString(),
       proposed_reason: slot.reason,
@@ -380,6 +403,7 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
     );
   }
   await alertAdmin(`Teacher examination ${again ? "resubmitted" : "submitted"}: "${title}" (${row.ref_no}).`);
+  await notifyReviewers(subjectId, me.id, row.id, title, again);
   revalidatePath("/zec/teacher", "layout");
   redirect(`/zec/teacher/submissions/${row.id}`);
 }

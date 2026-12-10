@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/server/zec/core";
-import { allowedSubjects, requireTeacher } from "@/server/zec/teacher";
+import { allowedSubjects, isReviewer, requireTeacher } from "@/server/zec/teacher";
 
 export const metadata: Metadata = { title: "Teacher" };
 export const dynamic = "force-dynamic";
@@ -25,7 +25,8 @@ export default async function TeacherHome() {
         <div>
           <h1 className="text-xl font-bold tracking-tight">{me.full_name}</h1>
           <p className="text-sm text-foreground/70">
-            Teacher{me.teacher_no && <span className="font-mono"> · {me.teacher_no}</span>}
+            {me.roles.map((r) => ({ subject_teacher: "Subject Teacher", subject_reviewer: "Subject Reviewer", senior_reviewer: "Senior Subject Reviewer" })[r] ?? r).join(" · ")}
+            {me.teacher_no && <span className="font-mono"> · {me.teacher_no}</span>}
           </p>
         </div>
         <details className="relative">
@@ -37,6 +38,17 @@ export default async function TeacherHome() {
             <Link href="/zec/teacher/submissions" className={item}>
               <span>📋 My submissions &amp; messages</span>
               {((unread ?? 0) > 0 || (returned ?? 0) > 0) && <span className="rounded-full bg-red-600 px-2 text-xs text-white">{(unread ?? 0) || returned}</span>}
+            </Link>
+            {isReviewer(me) && me.status === "approved" && (
+              <Link href="/zec/teacher/reviews" className={item}>
+                🔎 Review submissions
+              </Link>
+            )}
+            <Link href="/zec/teacher/contribution" className={item}>
+              🏅 My contribution &amp; appreciation
+            </Link>
+            <Link href="/zec/teacher/policy" className={item}>
+              📄 Teachers&apos; policy
             </Link>
             <Link href="/zec/teacher/monitor" className={item}>
               📡 Live monitor
