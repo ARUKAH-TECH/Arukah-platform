@@ -6,7 +6,12 @@ import { LoginForm, button } from "@/features/zec/forms";
 import { Card } from "./Card";
 import { InstallZec } from "@/features/zec/ZecApp";
 
-export const metadata: Metadata = { title: { absolute: "ZIVA EXAMINATION CONSULT (ZEC): Sign in" } };
+export const metadata: Metadata = {
+  title: { absolute: "ZIVA EXAMINATION CONSULT (ZEC): BECE mock exams and practice for JHS learners" },
+  description: "Online class tests, BECE mock examinations, past questions and topic practice for JHS 1–3 learners in Ghana. Sign in or register with ZIVA EXAMINATION CONSULT.",
+  alternates: { canonical: "/zec" },
+  robots: { index: true, follow: true },
+};
 
 const CATEGORIES = ["Class Tests", "Weekly Assessments", "Monthly Examinations", "Mock Examinations", "BECE Practice Examinations"];
 const BENEFITS = [

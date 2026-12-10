@@ -9,7 +9,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/zec/policies/[key]">): Promise<Metadata> {
-  return { title: policyByKey((await params).key)?.title ?? "ZEC policy" };
+  const key = (await params).key;
+  return { title: policyByKey(key)?.title ?? "ZEC policy", alternates: { canonical: `/zec/policies/${key}` }, robots: { index: true, follow: true } };
 }
 
 export default async function PolicyPage({ params }: PageProps<"/zec/policies/[key]">) {
