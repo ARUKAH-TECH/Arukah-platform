@@ -5,8 +5,9 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { newReferral, promoteLearner, revokeReferral, setLearnerStatus } from "@/features/zec/adminActions";
 import { setBeceFree, setFeeExempt } from "@/features/zec/feeAdminActions";
-import { deleteLearner } from "@/features/zec/deleteActions";
+import { resetLearnerPassword } from "@/features/zec/requestActions";
 import { ActionForm } from "@/features/zec/ActionForm";
+import { deleteLearner } from "@/features/zec/deleteActions";
 import { ZecNav, box, when } from "../ZecNav";
 
 export const metadata: Metadata = { title: "ZEC learners" };
@@ -100,6 +101,9 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
                   <input type="hidden" name="on" value={r.fee_exempt ? "0" : "1"} />
                   <button className={secondaryButtonClasses}>{r.fee_exempt ? "Make paying" : "Make free (no fee)"}</button>
                 </form>
+                <ActionForm action={resetLearnerPassword} submit="🔑 Reset password" className="flex flex-col" buttonClass={secondaryButtonClasses}>
+                  <input type="hidden" name="id" value={r.id} />
+                </ActionForm>
                 <form action={setBeceFree}>
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="on" value={r.bece_free ? "0" : "1"} />

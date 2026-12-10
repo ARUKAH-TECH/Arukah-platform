@@ -141,3 +141,25 @@ export async function markAlertsRead() {
   await db().from("zec_admin_alerts").update({ read_at: new Date().toISOString() }).is("read_at", null);
   revalidatePath("/admin/zec", "layout");
 }
+
+/**
+ * Admin: gives a learner a new temporary password straight away (shown once to the Director, never stored in clear).
+ * The learner signs in with it and should change it in My account. All their open sessions are ended.
+ */
+export async function resetLearnerPassword(_: { error?: string; ok?: string } | undefined, f: FormData): Promise<{ error?: string; ok?: string }> {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return { error: "Unknown learner." };
+  const s = db();
+  const { data: l } = await s.from("zec_learners").select("ziva_id, status").eq("id", id).maybeSingle();
+  if (!l?.ziva_id) return { error: "Unknown learner." };
+  // Easy to read out and type on a phone: 6 characters without 0/O or 1/I.
+  const temp = randomCode(6);
+  await s.from("zec_learners").update({ password_hash: await hashSecret(temp) }).eq("id", id);
+  await endAllSessions(id);
+  // Clear failed sign-in counts so the learner is not locked out.
+  await s.from("zec_login_attempts").delete().eq("key", `login:${l.ziva_id}`);
+  await notify(id, "Your password was reset", "ZIVA gave you a new password. Please change it in My account to one you will remember.");
+  await logActivity(id, "admin", "password reset by the Director");
+  return { ok: `New password for ${l.ziva_id}: ${temp}  (shown only now: give it to the learner)` };
+}
