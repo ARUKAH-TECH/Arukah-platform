@@ -27,13 +27,16 @@ export default async function ZecBank({ searchParams }: PageProps<"/admin/zec/ba
   const showArchived = sp.archived === "1";
   let query = s
     .from("zec_questions")
-    .select("id, class_id, subject_id, strand, sub_strand, topic, qtype, parent_id, label, sort, prompt, options, answer, marks, is_drawing, image_path, marking_points, model_answer, explanation, is_archived")
+    .select("id, class_id, subject_id, strand, sub_strand, topic, qtype, parent_id, label, sort, prompt, options, answer, marks, is_drawing, image_path, marking_points, model_answer, explanation, is_archived, collection, difficulty, source, paper_section, exam_year, year_verified, review_status")
     .eq("class_id", classId)
     .eq("subject_id", subjectId)
     .order("sort")
     .limit(1000);
   if (!showArchived) query = query.eq("is_archived", false);
-  const { data } = classId && subjectId ? await query : { data: [] };
+  const [{ data }, { data: topics }] = await Promise.all([
+    classId && subjectId ? query : Promise.resolve({ data: [] as never[] }),
+    s.from("zec_curriculum").select("strand, sub_strand, topic").eq("subject_id", subjectId || "00000000-0000-0000-0000-000000000000").eq("is_active", true).order("sort"),
+  ]);
   const rows = (data ?? []) as (EditableQuestion & { id: string; is_archived: boolean })[];
   const editing = rows.find((r) => r.id === editId);
   const blank: EditableQuestion = {
@@ -102,7 +105,7 @@ export default async function ZecBank({ searchParams }: PageProps<"/admin/zec/ba
       <section className={`${box} mt-6`}>
         <h2 className="font-semibold">{editing ? `Edit question ${editing.label}` : "Add a question"}</h2>
         <div className="mt-3">
-          <QuestionEditor key={editing?.id ?? "new"} q={editing ?? blank} classes={classes ?? []} subjects={subjects ?? []} parents={parents.filter((p) => p.id !== editing?.id)} />
+          <QuestionEditor key={editing?.id ?? "new"} q={editing ?? blank} classes={classes ?? []} subjects={subjects ?? []} parents={parents.filter((p) => p.id !== editing?.id)} topics={topics ?? []} />
         </div>
         {editing && (
           <Link href={base} className="mt-3 inline-block text-sm underline">

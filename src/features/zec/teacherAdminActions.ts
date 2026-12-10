@@ -389,6 +389,8 @@ async function approveCore(id: string, categoryId: string, comment: string): Pro
     .eq("id", id);
   await s.from("zec_questions").update({ exam_year: opens.getUTCFullYear() }).eq("submission_id", id).is("exam_year", null);
   await submissionEvent(id, "admin", "approved", comment, { exam: exam.id, opens: opens.toISOString(), minutes: len.minutes });
+  // The paper's questions are now approved ZEC questions (kept out of practice until the examination's results are released).
+  await s.from("zec_questions").update({ review_status: "approved", collection: "official" }).eq("submission_id", id).eq("review_status", "draft");
   await notifyTeacher(
     sub.teacher_id,
     `Approved: ${sub.title}`,

@@ -130,6 +130,19 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
 
       <InstallZec />
 
+      <Link
+        href="/zec/learn"
+        className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#0b3d91] to-[#1d6fd8] p-4 text-white shadow-md"
+      >
+        <span>
+          <span className="block text-lg font-bold">📚 Learn &amp; practise</span>
+          <span className="block text-sm opacity-90">Past questions, topic practice, quizzes, timed tests and your progress</span>
+        </span>
+        <span className="text-2xl" aria-hidden="true">
+          →
+        </span>
+      </Link>
+
       <nav className="grid grid-cols-2 gap-3" aria-label="My ZEC">
         {(
           [
