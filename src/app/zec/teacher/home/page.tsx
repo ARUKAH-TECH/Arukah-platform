@@ -44,6 +44,11 @@ export default async function TeacherHome() {
                 🔎 Review submissions
               </Link>
             )}
+            {me.status === "approved" && (
+              <Link href="/zec/teacher/bank" className={item}>
+                📚 Question bank (my subject)
+              </Link>
+            )}
             <Link href="/zec/teacher/contribution" className={item}>
               🏅 My contribution &amp; appreciation
             </Link>
@@ -95,6 +100,33 @@ export default async function TeacherHome() {
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">
           {me.status !== "approved" ? "Your account is deactivated, so you cannot submit." : "No subjects have been given to you yet."}
         </p>
+      )}
+
+      {me.status === "approved" && subjects.length > 0 && (
+        <div className="grid grid-cols-2 gap-3">
+          <Link href="/zec/teacher/bank" className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl bg-emerald-100 p-3 text-center font-semibold text-emerald-950 shadow-sm">
+            <span className="text-3xl" aria-hidden="true">
+              📚
+            </span>
+            Question bank
+            <span className="text-xs font-normal">BECE, past mocks, approved and upcoming papers</span>
+          </Link>
+          {isReviewer(me) ? (
+            <Link href="/zec/teacher/reviews" className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl bg-amber-100 p-3 text-center font-semibold text-amber-950 shadow-sm">
+              <span className="text-3xl" aria-hidden="true">
+                🔎
+              </span>
+              Review submissions
+            </Link>
+          ) : (
+            <Link href="/zec/teacher/contribution" className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl bg-violet-100 p-3 text-center font-semibold text-violet-950 shadow-sm">
+              <span className="text-3xl" aria-hidden="true">
+                🏅
+              </span>
+              My contribution
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );
