@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export type ZecTab = "overview" | "applications" | "learners" | "requests" | "teachers" | "submissions" | "fees" | "appreciation" | "curriculum" | "practice" | "comments" | "bank" | "exams" | "marking" | "monitor" | "settings";
+export type ZecTab = "overview" | "applications" | "learners" | "requests" | "teachers" | "submissions" | "fees" | "appreciation" | "curriculum" | "practice" | "media" | "comments" | "bank" | "exams" | "marking" | "monitor" | "settings";
 
 type Item = { id: ZecTab; label: string; href: string };
 
@@ -15,6 +15,7 @@ const MORE: Item[] = [
   { id: "learners", label: "🎓 Learners", href: "/admin/zec/learners" },
   { id: "teachers", label: "👩🏾‍🏫 Teachers", href: "/admin/zec/teachers" },
   { id: "bank", label: "📚 Question bank", href: "/admin/zec/bank" },
+  { id: "media", label: "🖼️ Media library", href: "/admin/zec/media" },
   { id: "monitor", label: "📡 Live monitoring", href: "/admin/zec/monitor" },
   { id: "fees", label: "💰 Fees & money raised", href: "/admin/zec/fees" },
   { id: "appreciation", label: "🏅 Finance & teacher appreciation", href: "/admin/zec/appreciation" },

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db, requireLearner } from "@/server/zec/core";
-import { COLLECTION_LABEL, answerText, appearance, imageLinks, pastAppearances } from "@/server/zec/practice";
+import { COLLECTION_LABEL, answerText, appearance, imageLinks, mediaFor, pastAppearances } from "@/server/zec/practice";
+import { ZoomImage } from "@/features/zec/ZoomImage";
 import { PracticeRunner, type RunQ } from "@/features/zec/PracticeRunner";
 import { startChosen, toggleSaved } from "@/features/zec/practiceActions";
 import { Card } from "../../../Card";
@@ -47,7 +48,7 @@ export default async function PracticeSet({ params }: PageProps<"/zec/learn/set/
   const parentIds = [...new Set(qs.map((q) => q.parent_id).filter((x): x is string => Boolean(x)))];
   const { data: parents } = parentIds.length ? await s.from("zec_questions").select("id, label, prompt").in("id", parentIds) : { data: [] };
   const parentOf = new Map((parents ?? []).map((p) => [p.id, `${p.label ? `${p.label}. ` : ""}${p.prompt}`]));
-  const imgs = await imageLinks(qs.map((q) => q.image_path));
+  const [imgs, media] = await Promise.all([imageLinks(qs.map((q) => q.image_path)), mediaFor(qs.map((q) => q.id))]);
   const { data: answers } = await s.from("zec_practice_answers").select("question_id, choice, answer_text, is_correct, marks_awarded").eq("set_id", set.id);
   const ans = new Map((answers ?? []).map((a) => [a.question_id, a]));
   const badge = (q: Q) => [COLLECTION_LABEL[q.collection], appearance(q)].filter(Boolean).join(" · ");
@@ -63,6 +64,8 @@ export default async function PracticeSet({ params }: PageProps<"/zec/learn/set/
       marks: Number(q.marks),
       isDrawing: q.is_drawing,
       image: q.image_path ? (imgs.get(q.image_path) ?? null) : null,
+      pictures: media.get(q.id)?.pictures ?? [],
+      optionPictures: media.get(q.id)?.options ?? {},
       badge: badge(q),
     }));
     return (
@@ -122,6 +125,14 @@ export default async function PracticeSet({ params }: PageProps<"/zec/learn/set/
               </p>
               {q.parent_id && parentOf.get(q.parent_id) && <p className="mt-1 whitespace-pre-line text-foreground/70">{parentOf.get(q.parent_id)}</p>}
               <p className="mt-1 whitespace-pre-line">{q.prompt}</p>
+              {(q.image_path || (media.get(q.id)?.pictures ?? []).length > 0) && (
+                <div className="mt-2 flex flex-wrap gap-3">
+                  {q.image_path && imgs.get(q.image_path) && <ZoomImage src={imgs.get(q.image_path)!} alt="Picture for this question" />}
+                  {(media.get(q.id)?.pictures ?? []).map((p) => (
+                    <ZoomImage key={p.url} src={p.url} alt={p.alt} caption={p.caption} />
+                  ))}
+                </div>
+              )}
               <p className={`mt-2 font-semibold ${a?.is_correct === true ? "text-green-800" : a?.is_correct === false ? "text-red-700" : "text-foreground/80"}`}>
                 {a?.is_correct === true ? "✅" : a?.is_correct === false ? "❌" : "📘"} Your answer: {given || "(no answer)"}
               </p>

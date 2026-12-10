@@ -177,3 +177,28 @@ export async function pickQuestions(learnerId: string, f: Filters, count: number
   const done = shuffle(ids.filter((x) => right.has(x)));
   return [...fresh, ...wrong, ...done].slice(0, count);
 }
+
+export type QMedia = { pictures: { url: string; caption: string; alt: string }[]; options: Record<number, string> };
+
+/** Approved library pictures for questions (question pictures and picture answer options), with short-lived links. */
+export async function mediaFor(questionIds: string[]): Promise<Map<string, QMedia>> {
+  const out = new Map<string, QMedia>();
+  if (!questionIds.length) return out;
+  const { data } = await db()
+    .from("zec_question_media")
+    .select("question_id, caption, option_index, sort, zec_media!inner(title, storage_path, status)")
+    .in("question_id", questionIds)
+    .eq("zec_media.status", "approved")
+    .order("sort");
+  const rows = (data ?? []) as unknown as { question_id: string; caption: string; option_index: number | null; zec_media: { title: string; storage_path: string } }[];
+  const links = await imageLinks(rows.map((r) => r.zec_media.storage_path));
+  for (const r of rows) {
+    const url = links.get(r.zec_media.storage_path);
+    if (!url) continue;
+    const m = out.get(r.question_id) ?? { pictures: [], options: {} };
+    if (r.option_index === null) m.pictures.push({ url, caption: r.caption, alt: r.caption || r.zec_media.title || "Picture for this question" });
+    else m.options[r.option_index] = url;
+    out.set(r.question_id, m);
+  }
+  return out;
+}

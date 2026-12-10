@@ -114,48 +114,61 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm text-foreground/60">
-            {me.school} · {me.class_name}
-          </p>
-          <h1 className="font-mono text-2xl font-bold tracking-tight">{me.ziva_id}</h1>
+      {/* Header card: who I am and my access status at a glance. */}
+      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b3d91] via-[#1554b8] to-[#1d6fd8] p-5 text-white shadow-lg">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm opacity-85">Welcome back 👋</p>
+            <h1 className="font-mono text-2xl font-bold tracking-tight">{me.ziva_id}</h1>
+            <p className="truncate text-sm opacity-85">
+              {me.school} · {me.class_name}
+            </p>
+          </div>
+          <form action={logout}>
+            <button type="submit" className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold backdrop-blur">
+              Sign out
+            </button>
+          </form>
         </div>
-        <form action={logout}>
-          <button type="submit" className="rounded-full border border-black/15 px-4 py-2 text-sm font-semibold dark:border-white/20">
-            Sign out
-          </button>
-        </form>
-      </div>
+        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          {(
+            [
+              ["Open now", available.length + ongoing.length],
+              ["Coming up", upcoming.length],
+              ["Results", released.length],
+            ] as const
+          ).map(([l, n]) => (
+            <div key={l} className="rounded-2xl bg-white/15 px-2 py-2">
+              <p className="text-xl font-bold tabular-nums">{n}</p>
+              <p className="text-[11px] opacity-90">{l}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 inline-block rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#0b3d91]">
+          {fee.notYet || fee.exempt || fee.freeUntil ? "✅ Free Access" : `Fee status: ${FEE_LABEL[fee.status]}`}
+        </p>
+      </section>
 
       <InstallZec />
 
-      <Link
-        href="/zec/learn"
-        className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#0b3d91] to-[#1d6fd8] p-4 text-white shadow-md"
-      >
-        <span>
-          <span className="block text-lg font-bold">📚 Learn &amp; practise</span>
-          <span className="block text-sm opacity-90">Past questions, topic practice, quizzes, timed tests and your progress</span>
-        </span>
-        <span className="text-2xl" aria-hidden="true">
-          →
-        </span>
-      </Link>
-
-      <nav className="grid grid-cols-2 gap-3" aria-label="My ZEC">
+      {/* Main menu: big, colourful, easy to tap. */}
+      <nav className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="My ZEC">
         {(
           [
-            ["announcements", "📢", "Announcements", unread ? String(unread) : ""],
-            ["exams", "📝", "Take exams", available.length + ongoing.length ? String(available.length + ongoing.length) : ""],
-            ["results", "📊", "Results", ""],
-            ["invite", "🎟️", "Invite link", ""],
+            ["/zec/home?tab=exams", "exams", "📝", "Take exams", available.length + ongoing.length ? String(available.length + ongoing.length) : "", "bg-indigo-100 text-indigo-950"],
+            ["/zec/learn", "learn", "📚", "Learn & practise", "", "bg-emerald-100 text-emerald-950"],
+            ["/zec/home?tab=results", "results", "📊", "My results", "", "bg-amber-100 text-amber-950"],
+            ["/zec/home?tab=announcements", "announcements", "📢", "Announcements", unread ? String(unread) : "", "bg-sky-100 text-sky-950"],
+            ["/zec/home?tab=invite", "invite", "🎟️", "Invite a friend", "", "bg-violet-100 text-violet-950"],
+            ["/zec/home?tab=account", "account", "👤", "My account", "", "bg-slate-200 text-slate-900"],
           ] as const
-        ).map(([id, icon, label, badge]) => (
+        ).map(([href, id, icon, label, badge, tone]) => (
           <Link
             key={id}
-            href={`/zec/home?tab=${id}`}
-            className={`relative flex flex-col items-center justify-center gap-1 rounded-2xl p-4 text-center font-semibold shadow-sm ${tab === id ? "bg-[#0b3d91] text-white" : "bg-white dark:bg-zinc-900"}`}
+            href={href}
+            className={`relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl p-3 text-center font-semibold shadow-sm transition ${
+              tab === id ? "bg-[#0b3d91] text-white ring-2 ring-[#0b3d91] ring-offset-2 dark:ring-offset-zinc-950" : tone
+            }`}
           >
             <span className="text-3xl" aria-hidden="true">
               {icon}
@@ -165,11 +178,6 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
           </Link>
         ))}
       </nav>
-      <p className="text-right text-sm">
-        <Link href="/zec/home?tab=account" className={`underline ${tab === "account" ? "font-bold" : ""}`}>
-          👤 My account, password &amp; comments
-        </Link>
-      </p>
 
       {me.status === "inactive" && (
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">

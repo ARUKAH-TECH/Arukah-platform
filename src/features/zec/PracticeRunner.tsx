@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { answerInstant, finishSet, type Feedback } from "@/features/zec/practiceActions";
+import { ZoomImage } from "@/features/zec/ZoomImage";
 
 export type RunQ = {
   id: string;
@@ -14,6 +15,8 @@ export type RunQ = {
   marks: number;
   isDrawing: boolean;
   image: string | null;
+  pictures?: { url: string; caption: string; alt: string }[];
+  optionPictures?: Record<number, string>;
   badge: string;
 };
 
@@ -30,11 +33,13 @@ function Question({ q, choice, text, setChoice, setText, locked }: { q: RunQ; ch
         {q.label && <strong>{q.label}. </strong>}
         {q.prompt}
       </p>
-      {q.image && (
-        <a href={q.image} target="_blank" rel="noopener noreferrer">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={q.image} alt="Picture for this question (tap to enlarge)" className="max-h-80 w-auto rounded-lg border border-black/10" />
-        </a>
+      {(q.image || (q.pictures ?? []).length > 0) && (
+        <div className="flex flex-wrap gap-3">
+          {q.image && <ZoomImage src={q.image} alt="Picture for this question (tap to enlarge)" />}
+          {(q.pictures ?? []).map((p) => (
+            <ZoomImage key={p.url} src={p.url} alt={p.alt} caption={p.caption} />
+          ))}
+        </div>
       )}
       {q.isDrawing || q.qtype === "practical" ? (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
@@ -48,6 +53,7 @@ function Question({ q, choice, text, setChoice, setText, locked }: { q: RunQ; ch
               <input type="radio" name={`q-${q.id}`} checked={choice === String(i)} disabled={locked} onChange={() => setChoice(String(i))} className="mt-1 h-5 w-5" />
               <span>
                 <strong>{String.fromCharCode(65 + i)}.</strong> {o}
+                {q.optionPictures?.[i] && <ZoomImage src={q.optionPictures[i]} alt={`Option ${String.fromCharCode(65 + i)}`} className="mt-1" />}
               </span>
             </label>
           ))}
