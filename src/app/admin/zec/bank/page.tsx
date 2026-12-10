@@ -6,6 +6,7 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { archiveQuestion } from "@/features/zec/bankActions";
 import { QuestionEditor, type EditableQuestion } from "@/features/zec/QuestionEditor";
+import { QuestionPictures } from "@/features/zec/MediaForms";
 import { ZecNav, box } from "../ZecNav";
 
 export const metadata: Metadata = { title: "ZEC question bank" };
@@ -39,6 +40,25 @@ export default async function ZecBank({ searchParams }: PageProps<"/admin/zec/ba
   ]);
   const rows = (data ?? []) as (EditableQuestion & { id: string; is_archived: boolean })[];
   const editing = rows.find((r) => r.id === editId);
+  // Pictures from the media library for the question being edited.
+  const [{ data: att }, { data: lib }] = editing
+    ? await Promise.all([
+        s.from("zec_question_media").select("media_id, caption, option_index, zec_media(title, status, storage_path)").eq("question_id", editing.id).order("sort"),
+        s.from("zec_media").select("id, title, status, storage_path").neq("status", "rejected").or(`subject_id.eq.${/^[0-9a-f-]{36}$/.test(subjectId) ? subjectId : "00000000-0000-0000-0000-000000000000"},subject_id.is.null`).order("created_at", { ascending: false }).limit(200),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const sign = async (p: string) => (await s.storage.from("zec-files").createSignedUrl(p, 3600)).data?.signedUrl ?? null;
+  const pictures = await Promise.all(
+    ((att ?? []) as unknown as { media_id: string; caption: string; option_index: number | null; zec_media: { title: string; status: string; storage_path: string } }[]).map(async (a) => ({
+      media_id: a.media_id,
+      caption: a.caption,
+      option_index: a.option_index,
+      title: a.zec_media.title,
+      status: a.zec_media.status,
+      url: await sign(a.zec_media.storage_path),
+    })),
+  );
+  const library = ((lib ?? []) as { id: string; title: string; status: string }[]).map((m) => ({ id: m.id, title: m.title, status: m.status, url: null }));
   const blank: EditableQuestion = {
     class_id: classId,
     subject_id: subjectId,
@@ -106,6 +126,12 @@ export default async function ZecBank({ searchParams }: PageProps<"/admin/zec/ba
         <h2 className="font-semibold">{editing ? `Edit question ${editing.label}` : "Add a question"}</h2>
         <div className="mt-3">
           <QuestionEditor key={editing?.id ?? "new"} q={editing ?? blank} classes={classes ?? []} subjects={subjects ?? []} parents={parents.filter((p) => p.id !== editing?.id)} topics={topics ?? []} />
+          {editing && (
+            <div className="mt-4 border-t border-black/10 pt-3 dark:border-white/10">
+              <p className="text-sm font-semibold">More pictures for this question</p>
+              <QuestionPictures questionId={editing.id!} attached={pictures} library={library} />
+            </div>
+          )}
         </div>
         {editing && (
           <Link href={base} className="mt-3 inline-block text-sm underline">
