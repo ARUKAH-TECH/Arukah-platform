@@ -68,11 +68,23 @@ export async function saveQuestion(_: BankState, f: FormData): Promise<BankState
     marking_points: text(f, "marking_points").slice(0, 6000),
     model_answer: text(f, "model_answer").slice(0, 6000),
     explanation: text(f, "explanation").slice(0, 6000),
+    collection: ["past", "official", "ai"].includes(text(f, "collection")) ? text(f, "collection") : "official",
+    difficulty: ["easy", "intermediate", "difficult"].includes(text(f, "difficulty")) ? text(f, "difficulty") : null,
+    source: text(f, "source").slice(0, 80),
+    paper_section: text(f, "paper_section").slice(0, 60),
+    exam_year: /^(19|20)\d{2}$/.test(text(f, "exam_year")) ? Number(text(f, "exam_year")) : null,
+    // A year is shown to learners only when the Director ticks that it was checked against the real paper.
+    year_verified: f.get("year_verified") === "on" && /^(19|20)\d{2}$/.test(text(f, "exam_year")),
+    review_status: ["draft", "approved", "withdrawn"].includes(text(f, "review_status")) ? text(f, "review_status") : "approved",
     updated_at: new Date().toISOString(),
   };
   const s = db();
   const { error } = UUID.test(id) ? await s.from("zec_questions").update(row).eq("id", id) : await s.from("zec_questions").insert(row);
   if (error) return { error: `Could not save: ${error.message}` };
+  if (row.collection === "ai" && row.review_status === "approved") {
+    // AI questions never enter the official bank automatically; the Director's save here is the approval.
+    await logActivity(null, "admin", "AI-generated question approved by the Director", { question: id || "new" });
+  }
   revalidatePath("/admin/zec/bank");
   return { ok: UUID.test(id) ? "Saved." : "Question added." };
 }
@@ -179,6 +191,8 @@ export async function importQuestions(input: { classId: string; subjectId: strin
         image_path: it.imagePath && /^images\/[0-9a-z.-]+\.(png|jpg|webp)$/.test(it.imagePath) ? it.imagePath : null,
         paper_id: input.paperId && UUID.test(input.paperId) ? input.paperId : null,
         submission_id: submissionId,
+        // Questions from a teacher's paper stay out of learner practice until the paper is approved.
+        review_status: submissionId ? "draft" : "approved",
         ...(it.scheme?.trim() ? fromScheme(qtype, options, it.scheme) : {}),
       })
       .select("id")

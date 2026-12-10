@@ -25,6 +25,13 @@ export type EditableQuestion = {
   marking_points: string;
   model_answer: string;
   explanation: string;
+  collection?: string;
+  difficulty?: string | null;
+  source?: string;
+  paper_section?: string;
+  exam_year?: number | null;
+  year_verified?: boolean;
+  review_status?: string;
 };
 
 const TYPES: [string, string][] = [
@@ -42,11 +49,13 @@ export function QuestionEditor({
   classes,
   subjects,
   parents,
+  topics = [],
 }: {
   q: EditableQuestion;
   classes: { id: string; name: string }[];
   subjects: { id: string; name: string }[];
   parents: { id: string; label: string; prompt: string }[];
+  topics?: { strand: string; sub_strand: string; topic: string }[];
 }) {
   const [state, action, busy] = useActionState(saveQuestion, undefined);
   const [qtype, setQtype] = useState(q.qtype);
@@ -103,15 +112,71 @@ export function QuestionEditor({
         </label>
         <label className="text-sm">
           Strand
-          <input name="strand" defaultValue={q.strand} className={fieldClasses} />
+          <input name="strand" defaultValue={q.strand} list="zec-strands" className={fieldClasses} />
         </label>
         <label className="text-sm">
           Sub-strand
-          <input name="sub_strand" defaultValue={q.sub_strand} className={fieldClasses} />
+          <input name="sub_strand" defaultValue={q.sub_strand} list="zec-substrands" className={fieldClasses} />
         </label>
         <label className="text-sm">
           Topic
-          <input name="topic" defaultValue={q.topic} className={fieldClasses} />
+          <input name="topic" defaultValue={q.topic} list="zec-topics" className={fieldClasses} />
+        </label>
+        <datalist id="zec-strands">
+          {[...new Set(topics.map((t) => t.strand))].map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+        <datalist id="zec-substrands">
+          {[...new Set(topics.map((t) => t.sub_strand).filter(Boolean))].map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+        <datalist id="zec-topics">
+          {[...new Set(topics.map((t) => t.topic).filter(Boolean))].map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+        <label className="text-sm">
+          Collection
+          <select name="collection" defaultValue={q.collection ?? "official"} className={fieldClasses}>
+            <option value="official">Official ZEC question</option>
+            <option value="past">Past examination question</option>
+            <option value="ai">AI-generated practice (unverified)</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          Difficulty
+          <select name="difficulty" defaultValue={q.difficulty ?? ""} className={fieldClasses}>
+            <option value="">Not set</option>
+            <option value="easy">Easy</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="difficult">Difficult</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          Status
+          <select name="review_status" defaultValue={q.review_status ?? "approved"} className={fieldClasses}>
+            <option value="approved">Approved (learners may practise it)</option>
+            <option value="draft">Draft (hidden from learners)</option>
+            <option value="withdrawn">Withdrawn</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          Source (e.g. BECE, ZEC mock)
+          <input name="source" defaultValue={q.source ?? ""} maxLength={80} className={fieldClasses} />
+        </label>
+        <label className="text-sm">
+          Examination year
+          <input name="exam_year" type="number" min={1990} max={2100} defaultValue={q.exam_year ?? ""} className={fieldClasses} />
+        </label>
+        <label className="text-sm">
+          Paper / section
+          <input name="paper_section" defaultValue={q.paper_section ?? ""} maxLength={60} placeholder="Paper 1, Section A" className={fieldClasses} />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="year_verified" defaultChecked={Boolean(q.year_verified)} className="h-5 w-5" /> Year and source checked against the real paper
+          (only then is the year shown to learners)
         </label>
         <label className="text-sm">
           Number (as on the paper)
