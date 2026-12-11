@@ -62,6 +62,10 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
           <Link href="/zec/policies" className="underline">
             ZEC policies and rules
           </Link>
+          {" · "}
+          <Link href="/zec/verify" className="underline">
+            Check a certificate
+          </Link>
         </p>
         <p className="mt-3 text-sm">
           Built by <strong className="text-foreground/80">ARUKAH TECH</strong> ·{" "}
