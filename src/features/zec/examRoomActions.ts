@@ -34,3 +34,16 @@ export async function submitExam(attemptId: string): Promise<{ ok: boolean }> {
   await autoMark(a.id);
   return { ok: true };
 }
+
+/** Try Test only: clear this learner's attempt so the test can be taken again (many learners can try on one account). */
+export async function retryTrial(f: FormData) {
+  const me = await requireLearner();
+  const examId = String(f.get("exam") ?? "");
+  if (!UUID.test(examId)) redirect("/zec/home");
+  const s = db();
+  const { data: ex } = await s.from("zec_exams").select("is_trial").eq("id", examId).maybeSingle();
+  if (!ex?.is_trial) redirect(`/zec/results/${examId}`);
+  await s.from("zec_attempts").delete().eq("exam_id", examId).eq("learner_id", me.id).neq("status", "in_progress");
+  await logActivity(me.id, "learner", "try test reset", { exam: examId });
+  redirect(`/zec/exam/${examId}`);
+}
