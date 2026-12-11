@@ -61,6 +61,17 @@ export default async function ZecHome() {
         </Link>
       </p>
 
+      <Link
+        href="/zec/verify"
+        className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#d9a51f] bg-amber-50 p-4 text-amber-950 shadow-sm dark:bg-amber-950/20 dark:text-amber-100"
+      >
+        <span>
+          <span className="block font-semibold">🏅 Check a ZEC certificate</span>
+          <span className="block text-sm">Type the certificate number to see if it is genuine.</span>
+        </span>
+        <span aria-hidden="true">→</span>
+      </Link>
+
       <Card title="How the examinations work">
         <ol className="list-decimal space-y-2 pl-5 text-sm leading-6">
           <li>Each examination opens and closes at set times for your class. Start any time while it is open.</li>
