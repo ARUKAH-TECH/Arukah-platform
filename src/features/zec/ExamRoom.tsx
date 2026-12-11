@@ -63,6 +63,10 @@ export function ExamRoom({
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [returnedWarning, setReturnedWarning] = useState(false);
+  // A skipped question opened again: answered here and saved once with "Save answer".
+  const [revisit, setRevisit] = useState<string | null>(null);
+  const [revisitPick, setRevisitPick] = useState<{ choice: string | null; text: string }>({ choice: null, text: "" });
+  const [revisitMsg, setRevisitMsg] = useState("");
   const [answers, setAnswers] = useState<Record<string, Ans>>(() =>
     Object.fromEntries(saved.map((s) => [s.id, { text: s.text, choice: s.choice, flagged: s.flagged, state: "saved" as const }])),
   );
@@ -211,6 +215,28 @@ export function ExamRoom({
     const r = await submitExam(attemptId);
     if (r.ok) finish();
     else setSubmitting(false);
+  }
+
+  function openSkipped(qid: string) {
+    setRevisit(qid);
+    setRevisitPick({ choice: null, text: "" });
+    setRevisitMsg("");
+  }
+
+  async function saveSkipped() {
+    const qid = revisit;
+    if (!qid || (!revisitPick.choice && !revisitPick.text.trim())) return;
+    setRevisitMsg("Saving…");
+    try {
+      const r = await post("/api/zec/answer", { attemptId, questionId: qid, text: revisitPick.text, choice: revisitPick.choice, flagged: false });
+      apply(r);
+      if (r.saved) {
+        setAnswers((x) => ({ ...x, [qid]: { text: revisitPick.text, choice: revisitPick.choice, flagged: false, state: "saved" } }));
+        setRevisit(null);
+      } else setRevisitMsg("This question can no longer be answered.");
+    } catch {
+      setRevisitMsg("Not saved. Check your connection and try again.");
+    }
   }
 
   const answered = (q: RoomQuestion) => {
@@ -392,6 +418,33 @@ export function ExamRoom({
         </div>
       )}
 
+      {/* Question numbers: green answered, red skipped (tap to answer while time remains), blue now, grey still to come. */}
+      <nav aria-label="Questions" className="flex flex-wrap gap-1.5">
+        {plan.map((p, n) => {
+          const x = byId.get(p.id);
+          const done = x ? answered(x) : false;
+          const skipped = n < idx && !done;
+          const now = n === idx;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              disabled={!skipped}
+              onClick={() => openSkipped(p.id)}
+              aria-label={`Question ${n + 1}${done ? ", answered" : skipped ? ", not answered — tap to answer" : now ? ", now" : ""}`}
+              className={`h-9 min-w-9 rounded-lg px-2 text-sm font-bold ${
+                done ? "bg-green-600 text-white" : skipped ? "animate-pulse bg-red-600 text-white" : now ? "bg-[#0b3d91] text-white" : "bg-black/10 text-foreground/50 dark:bg-white/15"
+              }`}
+            >
+              {n + 1}
+            </button>
+          );
+        })}
+      </nav>
+      {plan.some((p, n) => n < idx && !answered(byId.get(p.id)!)) && (
+        <p className="-mt-2 text-xs font-semibold text-red-700">Red numbers were skipped. Tap one to answer it while the total time is not up.</p>
+      )}
+
       {instructions && idx === 0 && (
         <details className="rounded-xl bg-white p-3 text-sm shadow-sm dark:bg-zinc-900" open>
           <summary className="cursor-pointer font-semibold">Instructions</summary>
@@ -414,25 +467,29 @@ export function ExamRoom({
               {idx < plan.length - 1 ? "Next question →" : "Finish: view my answers"}
             </button>
           </div>
-          <p className="mt-2 text-right text-xs text-foreground/60">You cannot come back to this question. Spare seconds go to the next question.</p>
+          <p className="mt-2 text-right text-xs text-foreground/60">Answered questions are locked. If you skip this one, you can come back to answer it while the total time is not up. Spare seconds go to the next question.</p>
         </section>
       )}
 
       {inReview && (
         <section className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900">
           <h2 className="text-lg font-bold">Your answers</h2>
-          <p className="text-sm text-foreground/75">You have finished all the questions. Check your answers below (they can no longer be changed), then submit. If you do not submit, your answers are submitted when the time ends.</p>
+          <p className="text-sm text-foreground/75">You have finished all the questions. Answered questions can no longer be changed. Questions marked <strong>Not answered</strong> can still be answered: tap them while the total time is not up. Then submit. If you do not submit, your answers are submitted when the time ends.</p>
           <ol className="flex flex-col gap-3">
             {plan.map((p, n) => {
               const x = byId.get(p.id);
               if (!x) return null;
               const shown = showAnswer(x);
               return (
-                <li key={p.id} className="rounded-xl border border-black/10 p-3 text-sm dark:border-white/10">
+                <li
+                  key={p.id}
+                  onClick={shown ? undefined : () => openSkipped(p.id)}
+                  className={`rounded-xl border p-3 text-sm ${shown ? "border-black/10 dark:border-white/10" : "cursor-pointer border-red-400 bg-red-50 dark:bg-red-950/30"}`}
+                >
                   <p className="font-semibold">
                     {n + 1}. <span className="rounded bg-[#0b3d91] px-1.5 text-white">{x.label}</span> <span className="font-normal">{x.prompt.slice(0, 160)}{x.prompt.length > 160 ? "…" : ""}</span>
                   </p>
-                  <p className={`mt-1 whitespace-pre-line ${shown ? "" : "font-semibold text-red-700"}`}>{shown ?? "Not answered"}</p>
+                  <p className={`mt-1 whitespace-pre-line ${shown ? "" : "font-semibold text-red-700"}`}>{shown ?? "Not answered — tap to answer"}</p>
                 </li>
               );
             })}
@@ -442,6 +499,65 @@ export function ExamRoom({
           </button>
         </section>
       )}
+
+      {revisit && byId.get(revisit) && (() => {
+        const x = byId.get(revisit)!;
+        return (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={`Answer skipped question ${x.label}`}>
+            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-4 shadow-xl dark:bg-zinc-900">
+              <p className="mb-2 text-xs font-semibold text-red-700">Skipped question · total time left {fmt(remaining)}</p>
+              <p className="font-semibold">
+                <span className="mr-2 rounded bg-[#0b3d91] px-2 py-0.5 text-sm text-white">{x.label}</span>
+                <span className="text-xs text-foreground/60">[{x.marks} mark{x.marks === 1 ? "" : "s"}]</span>
+              </p>
+              <p className="mt-2 whitespace-pre-line leading-7">{x.prompt}</p>
+              {x.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={x.image} alt={`Diagram for question ${x.label}`} className="mt-3 max-h-80 rounded-lg border" draggable={false} />
+              )}
+              <div className="mt-3 flex flex-col gap-2">
+                {x.qtype === "mcq" || x.qtype === "tf" ? (
+                  (x.qtype === "tf" ? ["True", "False"] : x.options).map((o, i) => {
+                    const value = x.qtype === "tf" ? String(i === 0) : String(i);
+                    return (
+                      <label key={i} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${revisitPick.choice === value ? "border-[#0b3d91] bg-[#0b3d91]/10" : "border-black/15 dark:border-white/15"}`}>
+                        <input type="radio" name={`skip-${x.id}`} checked={revisitPick.choice === value} onChange={() => setRevisitPick({ choice: value, text: "" })} className="mt-1 h-5 w-5" />
+                        <span>
+                          {x.qtype === "mcq" && <strong className="mr-2">{String.fromCharCode(65 + i)}.</strong>}
+                          {o}
+                        </span>
+                      </label>
+                    );
+                  })
+                ) : (
+                  <textarea
+                    value={revisitPick.text}
+                    onChange={(e) => setRevisitPick({ choice: null, text: e.target.value })}
+                    rows={x.qtype === "gap" ? 2 : 6}
+                    placeholder="Type your answer here."
+                    className="w-full rounded-lg border border-black/20 px-3 py-3 text-base dark:border-white/20 dark:bg-zinc-900"
+                  />
+                )}
+              </div>
+              {revisitMsg && <p className="mt-2 text-sm font-semibold text-red-700">{revisitMsg}</p>}
+              <p className="mt-2 text-xs text-foreground/60">Once saved, this answer is locked.</p>
+              <div className="mt-4 flex justify-end gap-3">
+                <button type="button" onClick={() => setRevisit(null)} className="rounded-full border border-black/20 px-5 py-2.5 font-semibold dark:border-white/20">
+                  Close
+                </button>
+                <button
+                  type="button"
+                  disabled={!revisitPick.choice && !revisitPick.text.trim()}
+                  onClick={() => void saveSkipped()}
+                  className="rounded-full bg-green-700 px-5 py-2.5 font-semibold text-white disabled:opacity-40"
+                >
+                  Save answer
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {confirming && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="submit-title">
