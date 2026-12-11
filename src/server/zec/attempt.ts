@@ -85,11 +85,11 @@ export async function examPlan(examId: string): Promise<{ plan: PlanItem[]; dura
 /** Clock + current question for a live attempt. */
 export async function roomState(attempt: { id: string; exam_id: string }) {
   const clock = await advance(attempt.id);
-  const [{ plan, durationMs }, { data: a }] = await Promise.all([examPlan(attempt.exam_id), db().from("zec_attempts").select("q_index").eq("id", attempt.id).single()]);
+  const [{ plan, durationMs }, { data: a }] = await Promise.all([examPlan(attempt.exam_id), db().from("zec_attempts").select("q_index, q_started_ms").eq("id", attempt.id).single()]);
   const elapsed = durationMs - clock.remaining;
-  const pos = position(plan, elapsed, Number(a?.q_index ?? 0));
-  // The answer typed in the last seconds of a question still saves for 5 seconds after it closes.
-  const prev = pos.index > 0 ? plan[pos.index - 1] : null;
-  const graceId = prev && elapsed >= prev.endMs && elapsed - prev.endMs < 5_000 ? prev.id : null;
-  return { ...clock, index: pos.index, left: pos.left, count: plan.length, currentId: plan[pos.index]?.id ?? null, graceId };
+  const pos = position(plan, elapsed, Number(a?.q_index ?? 0), a?.q_started_ms == null ? null : Number(a.q_started_ms));
+  // The answer typed in the last seconds of a question that ran out of time still saves for 5 seconds after it closes.
+  const prev = pos.index > 0 && pos.timedOut ? plan[pos.index - 1] : null;
+  const graceId = prev && elapsed - pos.start < 5_000 ? prev.id : null;
+  return { ...clock, index: pos.index, left: pos.left, count: plan.length, currentId: plan[pos.index]?.id ?? null, graceId, elapsed };
 }
