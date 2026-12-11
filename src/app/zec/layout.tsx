@@ -1,5 +1,6 @@
 import { DISCLAIMER } from "@/features/zec/policies";
 import { ZecWatermark } from "@/features/zec/ZecWatermark";
+import { AwardNote } from "@/features/zec/AwardNote";
 import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -50,6 +51,7 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
           </Link>
         </div>
       </header>
+      <AwardNote />
       <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
       <footer className="relative z-10 px-4 py-6 text-center text-xs text-foreground/60">
         <p>ZIVA EXAMINATION CONSULT is part of ZIVA Online and Special Classes, a division of ZIVARUKAH VENTURES (registered business, ORC, Kumasi).</p>

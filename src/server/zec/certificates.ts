@@ -111,3 +111,24 @@ export async function certificatePdf(c: { cert_no: string; name_on_cert: string;
   });
   return Buffer.from(pdf);
 }
+
+/** One learner's progress towards this quarter's certificate (for their own dashboard). */
+export async function myProgress(learnerId: string, classId: string) {
+  const period = currentPeriod();
+  const { from, to } = periodBounds(period);
+  const now = new Date();
+  const s = db();
+  const [{ data: exams }, { data: practice }] = await Promise.all([
+    s.from("zec_exams").select("id").eq("class_id", classId).in("status", ["published", "closed"]).gte("opens_at", from.toISOString()).lt("opens_at", now.toISOString()),
+    s.from("zec_practice_answers").select("answered_at").eq("learner_id", learnerId).gte("answered_at", from.toISOString()).lt("answered_at", to.toISOString()).limit(20000),
+  ]);
+  const ids = (exams ?? []).map((e) => e.id);
+  const { data: att } = ids.length ? await s.from("zec_attempts").select("exam_id").eq("learner_id", learnerId).eq("status", "submitted").in("exam_id", ids) : { data: [] };
+  const written = new Set((att ?? []).map((a) => a.exam_id)).size;
+  const weeks = new Set((practice ?? []).map((p) => Math.floor((Date.parse(p.answered_at) - from.getTime()) / (7 * 86_400_000)))).size;
+  const totalWeeks = Math.ceil((to.getTime() - from.getTime()) / (7 * 86_400_000));
+  const examPct = ids.length ? Math.round((written / ids.length) * 100) : null;
+  const meets = (lv: Level) => (examPct === null || examPct >= LEVELS[lv].exams) && weeks >= LEVELS[lv].weeks;
+  const level: Level | null = meets("gold") ? "gold" : meets("silver") ? "silver" : meets("bronze") ? "bronze" : null;
+  return { period, title: periodTitle(period), examsSet: ids.length, written, examPct, weeks, totalWeeks, level };
+}
