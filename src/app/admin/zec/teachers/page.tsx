@@ -147,6 +147,11 @@ export default async function ZecTeachers() {
                   {t.school} · {t.email}
                 </p>
                 {t.status !== "rejected" && (
+                  <ActionForm action={resetTeacherPassword} submit="🔑 Reset password" className="mt-2 text-sm" buttonClass={secondaryButtonClasses}>
+                    <input type="hidden" name="id" value={t.id} />
+                  </ActionForm>
+                )}
+                {t.status !== "rejected" && (
                   <>
                     <form action={setTeacherSubjects} className="mt-3">
                       <input type="hidden" name="id" value={t.id} />
@@ -180,9 +185,6 @@ export default async function ZecTeachers() {
                         <button className={secondaryButtonClasses}>{t.status === "approved" ? "Deactivate" : "Activate again"}</button>
                       </form>
                     </div>
-                    <ActionForm action={resetTeacherPassword} submit="Make a temporary password" className="mt-3 text-sm" buttonClass={`${secondaryButtonClasses} mt-1`}>
-                      <input type="hidden" name="id" value={t.id} />
-                    </ActionForm>
                   </>
                 )}
                 <details className="mt-3 text-sm">
