@@ -53,12 +53,19 @@ export function buildPlan(questions: PlanQ[], sectionsRaw: unknown, durationMin:
   });
 }
 
-/** Which question the learner is on, and how long is left for it. index === plan.length means "review and submit". */
-export function position(plan: PlanItem[], elapsedMs: number, qIndex: number) {
-  const t = plan.findIndex((p) => p.endMs > elapsedMs);
-  const byTime = t < 0 ? plan.length : t;
-  const index = Math.min(plan.length, Math.max(qIndex, byTime));
-  return { index, left: index < plan.length ? Math.max(0, plan[index].endMs - elapsedMs) : 0 };
+/** Which question the learner is on, and how long is left for it. index === plan.length means "review and submit".
+ *  Each question gets exactly its own share from the moment the learner reached it (startMs, on the exam clock);
+ *  seconds not used are NOT carried to the next question. startMs null = older attempts (shares added up). */
+export function position(plan: PlanItem[], elapsedMs: number, qIndex: number, startMs: number | null) {
+  let index = Math.min(plan.length, Math.max(0, qIndex));
+  let start = startMs ?? (index > 0 ? plan[index - 1]?.endMs ?? 0 : 0);
+  let timedOut = false;
+  while (index < plan.length && elapsedMs >= start + plan[index].allotMs) {
+    start += plan[index].allotMs;
+    index++;
+    timedOut = true;
+  }
+  return { index, start, timedOut, left: index < plan.length ? Math.max(0, start + plan[index].allotMs - elapsedMs) : 0 };
 }
 
 /** Total minutes when sections are set (the paper's duration becomes their sum). */

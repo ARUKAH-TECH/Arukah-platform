@@ -467,7 +467,7 @@ export function ExamRoom({
               {idx < plan.length - 1 ? "Next question →" : "Finish: view my answers"}
             </button>
           </div>
-          <p className="mt-2 text-right text-xs text-foreground/60">Answered questions are locked. If you skip this one, you can come back to answer it while the total time is not up. Spare seconds go to the next question.</p>
+          <p className="mt-2 text-right text-xs text-foreground/60">Answered questions are locked. If you skip this one, you can come back to answer it while the total time is not up. Each question has its own time; unused seconds are not added to the next question.</p>
         </section>
       )}
 
