@@ -23,7 +23,8 @@ export default async function Performance() {
       .from("zec_results")
       .select("pct, zec_attempts!inner(learner_id), zec_exams!inner(results_status, zec_subjects(name))")
       .eq("zec_attempts.learner_id", me.id)
-      .eq("zec_exams.results_status", "released"),
+      .eq("zec_exams.results_status", "released")
+      .eq("zec_exams.is_trial", false),
   ]);
   const all = (rows ?? []) as unknown as A[];
   const marked = all.filter((a) => a.is_correct !== null);

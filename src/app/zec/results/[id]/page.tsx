@@ -1,3 +1,4 @@
+import { computeResults } from "@/server/zec/results";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -30,11 +31,16 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
   const s = db();
   const { data: exam } = await s
     .from("zec_exams")
-    .select("id, title, class_id, results_status, released_at, question_paper_id, scheme_paper_id, zec_subjects(name), zec_categories(name), qp:zec_papers!zec_exams_question_paper_id_fkey(storage_path), sp:zec_papers!zec_exams_scheme_paper_id_fkey(storage_path)")
+    .select("id, title, class_id, results_status, released_at, is_trial, question_paper_id, scheme_paper_id, zec_subjects(name), zec_categories(name), qp:zec_papers!zec_exams_question_paper_id_fkey(storage_path), sp:zec_papers!zec_exams_scheme_paper_id_fkey(storage_path)")
     .eq("id", id)
     .maybeSingle();
   const { data: attempt } = await s.from("zec_attempts").select("id, status, submitted_at, submit_kind").eq("exam_id", id).eq("learner_id", me.id).maybeSingle();
   if (!exam || !attempt) notFound();
+  // Try Test: marked at once (multiple choice) so the learner sees how results look; never ranked.
+  if (exam.is_trial && attempt.status === "submitted") {
+    const { data: has } = await s.from("zec_results").select("attempt_id").eq("attempt_id", attempt.id).maybeSingle();
+    if (!has) await computeResults(id);
+  }
   const released = exam.results_status === "released";
   const subject = (exam.zec_subjects as unknown as { name: string }).name;
 
@@ -126,7 +132,7 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
                 ["Marks", `${Number(mine.total)} / ${Number(mine.max_total)}`],
                 ["Percentage", `${Number(mine.pct).toFixed(1)}%`],
                 ["Grade", mine.grade || "—"],
-                ["Class position", mine.position ? `${mine.position} of ${stats.count}` : "not ranked (monitoring account)"],
+                ["Class position", mine.position ? `${mine.position} of ${stats.count}` : exam.is_trial ? "not ranked (Try Test)" : "not ranked"],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-[#0b3d91]/10 p-3">
                   <p className="text-xs text-foreground/60">{k}</p>

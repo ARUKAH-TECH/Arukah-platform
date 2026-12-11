@@ -35,6 +35,7 @@ export default async function TeacherBank({ searchParams }: PageProps<"/zec/teac
       .select("id, title, status, subject_id, opens_at, duration_min, zec_classes(name), zec_categories(name)")
       .in("subject_id", ids.length ? ids : [none])
       .in("status", ["draft", "published", "closed"])
+      .eq("is_trial", false)
       .order("opens_at", { ascending: false })
       .limit(300),
     knownSchools(),

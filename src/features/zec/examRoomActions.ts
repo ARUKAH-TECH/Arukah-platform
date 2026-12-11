@@ -12,7 +12,9 @@ export async function startExam(f: FormData) {
   const examId = String(f.get("exam") ?? "");
   if (!UUID.test(examId)) redirect("/zec/home");
   if (f.get("read") !== "yes") redirect(`/zec/exam/${examId}?confirm=1`);
-  if ((await feeState(me.id)).due) redirect(`/zec/exam/${examId}?problem=${encodeURIComponent("Pay this month's ZEC fee first (on your dashboard), then start the examination.")}`);
+  const { data: ex } = await db().from("zec_exams").select("is_trial").eq("id", examId).maybeSingle();
+  // The Try Test is always free.
+  if (!ex?.is_trial && (await feeState(me.id)).due) redirect(`/zec/exam/${examId}?problem=${encodeURIComponent("Pay this month's ZEC fee first (on your dashboard), then start the examination.")}`);
   const { error } = await db().rpc("zec_start_attempt", { p_learner: me.id, p_exam: examId });
   if (error) redirect(`/zec/exam/${examId}?problem=${encodeURIComponent(error.message.slice(0, 120))}`);
   await logActivity(me.id, "learner", "examination started", { exam: examId });

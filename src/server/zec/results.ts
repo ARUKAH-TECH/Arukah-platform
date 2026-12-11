@@ -26,6 +26,8 @@ export async function computeResults(examId: string) {
   const ids = new Set(qs.map((q) => q.id));
   const { data: attempts } = await s.from("zec_attempts").select("id, zec_learners(is_monitor)").eq("exam_id", examId).eq("status", "submitted");
   // The Director's monitoring learner gets a mark but is left out of positions and class statistics.
+  const { data: ex } = await s.from("zec_exams").select("is_trial").eq("id", examId).maybeSingle();
+  const trial = Boolean(ex?.is_trial);
   const monitor = new Set(((attempts ?? []) as unknown as { id: string; zec_learners: { is_monitor: boolean } | null }[]).filter((a) => a.zec_learners?.is_monitor).map((a) => a.id));
   const { data: grades } = await s.from("zec_grades").select("grade, min_pct").order("min_pct", { ascending: false });
   const rows: { attempt_id: string; exam_id: string; total: number; max_total: number; pct: number; grade: string; position: number; computed_at: string; excluded: boolean }[] = [];
@@ -35,7 +37,7 @@ export async function computeResults(examId: string) {
     for (const x of ans ?? []) if (ids.has(x.question_id)) total += Number(x.admin_mark ?? x.auto_mark ?? 0);
     const pct = max > 0 ? Math.round((total / max) * 10000) / 100 : 0;
     const grade = (grades ?? []).find((g) => pct >= Number(g.min_pct))?.grade ?? "";
-    rows.push({ attempt_id: a.id, exam_id: examId, total: Math.round(total * 10) / 10, max_total: max, pct, grade, position: 0, computed_at: new Date().toISOString(), excluded: monitor.has(a.id) });
+    rows.push({ attempt_id: a.id, exam_id: examId, total: Math.round(total * 10) / 10, max_total: max, pct, grade, position: 0, computed_at: new Date().toISOString(), excluded: trial || monitor.has(a.id) });
   }
   const ranked = rows.filter((r) => !r.excluded).sort((a, b) => b.total - a.total);
   ranked.forEach((r, i) => (r.position = i > 0 && r.total === ranked[i - 1].total ? ranked[i - 1].position : i + 1));
