@@ -19,7 +19,7 @@ import {
   tooManyAttempts,
   verifySecret,
 } from "@/server/zec/core";
-import { feesStart } from "@/server/zec/fees";
+import { feesAnnounced, feesStart } from "@/server/zec/fees";
 import { heardFromValue } from "@/features/zec/heardFrom";
 
 export type FormState = { error?: string; ok?: string; data?: Record<string, string> } | undefined;
@@ -186,7 +186,10 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
         data: {
           recovery,
           free: "",
-          feesFrom: Date.now() < start.getTime() ? start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" }) : "",
+          // Only once fees have started: tell a new learner to pay before the first examination.
+          payNow: Date.now() >= start.getTime() ? "1" : "",
+          // Fees are announced to learners only from the announcement date (1 May 2027).
+          feesFrom: Date.now() < start.getTime() && (await feesAnnounced()) ? start.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" }) : "",
         },
       };
     }

@@ -164,3 +164,11 @@ export const POLICIES: Policy[] = [
 
 export const policyByKey = (k: string) => POLICIES.find((p) => p.key === k) ?? null;
 export const SUBSCRIPTION = POLICIES.find((p) => p.key === "subscription")!;
+
+/** Policies shown to the public now: the subscription policy and fee terms appear only once fees are announced. */
+export function visiblePolicies(announced: boolean): Policy[] {
+  if (announced) return POLICIES;
+  return POLICIES.filter((p) => p.key !== "subscription").map((p) =>
+    p.key === "terms" ? { ...p, sections: p.sections.filter((x) => !x.heading.includes("Fees")) } : p,
+  );
+}

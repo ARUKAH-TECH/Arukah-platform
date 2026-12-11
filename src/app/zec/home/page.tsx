@@ -8,7 +8,7 @@ import { ChangePasswordForm, MyNameForm } from "@/features/zec/forms";
 import { CorrectionForm, DeletionForm } from "@/features/zec/requestForms";
 import { Card } from "../Card";
 import { InstallZec } from "@/features/zec/ZecApp";
-import { FEE_LABEL, feePaymentsOn, feeState, monthlyFee } from "@/server/zec/fees";
+import { FEE_LABEL, feePaymentsOn, feeState, feesAnnounced, monthlyFee } from "@/server/zec/fees";
 
 const monthLabel = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 import { payFee } from "@/features/zec/feeActions";
@@ -113,7 +113,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
   }
   const subjectAvg = [...bySubject.entries()].map(([name, v]) => ({ name, avg: v.sum / v.n })).sort((a, b) => b.avg - a.avg);
 
-  const progress = await myProgress(me.id, me.class_id);
+  const [progress, announced] = await Promise.all([myProgress(me.id, me.class_id), feesAnnounced()]);
   const { data: myCerts } = await db().from("zec_certificates").select("cert_no, period, level").eq("learner_id", me.id).eq("status", "issued").order("period", { ascending: false });
   return (
     <div className="flex flex-col gap-5">
@@ -217,7 +217,9 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
 
       {tab === "exams" && (
       <div id="fee" className="scroll-mt-4">
-        {fee.exempt ? (
+        {!announced && (fee.notYet || fee.freeUntil || fee.exempt) ? (
+          <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">✅ Free Access</p>
+        ) : fee.exempt ? (
           <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">✅ Free Access: no monthly fee for you.</p>
         ) : fee.freeUntil ? (
           <p className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900">
