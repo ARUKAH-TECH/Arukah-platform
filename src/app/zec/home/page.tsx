@@ -66,7 +66,8 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
     s.from("zec_invite_codes").select("code").eq("owner_learner_id", me.id).eq("kind", "referral").is("revoked_at", null).maybeSingle(),
     s
       .from("zec_exams")
-      .select("id, title, opens_at, closes_at, duration_min, status, results_status, zec_subjects(name), zec_categories(name), zec_classes(name)")
+      .select("id, title, opens_at, closes_at, duration_min, status, results_status, is_trial, zec_subjects(name), zec_categories(name), zec_classes(name)")
+      .eq("class_id", me.class_id)
       .in("status", ["published", "closed"])
       .order("opens_at", { ascending: false })
       .limit(100),
@@ -97,7 +98,10 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
   }[];
 
   const ongoing = exams.filter((e) => attemptOf.get(e.id)?.status === "in_progress");
-  const available = exams.filter((e) => e.status === "published" && !attemptOf.has(e.id) && Date.parse(e.opens_at) <= now && Date.parse(e.closes_at) > now);
+  // The Try Test (practice only) is shown first so a new learner sees how ZEC exams work.
+  const available = exams
+    .filter((e) => e.status === "published" && !attemptOf.has(e.id) && Date.parse(e.opens_at) <= now && Date.parse(e.closes_at) > now)
+    .sort((a, b) => Number(Boolean((b as { is_trial?: boolean }).is_trial)) - Number(Boolean((a as { is_trial?: boolean }).is_trial)));
   const upcoming = exams.filter((e) => e.status === "published" && Date.parse(e.opens_at) > now).reverse();
   const completed = exams.filter((e) => ["submitted", "absent"].includes(attemptOf.get(e.id)?.status ?? ""));
   const unread = (notes ?? []).filter((n) => !n.read_at).length;
