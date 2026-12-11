@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db, requireLearner } from "@/server/zec/core";
+import { beceDate } from "@/server/zec/fees";
+import { BeceCountdown } from "@/features/zec/BeceCountdown";
 
 export const metadata: Metadata = { title: "Learn and practise" };
 export const dynamic = "force-dynamic";
@@ -23,7 +25,11 @@ const TILES: [string, string, string, string][] = [
 export default async function Learn({ searchParams }: PageProps<"/zec/learn">) {
   const me = await requireLearner();
   const problem = (await searchParams).problem;
-  const { count } = await db().from("zec_practice_answers").select("id", { count: "exact", head: true }).eq("learner_id", me.id);
+  const [{ count }, bece, { data: myClass }] = await Promise.all([
+    db().from("zec_practice_answers").select("id", { count: "exact", head: true }).eq("learner_id", me.id),
+    beceDate(),
+    db().from("zec_classes").select("code").eq("id", me.class_id).maybeSingle(),
+  ]);
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-end justify-between gap-3">
@@ -37,6 +43,7 @@ export default async function Learn({ searchParams }: PageProps<"/zec/learn">) {
           My dashboard
         </Link>
       </div>
+      {myClass?.code === "B9" && <BeceCountdown target={bece.toISOString()} compact />}
       {typeof problem === "string" && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{problem.slice(0, 200)}</p>}
       <p className="text-sm text-foreground/75">
         {count ? `You have answered ${count} practice question${count === 1 ? "" : "s"}. ` : ""}Practice never changes your examination results.

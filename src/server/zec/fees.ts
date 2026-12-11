@@ -31,6 +31,9 @@ async function dateSetting(key: string, fallback: string): Promise<Date> {
 
 /** No learner pays before this date (owner: 1 June 2027). Kept in Settings so it can change. */
 export const feesStart = () => dateSetting("fees_start", "2027-06-01T00:00:00Z");
+/** First day of BECE for the current candidates (owner, 11 Dec 2026: 145 days to go → Wed 5 May 2027). Kept in Settings. */
+export const beceDate = () => dateSetting("bece_date", "2027-05-05T08:00:00Z");
+
 /**
  * Learners are told about fees only from this day (owner, 11 Dec 2026: announce on 1 May 2027).
  * Before it, learner pages show "Free Access" and the subscription policy is hidden. Kept in Settings.
