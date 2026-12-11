@@ -47,6 +47,7 @@ export default async function ZecTeachers() {
       .select(
         "id, teacher_no, application_no, full_name, school, email, wanted_subjects, status, created_at, qualification, experience_years, classes, preferred_role, info_request, info_requested_at, info_response, info_answered_at, roles",
       )
+      .eq("is_monitor", false)
       .order("created_at", { ascending: false }),
     s.from("zec_subjects").select("id, name, status, maths_science").neq("status", "archived").order("name"),
     s.from("zec_teacher_subjects").select("teacher_id, subject_id"),

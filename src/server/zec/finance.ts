@@ -81,7 +81,7 @@ export type Contribution = {
 export async function contributions(m: string, onlyTeacher?: string): Promise<Contribution[]> {
   const s = db();
   const { from, to } = monthBounds(m);
-  let tq = s.from("zec_teachers").select("id, full_name, teacher_no").in("status", ["approved", "deactivated"]);
+  let tq = s.from("zec_teachers").select("id, full_name, teacher_no").in("status", ["approved", "deactivated"]).eq("is_monitor", false);
   if (onlyTeacher) tq = tq.eq("id", onlyTeacher);
   const [{ data: teachers }, { data: events }, { data: reviews }, { data: exams }] = await Promise.all([
     tq,

@@ -46,7 +46,7 @@ export default async function TeacherResults({ params }: PageProps<"/zec/teacher
   }
   const [{ data: attempts }, { data: results }, { data: qs }] = await Promise.all([
     s.from("zec_attempts").select("id, status").eq("exam_id", id),
-    s.from("zec_results").select("total, max_total, pct, grade, position, zec_attempts(zec_learners(ziva_id))").eq("exam_id", id).order("position"),
+    s.from("zec_results").select("total, max_total, pct, grade, position, zec_attempts(zec_learners(ziva_id))").eq("exam_id", id).eq("excluded", false).order("position"),
     s.from("zec_exam_questions").select("id, label, qtype, marks, is_drawing").eq("exam_id", id).order("sort"),
   ]);
   const wrote = (attempts ?? []).filter((a) => a.status === "submitted");

@@ -26,7 +26,7 @@ async function build(sp: URLSearchParams): Promise<Table | null> {
   const type = sp.get("type");
   const exam = sp.get("exam") ?? "";
   if (type === "class" && UUID.test(exam)) {
-    const { data } = await s.from("zec_results").select("position, total, max_total, pct, grade, zec_attempts(zec_learners(ziva_id, school))").eq("exam_id", exam).order("position");
+    const { data } = await s.from("zec_results").select("position, total, max_total, pct, grade, zec_attempts(zec_learners(ziva_id, school))").eq("exam_id", exam).eq("excluded", false).order("position");
     const rows = ((data ?? []) as unknown as { position: number; total: number; max_total: number; pct: number; grade: string; zec_attempts: { zec_learners: { ziva_id: string; school: string } | null } }[]).map(
       (r) => [r.position, r.zec_attempts.zec_learners?.ziva_id ?? "(deleted)", r.zec_attempts.zec_learners?.school ?? "", Number(r.total), Number(r.max_total), Number(r.pct), r.grade || "-"],
     );
@@ -89,6 +89,7 @@ async function build(sp: URLSearchParams): Promise<Table | null> {
     const { data } = await s
       .from("zec_learners")
       .select("ziva_id, full_name, application_no, school, school_location, status, created_at, last_login_at, fee_exempt, bece_free, paid_until, recovery_hash, zec_classes(name)")
+      .eq("is_monitor", false)
       .not("ziva_id", "is", null)
       .order("ziva_id");
     const t = (iso: string | null) =>

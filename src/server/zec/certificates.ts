@@ -49,7 +49,7 @@ export async function candidates(period: string): Promise<Candidate[]> {
   const end = new Date(Math.min(to.getTime(), Date.now()));
   const s = db();
   const [{ data: learners }, { data: exams }, { data: practice }, { data: certs }] = await Promise.all([
-    s.from("zec_learners").select("id, ziva_id, full_name, school, class_id, zec_classes(name)").in("status", ["approved", "inactive"]).not("ziva_id", "is", null).order("ziva_id"),
+    s.from("zec_learners").select("id, ziva_id, full_name, school, class_id, zec_classes(name)").in("status", ["approved", "inactive"]).eq("is_monitor", false).not("ziva_id", "is", null).order("ziva_id"),
     s.from("zec_exams").select("id, class_id, opens_at").in("status", ["published", "closed"]).gte("opens_at", from.toISOString()).lt("opens_at", end.toISOString()),
     s.from("zec_practice_answers").select("learner_id, answered_at").gte("answered_at", from.toISOString()).lt("answered_at", to.toISOString()).limit(100000),
     s.from("zec_certificates").select("learner_id, cert_no, level, status").eq("period", period),

@@ -65,7 +65,7 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
     s.from("zec_exam_questions").select("id, parent_eq_id, label, qtype, prompt, options, answer, marks, is_drawing, marking_points, model_answer, explanation").eq("exam_id", id).order("sort"),
     s.from("zec_answers").select("question_id, answer_text, choice, auto_mark, admin_mark").eq("attempt_id", attempt.id),
     released ? s.from("zec_results").select("total, max_total, pct, grade, position").eq("attempt_id", attempt.id).maybeSingle() : Promise.resolve({ data: null }),
-    released ? s.from("zec_results").select("total, max_total").eq("exam_id", id) : Promise.resolve({ data: [] }),
+    released ? s.from("zec_results").select("total, max_total").eq("exam_id", id).eq("excluded", false) : Promise.resolve({ data: [] }),
   ]);
   const qs = (qsData ?? []) as Q[];
   const ansOf = new Map((ans ?? []).map((a) => [a.question_id, a]));
@@ -126,7 +126,7 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
                 ["Marks", `${Number(mine.total)} / ${Number(mine.max_total)}`],
                 ["Percentage", `${Number(mine.pct).toFixed(1)}%`],
                 ["Grade", mine.grade || "—"],
-                ["Class position", `${mine.position} of ${stats.count}`],
+                ["Class position", mine.position ? `${mine.position} of ${stats.count}` : "not ranked (monitoring account)"],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-[#0b3d91]/10 p-3">
                   <p className="text-xs text-foreground/60">{k}</p>

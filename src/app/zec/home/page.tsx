@@ -423,7 +423,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
                   <div>
                     <p className="font-semibold">{r.zec_exams.title}</p>
                     <p className="text-xs text-foreground/60">
-                      {Number(r.total)}/{Number(r.max_total)} · {Number(r.pct).toFixed(1)}%{r.grade ? ` · Grade ${r.grade}` : ""} · Position {r.position}
+                      {Number(r.total)}/{Number(r.max_total)} · {Number(r.pct).toFixed(1)}%{r.grade ? ` · Grade ${r.grade}` : ""} · {r.position ? `Position ${r.position}` : "not ranked"}
                     </p>
                   </div>
                   <Link href={`/zec/results/${r.exam_id}`} className="shrink-0 text-sm font-semibold underline">

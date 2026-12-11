@@ -19,7 +19,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/zec/results/[id
     s.from("zec_exam_questions").select("id, label, qtype, marks, is_drawing").eq("exam_id", id).order("sort"),
     s.from("zec_answers").select("question_id, auto_mark, admin_mark").eq("attempt_id", attempt.id),
   ]);
-  const { count } = await s.from("zec_results").select("attempt_id", { count: "exact", head: true }).eq("exam_id", id);
+  const { count } = await s.from("zec_results").select("attempt_id", { count: "exact", head: true }).eq("exam_id", id).eq("excluded", false);
   const markOf = new Map((ans ?? []).map((a) => [a.question_id, Number(a.admin_mark ?? a.auto_mark ?? 0)]));
   const rows = (qs ?? [])
     .filter((q) => q.qtype !== "heading")
@@ -39,7 +39,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/zec/results/[id
       ["Total marks", `${Number(result!.total)} out of ${Number(result!.max_total)} (drawing questions excluded)`],
       ["Percentage", `${Number(result!.pct).toFixed(1)}%`],
       ["Grade", result!.grade || "-"],
-      ["Class position", `${result!.position} of ${count ?? "-"}`],
+      ["Class position", result!.position ? `${result!.position} of ${count ?? "-"}` : "not ranked"],
       ["Status", `Approved and released ${day(exam.released_at!)}`],
     ],
     tables: [{ heading: "Marks by question", table: { head: ["Question", "Marks obtained", "Maximum"], rows, widths: [160, 200, 155] } }],

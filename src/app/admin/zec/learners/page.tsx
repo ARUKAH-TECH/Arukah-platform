@@ -47,6 +47,7 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
       .from("zec_learners")
       .select("id, ziva_id, full_name, school, school_location, status, class_id, missed_count, last_login_at, decided_at, fee_exempt, bece_free, paid_until, zec_classes(name), inviter_learner_id")
       .in("status", ["approved", "inactive", "suspended"])
+      .eq("is_monitor", false)
       .order("ziva_id"),
     s.from("zec_classes").select("id, name").eq("is_active", true).order("sort"),
     s.from("zec_invite_codes").select("code, owner_learner_id").eq("kind", "referral").is("revoked_at", null),
