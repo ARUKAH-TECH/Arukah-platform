@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ZecWatermark } from "@/features/zec/ZecWatermark";
+import { GhanaClock } from "@/features/zec/GhanaClock";
 
 export type ZecTab = "overview" | "applications" | "learners" | "requests" | "teachers" | "submissions" | "fees" | "appreciation" | "curriculum" | "practice" | "media" | "certificates" | "comments" | "bank" | "exams" | "marking" | "monitor" | "settings";
 
@@ -34,6 +35,7 @@ export function ZecNav({ active }: { active: ZecTab }) {
   return (
     <nav className="mt-4 flex flex-wrap items-center gap-2" aria-label="ZEC sections">
       <ZecWatermark />
+      <GhanaClock className="w-full text-xs text-foreground/70" />
       {MAIN.map((i) => (
         <Link
           key={i.id}

@@ -9,7 +9,9 @@ import { markAlertsRead } from "@/features/zec/requestActions";
 import Link from "next/link";
 import { ZecNav, box } from "./ZecNav";
 import { HEARD_FROM, heardFromLabel } from "@/features/zec/heardFrom";
-import { FEE_LABEL, feeStatusCounts, type FeeStatus } from "@/server/zec/fees";
+import { FEE_LABEL, beceDate, feeStatusCounts, type FeeStatus } from "@/server/zec/fees";
+import { BeceCountdown } from "@/features/zec/BeceCountdown";
+import { saveBeceDate } from "@/features/zec/feeAdminActions";
 
 export const metadata: Metadata = { title: "ZEC" };
 export const dynamic = "force-dynamic";
@@ -32,7 +34,8 @@ export default async function ZecOverview() {
       .limit(30),
     s.from("zec_teachers").select("heard_from, status, roles"),
   ]);
-  const [feeCounts, { data: subRows }, { data: monthPays }] = await Promise.all([
+  const [bece, feeCounts, { data: subRows }, { data: monthPays }] = await Promise.all([
+    beceDate(),
     feeStatusCounts(),
     s.from("zec_submissions").select("status"),
     s.from("zec_fee_payments").select("amount_ghs, status, paid_at, created_at").gte("created_at", new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString()),
@@ -115,6 +118,17 @@ export default async function ZecOverview() {
           </li>
         ))}
       </ul>
+
+      <section className={`${box} mt-6`}>
+        <BeceCountdown target={bece.toISOString()} compact />
+        <form action={saveBeceDate} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
+          <label>
+            First day of BECE 2027 (candidates see the countdown)
+            <input name="date" type="date" defaultValue={bece.toISOString().slice(0, 10)} className={`${fieldClasses} max-w-[12rem]`} />
+          </label>
+          <button className={secondaryButtonClasses}>Save</button>
+        </form>
+      </section>
 
       <section className={`${box} mt-6`}>
         <h2 className="font-semibold">Director&apos;s summary</h2>

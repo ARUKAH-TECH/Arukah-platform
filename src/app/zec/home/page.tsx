@@ -8,7 +8,8 @@ import { ChangePasswordForm, MyNameForm } from "@/features/zec/forms";
 import { CorrectionForm, DeletionForm } from "@/features/zec/requestForms";
 import { Card } from "../Card";
 import { InstallZec } from "@/features/zec/ZecApp";
-import { FEE_LABEL, feePaymentsOn, feeState, feesAnnounced, monthlyFee } from "@/server/zec/fees";
+import { FEE_LABEL, beceDate, feePaymentsOn, feeState, feesAnnounced, monthlyFee } from "@/server/zec/fees";
+import { BeceCountdown } from "@/features/zec/BeceCountdown";
 
 const monthLabel = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 import { payFee } from "@/features/zec/feeActions";
@@ -113,7 +114,14 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
   }
   const subjectAvg = [...bySubject.entries()].map(([name, v]) => ({ name, avg: v.sum / v.n })).sort((a, b) => b.avg - a.avg);
 
-  const [progress, announced] = await Promise.all([myProgress(me.id, me.class_id), feesAnnounced()]);
+  const [progress, announced, bece, { data: myClass }] = await Promise.all([
+    myProgress(me.id, me.class_id),
+    feesAnnounced(),
+    beceDate(),
+    db().from("zec_classes").select("code").eq("id", me.class_id).maybeSingle(),
+  ]);
+  // The BECE countdown is for the candidates (JHS 3 / B9).
+  const candidate = myClass?.code === "B9";
   const { data: myCerts } = await db().from("zec_certificates").select("cert_no, period, level").eq("learner_id", me.id).eq("status", "issued").order("period", { ascending: false });
   return (
     <div className="flex flex-col gap-5">
@@ -151,6 +159,8 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
           {fee.notYet || fee.exempt || fee.freeUntil ? "✅ Free Access" : `Fee status: ${FEE_LABEL[fee.status]}`}
         </p>
       </section>
+
+      {candidate && <BeceCountdown target={bece.toISOString()} />}
 
       {!me.full_name && (
         <Card title="Add your name">

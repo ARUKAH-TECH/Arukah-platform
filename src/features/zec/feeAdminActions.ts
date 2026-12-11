@@ -134,3 +134,14 @@ export async function reversePayment(_: FState, f: FormData): Promise<FState> {
   revalidatePath("/admin/zec/fees");
   return { ok: `${reference} reversed.` };
 }
+
+/** The first day of BECE for the current candidates (drives the countdown on candidates' pages). */
+export async function saveBeceDate(f: FormData) {
+  await requireAdmin();
+  const v = text(f, "date");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  await db().from("zec_settings").upsert({ key: "bece_date", value: `${v}T08:00:00Z`, updated_at: new Date().toISOString() });
+  await logActivity(null, "admin", "BECE date changed", { date: v });
+  revalidatePath("/admin/zec");
+  revalidatePath("/zec/home");
+}

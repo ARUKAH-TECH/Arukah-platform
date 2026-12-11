@@ -1,6 +1,7 @@
 import { DISCLAIMER } from "@/features/zec/policies";
 import { ZecWatermark } from "@/features/zec/ZecWatermark";
 import { AwardNote } from "@/features/zec/AwardNote";
+import { GhanaClock } from "@/features/zec/GhanaClock";
 import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -49,6 +50,10 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
               <span className="block text-xs text-white/75">ZEC · by ZIVA Online and Special Classes</span>
             </span>
           </Link>
+          <GhanaClock className="ml-auto hidden text-xs text-white/85 sm:inline" />
+        </div>
+        <div className="border-t border-white/10 px-4 py-1 text-center text-[11px] text-white/85 sm:hidden">
+          <GhanaClock />
         </div>
       </header>
       <AwardNote />
