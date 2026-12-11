@@ -1,4 +1,5 @@
 import { computeResults } from "@/server/zec/results";
+import { retryTrial } from "@/features/zec/examRoomActions";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -211,6 +212,15 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
           })}
         </ol>
       </Card>
+      {exam.is_trial ? (
+        <form action={retryTrial} className="flex flex-col items-center gap-1 text-center">
+          <input type="hidden" name="exam" value={id} />
+          <button type="submit" className="rounded-lg bg-foreground px-5 py-3 font-semibold text-background">
+            🔁 Take the Try Test again
+          </button>
+          <span className="text-xs text-foreground/60">Practice only: this score is cleared and the test starts fresh (5 minutes).</span>
+        </form>
+      ) : null}
       <Link href="/zec/home" className="text-center text-sm underline">
         Back to my dashboard
       </Link>
