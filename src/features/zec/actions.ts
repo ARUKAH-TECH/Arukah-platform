@@ -112,6 +112,8 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
   if (pwBad) return { error: pwBad, data: keep };
   if (password !== confirm) return { error: "The two passwords are not the same.", data: keep };
   if (!consent) return { error: "Your parent or guardian must agree before you register.", data: keep };
+  const heardFrom = heardFromValue(f.get("heard_from"));
+  if (!heardFrom) return { error: "Choose where you heard about ZEC.", data: keep };
   if (await tooManyAttempts("register", 20, 60)) return { error: LOCKED, data: keep };
 
   const s = db();
@@ -138,6 +140,16 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
   const paradise = schoolMatches("Paradise Hope School", school);
   if (paradise && location.length < 2) return { error: "Enter where your school is (town and city).", data: keep };
 
+  // Owner, 11 Dec 2026: a Paradise Hope learner who registers with another code (the general link, a friend's or a
+  // teacher's code) and gives the school's location (Akrafo-Kokoben, Kumasi) is put in the Paradise Hope group at once:
+  // PS ZEC ID. With the general code, the PS code is recorded as their invitation; with a personal code, the inviter keeps the credit.
+  let psInvite: { id: string } | null = null;
+  if (invite!.kind !== "free" && paradise && locationMatches(location)) {
+    const { data: ps } = await s.from("zec_invite_codes").select("id, label").eq("kind", "free").is("revoked_at", null).ilike("label", "%paradise%").limit(1).maybeSingle();
+    psInvite = ps ? { id: ps.id } : null;
+  }
+  const isPs = invite!.kind === "free" || Boolean(psInvite);
+
   const { data: year } = await s.from("zec_academic_years").select("id").eq("is_active", true).maybeSingle();
   const { data: cls } = await s.from("zec_classes").select("id, code").eq("id", classId).eq("is_active", true).maybeSingle();
   if (!year) return { error: "Registration is closed at the moment.", data: keep };
@@ -155,22 +167,22 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
         school_location: invite!.kind === "free" || paradise ? location : "",
         class_id: classId,
         academic_year_id: year.id,
-        invite_code_id: invite!.id,
+        invite_code_id: psInvite && invite!.kind === "general" ? psInvite.id : invite!.id,
         inviter_learner_id: invite!.kind === "referral" ? invite!.owner_learner_id : null,
         inviter_teacher_id: invite!.kind === "teacher" ? invite!.owner_teacher_id : null,
         password_hash,
         parent_consent: true,
-        heard_from: heardFromValue(f.get("heard_from")),
+        heard_from: heardFrom,
         // Paradise Hope (PS code) learners keep the PS numbers. From fees start everybody pays (owner, 10 Dec 2026),
         // except the current BECE candidates: B9 learners who join before fees start stay free until BECE ends.
-        is_ps: invite!.kind === "free",
+        is_ps: isPs,
         bece_free: cls.code === "B9" && Date.now() < (await feesStart()).getTime(),
       })
       .select("id")
       .single();
     if (!error && row) {
       await recordAttempt("register", true);
-      await logActivity(row.id, "learner", "applied", { invite: invite!.kind });
+      await logActivity(row.id, "learner", "applied", { invite: invite!.kind, paradise_hope_added: Boolean(psInvite) });
       // The system approves every learner at once: ZEC ID, invitation code and a one-time recovery code.
       const { data: zid, error: e2 } = await s.rpc("zec_approve", { p_learner: row.id });
       if (e2 || !zid) {
