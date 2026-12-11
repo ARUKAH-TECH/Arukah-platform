@@ -106,6 +106,9 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
                 Excel
               </a>
             </p>
+            <ActionForm action={resetLearnerPassword} submit="🔑 Reset password" className="mt-2 flex flex-col" buttonClass={`${secondaryButtonClasses} self-start`}>
+              <input type="hidden" name="id" value={r.id} />
+            </ActionForm>
             <details className="mt-2">
               <summary className="cursor-pointer text-sm font-medium">Manage</summary>
               <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -117,9 +120,6 @@ export default async function ZecLearners({ searchParams }: PageProps<"/admin/ze
                 <ActionForm action={setLearnerName} submit="Save name" className="flex items-end gap-1" buttonClass={secondaryButtonClasses}>
                   <input type="hidden" name="id" value={r.id} />
                   <input name="full_name" defaultValue={r.full_name} placeholder="Full name" className={`${fieldClasses} mt-0 max-w-[12rem]`} />
-                </ActionForm>
-                <ActionForm action={resetLearnerPassword} submit="🔑 Reset password" className="flex flex-col" buttonClass={secondaryButtonClasses}>
-                  <input type="hidden" name="id" value={r.id} />
                 </ActionForm>
                 <form action={setBeceFree}>
                   <input type="hidden" name="id" value={r.id} />
