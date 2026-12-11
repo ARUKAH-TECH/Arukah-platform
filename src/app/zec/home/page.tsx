@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db, requireLearner } from "@/server/zec/core";
+import { LEVELS, myProgress } from "@/server/zec/certificates";
 import { logout } from "@/features/zec/actions";
 import { markNotificationsRead } from "@/features/zec/requestActions";
 import { ChangePasswordForm, MyNameForm } from "@/features/zec/forms";
@@ -112,6 +113,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
   }
   const subjectAvg = [...bySubject.entries()].map(([name, v]) => ({ name, avg: v.sum / v.n })).sort((a, b) => b.avg - a.avg);
 
+  const progress = await myProgress(me.id, me.class_id);
   const { data: myCerts } = await db().from("zec_certificates").select("cert_no, period, level").eq("learner_id", me.id).eq("status", "issued").order("period", { ascending: false });
   return (
     <div className="flex flex-col gap-5">
@@ -156,6 +158,26 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
           <MyNameForm current="" />
         </Card>
       )}
+
+      <Card title={`🏅 My consistency award: ${progress.title}`}>
+        <div className="grid grid-cols-2 gap-3 text-center text-sm">
+          <div className="rounded-xl bg-black/5 p-3 dark:bg-white/5">
+            <p className="text-xl font-bold">{progress.examsSet ? `${progress.written}/${progress.examsSet}` : "—"}</p>
+            <p className="text-xs text-foreground/70">ZEC exams written{progress.examPct !== null && ` (${progress.examPct}%)`}</p>
+          </div>
+          <div className="rounded-xl bg-black/5 p-3 dark:bg-white/5">
+            <p className="text-xl font-bold">
+              {progress.weeks}/{progress.totalWeeks}
+            </p>
+            <p className="text-xs text-foreground/70">weeks with practice</p>
+          </div>
+        </div>
+        <p className="mt-3 text-sm">
+          {progress.level
+            ? `Well done! So far you are on track for ${LEVELS[progress.level].label}. Keep going until the end of the quarter.`
+            : `To earn Bronze: write at least ${LEVELS.bronze.exams}% of your class's ZEC exams and practise in at least ${LEVELS.bronze.weeks} different weeks this quarter.`}
+        </p>
+      </Card>
 
       <InstallZec />
 
