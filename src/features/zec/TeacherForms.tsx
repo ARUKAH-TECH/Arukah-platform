@@ -33,7 +33,7 @@ export function TeacherLoginForm() {
     <form action={action} className="flex flex-col gap-3">
       <label className={lab}>
         Gmail address
-        <input name="email" type="email" required autoComplete="username" placeholder="yourname@gmail.com" className={field} />
+        <input name="email" type="text" inputMode="email" autoCapitalize="none" required autoComplete="username" placeholder="yourname@gmail.com" className={field} />
       </label>
       <label className={lab}>
         Password

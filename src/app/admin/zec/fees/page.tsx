@@ -48,9 +48,9 @@ export default async function ZecFees() {
       .select("id, title, opens_at, status, submission_id, zec_attempts(status)")
       .not("submission_id", "is", null)
       .in("status", ["published", "closed"]),
-    s.from("zec_learners").select("id", { count: "exact", head: true }).eq("fee_exempt", true).in("status", ["approved", "inactive"]),
-    s.from("zec_learners").select("id", { count: "exact", head: true }).gt("paid_until", new Date().toISOString()),
-    s.from("zec_learners").select("id", { count: "exact", head: true }).eq("bece_free", true).in("status", ["approved", "inactive"]),
+    s.from("zec_learners").select("id", { count: "exact", head: true }).eq("fee_exempt", true).in("status", ["approved", "inactive"]).eq("is_monitor", false),
+    s.from("zec_learners").select("id", { count: "exact", head: true }).gt("paid_until", new Date().toISOString()).eq("is_monitor", false),
+    s.from("zec_learners").select("id", { count: "exact", head: true }).eq("bece_free", true).in("status", ["approved", "inactive"]).eq("is_monitor", false),
   ]);
   const ok = ((pays ?? []) as Pay[]).filter((p) => p.status === "success" && p.paid_at);
   const gross = ok.reduce((n, p) => n + Number(p.amount_ghs), 0);

@@ -44,7 +44,7 @@ async function notifyReviewers(subjectId: string, authorId: string, submissionId
   const { data: links } = await s.from("zec_teacher_subjects").select("teacher_id").in("subject_id", subjectIds);
   const ids = [...new Set((links ?? []).map((l) => l.teacher_id as string))].filter((x) => x !== authorId);
   if (!ids.length) return;
-  const { data: reviewers } = await s.from("zec_teachers").select("id, roles").in("id", ids).eq("status", "approved");
+  const { data: reviewers } = await s.from("zec_teachers").select("id, roles").in("id", ids).eq("status", "approved").eq("is_monitor", false);
   for (const r of reviewers ?? []) {
     const roles = (r.roles as string[] | null) ?? [];
     if (!roles.includes("subject_reviewer") && !roles.includes("senior_reviewer")) continue;
@@ -175,7 +175,12 @@ export async function answerInfoRequest(_: TState, f: FormData): Promise<TState>
 }
 
 export async function teacherLogin(_: TState, f: FormData): Promise<TState> {
-  const email = normaliseEmail(text(f, "email"));
+  let email = normaliseEmail(text(f, "email"));
+  // The Director's monitoring account signs in with its name (e.g. "Zivarukah") instead of an email address.
+  if (!email && /^[a-z]{3,30}$/i.test(text(f, "email"))) {
+    const { data: mon } = await db().from("zec_teachers").select("email").eq("is_monitor", true).ilike("full_name", text(f, "email")).maybeSingle();
+    if (mon?.email) email = mon.email;
+  }
   const password = String(f.get("password") ?? "");
   if (!email) return { error: "Enter your Gmail address." };
   const key = `teacher:${email}`;

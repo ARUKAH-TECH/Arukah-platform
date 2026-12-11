@@ -242,8 +242,13 @@ export async function checkStatus(_: FormState, f: FormData): Promise<FormState>
 }
 
 export async function login(_: FormState, f: FormData): Promise<FormState> {
-  const zivaId = normaliseZivaId(text(f, "ziva"));
+  let zivaId = normaliseZivaId(text(f, "ziva"));
   const password = String(f.get("password") ?? "");
+  // The Director's monitoring account signs in with its name (e.g. "Justice") instead of a ZEC ID.
+  if (!zivaId && /^[a-z]{3,30}$/i.test(text(f, "ziva"))) {
+    const { data: mon } = await db().from("zec_learners").select("ziva_id").eq("is_monitor", true).ilike("full_name", text(f, "ziva")).maybeSingle();
+    if (mon?.ziva_id) zivaId = mon.ziva_id;
+  }
   if (!zivaId) return { error: "Enter your ZEC ID, for example ZEC/26/0001." };
   const key = `login:${zivaId}`;
   if (await tooManyAttempts(key)) return { error: LOCKED };

@@ -12,6 +12,7 @@ import { HEARD_FROM, heardFromLabel } from "@/features/zec/heardFrom";
 import { FEE_LABEL, beceDate, feeStatusCounts, type FeeStatus } from "@/server/zec/fees";
 import { BeceCountdown } from "@/features/zec/BeceCountdown";
 import { saveBeceDate } from "@/features/zec/feeAdminActions";
+import { openMonitorLearner, openMonitorTeacher } from "@/features/zec/monitorActions";
 
 export const metadata: Metadata = { title: "ZEC" };
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function ZecOverview() {
     s.from("zec_academic_years").select("id, label, is_active, activated_at").order("label", { ascending: false }),
     s.from("zec_classes").select("id, code, name, is_active").order("sort"),
     s.from("zec_invite_codes").select("code, zec_academic_years(label)").eq("kind", "general").is("revoked_at", null).maybeSingle(),
-    s.from("zec_learners").select("status, class_id, heard_from"),
+    s.from("zec_learners").select("status, class_id, heard_from").eq("is_monitor", false),
     s.from("zec_admin_alerts").select("id, message, created_at").is("read_at", null).order("created_at", { ascending: false }).limit(20),
     s.from("zec_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
     s
@@ -32,7 +33,7 @@ export default async function ZecOverview() {
       .in("status", ["published", "closed"])
       .order("opens_at", { ascending: false })
       .limit(30),
-    s.from("zec_teachers").select("heard_from, status, roles"),
+    s.from("zec_teachers").select("heard_from, status, roles").eq("is_monitor", false),
   ]);
   const [bece, feeCounts, { data: subRows }, { data: monthPays }] = await Promise.all([
     beceDate(),
@@ -120,6 +121,17 @@ export default async function ZecOverview() {
       </ul>
 
       <section className={`${box} mt-6`}>
+        <div className="mb-3 flex flex-wrap gap-2">
+          <form action={openMonitorLearner}>
+            <button className={primaryButtonClasses}>🎓 Open learner view (Justice)</button>
+          </form>
+          <form action={openMonitorTeacher}>
+            <button className={primaryButtonClasses}>👩🏾‍🏫 Open teacher view (Zivarukah)</button>
+          </form>
+        </div>
+        <p className="mb-3 text-xs text-foreground/60">
+          Your own monitoring accounts. They are not counted as learners or teachers and never appear in rankings, certificates or appreciation.
+        </p>
         <BeceCountdown target={bece.toISOString()} compact />
         <form action={saveBeceDate} className="mt-2 flex flex-wrap items-end gap-2 text-sm">
           <label>

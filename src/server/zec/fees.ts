@@ -221,7 +221,7 @@ export async function confirmFee(reference: string): Promise<{ state: "paid" | "
 export async function feeStatusCounts(): Promise<Record<FeeStatus, number>> {
   const s = db();
   const [{ data: rows }, start, beceUntil, { data: pend }] = await Promise.all([
-    s.from("zec_learners").select("id, fee_exempt, bece_free, paid_until, created_at").in("status", ["approved", "inactive"]),
+    s.from("zec_learners").select("id, fee_exempt, bece_free, paid_until, created_at").in("status", ["approved", "inactive"]).eq("is_monitor", false),
     feesStart(),
     beceFreeUntil(),
     s.from("zec_fee_payments").select("learner_id").eq("status", "pending").gt("created_at", new Date(Date.now() - 2 * DAY).toISOString()),
