@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ZecWatermark } from "@/features/zec/ZecWatermark";
 
 export type ZecTab = "overview" | "applications" | "learners" | "requests" | "teachers" | "submissions" | "fees" | "appreciation" | "curriculum" | "practice" | "media" | "certificates" | "comments" | "bank" | "exams" | "marking" | "monitor" | "settings";
 
@@ -32,6 +33,7 @@ export function ZecNav({ active }: { active: ZecTab }) {
   const inMore = MORE.find((i) => i.id === active);
   return (
     <nav className="mt-4 flex flex-wrap items-center gap-2" aria-label="ZEC sections">
+      <ZecWatermark />
       {MAIN.map((i) => (
         <Link
           key={i.id}

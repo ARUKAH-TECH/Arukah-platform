@@ -1,4 +1,5 @@
 import { DISCLAIMER } from "@/features/zec/policies";
+import { ZecWatermark } from "@/features/zec/ZecWatermark";
 import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -34,12 +35,7 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
   const logo = brands.ziva.logo;
   return (
     <div className="relative flex min-h-full flex-1 flex-col bg-[#f4f7fc] text-foreground dark:bg-zinc-950">
-      {/* The ZIVA logo as a faint watermark behind every ZEC page. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-center bg-no-repeat opacity-[0.10] dark:opacity-[0.07]"
-        style={{ backgroundImage: "url(/zec-icons/watermark.webp)", backgroundSize: "min(85vw, 520px) auto" }}
-      />
+      <ZecWatermark />
       <ZecAppSetup />
       <header className="relative z-10 border-b-[3px] border-[#f2b705] bg-[#0b3d91] text-white">
         <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3">
