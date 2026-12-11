@@ -123,6 +123,21 @@ export default async function Home() {
         primaryCta={{ label: "Explore our services", href: "#businesses" }}
         secondaryCta={{ label: "Chat on WhatsApp", href: WHATSAPP_URL }}
       />
+      <section className="py-6">
+        <Container>
+          <a
+            href="/zec/join"
+            className="flex flex-col items-start justify-between gap-3 rounded-3xl bg-gradient-to-r from-[#0b3d91] to-[#1d6fd8] p-5 text-white shadow-lg sm:flex-row sm:items-center"
+          >
+            <span>
+              <span className="block text-xs font-semibold tracking-wide text-[#f2b705]">NEW · ZIVA EXAMINATION CONSULT (ZEC)</span>
+              <span className="mt-1 block text-xl font-bold">BECE mock exams and practice for JHS learners</span>
+              <span className="mt-1 block text-sm opacity-90">Learners: register free. Teachers: apply to contribute papers.</span>
+            </span>
+            <span className="rounded-full bg-[#f2b705] px-5 py-2.5 text-sm font-bold text-[#0b3d91]">Register now →</span>
+          </a>
+        </Container>
+      </section>
       <ProgrammesSection branch="home" compact />
 
       <section id="businesses" className="scroll-mt-20 py-14">
@@ -132,8 +147,8 @@ export default async function Home() {
             <BusinessCard
               brand="ziva"
               name="ZIVA Examination Consult (ZEC)"
-              description="Online examinations for JHS learners (B7 to B9). Register with your school name, write on your phone and get your results."
-              href="/zec"
+              description="BECE mock examinations, past questions and practice for JHS learners (B7 to B9). Learners register free; teachers can apply to contribute papers."
+              href="/zec/join"
               logo={brands.ziva.logo}
               badge="New"
             />

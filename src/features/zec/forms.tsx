@@ -78,8 +78,10 @@ export function RegisterForm({ classes, code: linkCode = "" }: { classes: { id: 
           <p className="text-sm text-green-800">You joined with a free code before fees start: there is no monthly fee for you.</p>
         ) : state.data.feesFrom ? (
           <p className="text-sm text-green-800">ZEC is free until {state.data.feesFrom}. From then a monthly fee is paid on your dashboard.</p>
-        ) : (
+        ) : state.data.payNow === "1" ? (
           <p className="text-sm text-foreground/75">Before your first examination, pay the monthly fee on your dashboard.</p>
+        ) : (
+          <p className="text-sm text-green-800">✅ Free Access</p>
         )}
         <Link href="/zec" className={button}>
           Sign in now

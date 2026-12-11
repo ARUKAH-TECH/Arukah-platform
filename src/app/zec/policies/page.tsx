@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DISCLAIMER, POLICIES } from "@/features/zec/policies";
+import { DISCLAIMER, visiblePolicies } from "@/features/zec/policies";
+import { feesAnnounced } from "@/server/zec/fees";
 import { TEACHER_POLICY_TITLE } from "@/features/zec/teacherPolicy";
 import { Card } from "../Card";
 
@@ -11,7 +12,10 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function Policies() {
+export const dynamic = "force-dynamic";
+
+export default async function Policies() {
+  const POLICIES = visiblePolicies(await feesAnnounced());
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-2xl font-bold tracking-tight">ZEC policies</h1>

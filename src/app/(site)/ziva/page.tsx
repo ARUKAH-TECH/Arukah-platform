@@ -83,7 +83,7 @@ export default async function ZivaPage() {
               <a href="/zec" className="inline-flex items-center justify-center rounded-full bg-brand-primary px-6 py-3 text-sm font-semibold text-brand-on-primary hover:bg-brand-primary-hover">
                 Open ZEC: sign in
               </a>
-              <a href="/zec/register" className="inline-flex items-center justify-center rounded-full border border-brand-primary-text px-6 py-3 text-sm font-semibold text-brand-primary-text hover:bg-brand-primary hover:text-brand-on-primary">
+              <a href="/zec/join" className="inline-flex items-center justify-center rounded-full border border-brand-primary-text px-6 py-3 text-sm font-semibold text-brand-primary-text hover:bg-brand-primary hover:text-brand-on-primary">
                 Register for ZEC
               </a>
             </div>

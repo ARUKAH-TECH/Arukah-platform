@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DISCLAIMER, POLICIES, policyByKey } from "@/features/zec/policies";
+import { DISCLAIMER, visiblePolicies } from "@/features/zec/policies";
+import { feesAnnounced } from "@/server/zec/fees";
 import { Card } from "../../Card";
 
-export function generateStaticParams() {
-  return POLICIES.map((p) => ({ key: p.key }));
-}
+export const dynamic = "force-dynamic";
+const policyByKey = async (k: string) => visiblePolicies(await feesAnnounced()).find((p) => p.key === k) ?? null;
 
 export async function generateMetadata({ params }: PageProps<"/zec/policies/[key]">): Promise<Metadata> {
   const key = (await params).key;
-  return { title: policyByKey(key)?.title ?? "ZEC policy", alternates: { canonical: `/zec/policies/${key}` }, robots: { index: true, follow: true } };
+  return { title: (await policyByKey(key))?.title ?? "ZEC policy", alternates: { canonical: `/zec/policies/${key}` }, robots: { index: true, follow: true } };
 }
 
 export default async function PolicyPage({ params }: PageProps<"/zec/policies/[key]">) {
-  const p = policyByKey((await params).key);
+  const p = await policyByKey((await params).key);
   if (!p) notFound();
   return (
     <div className="flex flex-col gap-5">
