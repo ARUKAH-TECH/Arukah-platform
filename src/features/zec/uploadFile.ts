@@ -56,11 +56,12 @@ const isHeic = (f: File) => /heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(
 
 // heic2any (libheif in the browser), loaded only when a HEIC photo is picked.
 const HEIC2ANY = ["https://cdn.jsdelivr.net/npm/heic2any@0.0.4", "https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js", "https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js"];
-function loadHeic2any(): Promise<(o: { blob: Blob; toType: string; quality: number }) => Promise<Blob | Blob[]>> {
-  const w = window as unknown as { heic2any?: (o: { blob: Blob; toType: string; quality: number }) => Promise<Blob | Blob[]> };
-  if (w.heic2any) return Promise.resolve(w.heic2any);
+type Heic2any = (o: { blob: Blob; toType: string; quality: number }) => Promise<Blob | Blob[]>;
+async function loadHeic2any(): Promise<Heic2any> {
+  const w = window as unknown as { heic2any?: Heic2any };
+  if (w.heic2any) return w.heic2any;
   const tryOne = (src: string) =>
-    new Promise<NonNullable<typeof w.heic2any>>((resolve, reject) => {
+    new Promise<Heic2any>((resolve, reject) => {
       const s = document.createElement("script");
       s.src = src;
       s.onload = () => (w.heic2any ? resolve(w.heic2any) : reject(new Error("converter missing")));
@@ -68,7 +69,14 @@ function loadHeic2any(): Promise<(o: { blob: Blob; toType: string; quality: numb
       document.head.appendChild(s);
     });
   // Three copies of the converter: if one site is blocked or down, the next one is used.
-  return HEIC2ANY.reduce<Promise<NonNullable<typeof w.heic2any>>>((p, src) => p.catch(() => tryOne(src)), Promise.reject(new Error("start")));
+  for (const src of HEIC2ANY) {
+    try {
+      return await tryOne(src);
+    } catch {
+      /* try the next copy */
+    }
+  }
+  throw new Error("the HEIC converter could not load (check your internet)");
 }
 async function heicToJpeg(file: File): Promise<File> {
   const convert = await loadHeic2any();
