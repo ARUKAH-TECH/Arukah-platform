@@ -1,3 +1,4 @@
+import { classAccess, noClass } from "@/server/zec/classView";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -19,11 +20,16 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
   const s = db();
   const { data: exam } = await s
     .from("zec_exams")
-    .select("id, title, class_id, status, opens_at, closes_at, duration_min, instructions, zec_subjects(name), zec_categories(name)")
+    .select("id, title, class_id, is_trial, status, opens_at, closes_at, duration_min, instructions, zec_subjects(name), zec_categories(name)")
     .eq("id", id)
     .maybeSingle();
-  // Every examination is open to every learner (B7, B8 and B9).
-  if (!exam || !["published", "closed"].includes(exam.status)) notFound();
+  // JHS 1 writes only JHS 1 papers; JHS 2 also JHS 1; candidates all three. Only JHS 1 sees the class.
+  const access = await classAccess(me.class_id);
+  if (!exam || !["published", "closed"].includes(exam.status) || !access.allowed.includes(exam.class_id) || (exam.is_trial && exam.class_id !== me.class_id)) notFound();
+  if (!access.showClass) {
+    exam.title = noClass(exam.title);
+    exam.instructions = exam.instructions ? noClass(exam.instructions) : exam.instructions;
+  }
   const subj = (exam.zec_subjects as unknown as { name: string }).name;
   const { data: attempt } = await s.from("zec_attempts").select("id, status").eq("exam_id", id).eq("learner_id", me.id).maybeSingle();
 
@@ -46,8 +52,8 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
             <li>
               You have <strong>{exam.duration_min} minutes</strong> from the moment you press Start. The clock is kept by ZIVA&apos;s server.
             </li>
-            <li>Questions come <strong>one at a time</strong>, each with its own timer on top. Each section&apos;s time is shared by marks. When a question&apos;s time ends, or you tap Next (choice questions move on by themselves), the next question appears. You cannot go back to change an answer. Seconds you save are added to the next question.</li>
-            <li>After the last question you can view all your answers, then submit. Your answers are saved as you type or choose.</li>
+            <li>Questions come <strong>one at a time</strong>, each with its own timer on top. Each section&apos;s time is shared by marks. When a question&apos;s time ends, or you tap Next (choice questions move on by themselves), the next question appears. Answered questions are locked. A question you skip turns red at the top: tap it to answer while the total time is not up. Unused seconds are not added to the next question; they stay in your total time.</li>
+            <li>After the last question you can view all your answers, answer any you skipped with the time left, then submit. Your answers are saved as you type or choose.</li>
             <li>When the time ends, your saved answers are submitted automatically.</li>
             <li>If your internet drops, the questions are hidden and the clock pauses for up to 10 minutes in total. Answers you already saved are kept.</li>
             <li>Leaving this page is recorded. Stay on the examination until you finish.</li>

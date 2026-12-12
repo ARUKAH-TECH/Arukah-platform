@@ -1,3 +1,4 @@
+import { classAccess, noClass } from "@/server/zec/classView";
 import { computeResults } from "@/server/zec/results";
 import { retryTrial } from "@/features/zec/examRoomActions";
 import type { Metadata } from "next";
@@ -37,6 +38,8 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
     .maybeSingle();
   const { data: attempt } = await s.from("zec_attempts").select("id, status, submitted_at, submit_kind").eq("exam_id", id).eq("learner_id", me.id).maybeSingle();
   if (!exam || !attempt) notFound();
+  const showClass = (await classAccess(me.class_id)).showClass;
+  if (!showClass) exam.title = noClass(exam.title);
   // Try Test: marked at once (multiple choice) so the learner sees how results look; never ranked.
   if (exam.is_trial && attempt.status === "submitted") {
     const { data: has } = await s.from("zec_results").select("attempt_id").eq("attempt_id", attempt.id).maybeSingle();
@@ -86,6 +89,11 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
     // Downloads go through a route that stamps the ZEC logo and the learner's ZEC ID on every page.
     if (qp?.endsWith(".pdf")) qpLink = `/zec/results/${id}/paper?doc=questions`;
     if (sp?.endsWith(".pdf")) spLink = `/zec/results/${id}/paper?doc=scheme`;
+    // JHS 2 and candidates get a class-free ZEC paper made from the typed questions.
+    if (!showClass && (qsData ?? []).length) {
+      qpLink = `/zec/results/${id}/paper?doc=questions`;
+      spLink = `/zec/results/${id}/paper?doc=scheme`;
+    }
   }
 
   const answerText = (q: Q) => {
@@ -133,7 +141,7 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
                 ["Marks", `${Number(mine.total)} / ${Number(mine.max_total)}`],
                 ["Percentage", `${Number(mine.pct).toFixed(1)}%`],
                 ["Grade", mine.grade || "—"],
-                ["Class position", mine.position ? `${mine.position} of ${stats.count}` : exam.is_trial ? "not ranked (Try Test)" : "not ranked"],
+                [showClass ? "Class position" : "Position", mine.position ? `${mine.position} of ${stats.count}` : exam.is_trial ? "not ranked (Try Test)" : "not ranked"],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-[#0b3d91]/10 p-3">
                   <p className="text-xs text-foreground/60">{k}</p>
@@ -142,7 +150,7 @@ export default async function ResultsPage({ params }: PageProps<"/zec/results/[i
               ))}
             </div>
             <p className="mt-3 text-sm text-foreground/70">
-              Class: highest {stats.highest} · lowest {stats.lowest} · average {stats.average} · {stats.count} learners took part. Drawing questions are not included.
+              {showClass ? "Class" : "All learners"}: highest {stats.highest} · lowest {stats.lowest} · average {stats.average} · {stats.count} learners took part. Drawing questions are not included.
             </p>
             <div className="mt-4 flex flex-wrap gap-3 text-sm">
               <a href={`/zec/results/${id}/slip`} className="rounded-full bg-[#0b3d91] px-4 py-2 font-semibold text-white">

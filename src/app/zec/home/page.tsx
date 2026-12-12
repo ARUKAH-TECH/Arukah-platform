@@ -1,3 +1,4 @@
+import { classAccess, noClass } from "@/server/zec/classView";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db, requireLearner } from "@/server/zec/core";
@@ -41,7 +42,7 @@ function ExamLine({ e, right }: { e: Exam; right: React.ReactNode }) {
       <div className="min-w-0">
         <p className="font-semibold">{e.title}</p>
         <p className="text-xs text-foreground/60">
-          {e.zec_subjects.name} · {e.zec_classes?.name ?? ""} · {e.zec_categories.name} · {e.duration_min} min
+          {[e.zec_subjects.name, e.zec_classes?.name, e.zec_categories.name, `${e.duration_min} min`].filter(Boolean).join(" · ")}
         </p>
       </div>
       {right}
@@ -51,6 +52,7 @@ function ExamLine({ e, right }: { e: Exam; right: React.ReactNode }) {
 
 export default async function LearnerHome({ searchParams }: PageProps<"/zec/home">) {
   const me = await requireLearner();
+  const access = await classAccess(me.class_id);
   const sp = await searchParams;
   const TABS = ["announcements", "exams", "results", "invite", "account"] as const;
   const tab = (TABS as readonly string[]).includes(String(sp.tab)) ? (String(sp.tab) as (typeof TABS)[number]) : "exams";
@@ -66,8 +68,8 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
     s.from("zec_invite_codes").select("code").eq("owner_learner_id", me.id).eq("kind", "referral").is("revoked_at", null).maybeSingle(),
     s
       .from("zec_exams")
-      .select("id, title, opens_at, closes_at, duration_min, status, results_status, is_trial, zec_subjects(name), zec_categories(name), zec_classes(name)")
-      .eq("class_id", me.class_id)
+      .select("id, title, class_id, opens_at, closes_at, duration_min, status, results_status, is_trial, zec_subjects(name), zec_categories(name), zec_classes(name)")
+      .in("class_id", access.allowed)
       .in("status", ["published", "closed"])
       .order("opens_at", { ascending: false })
       .limit(100),
@@ -83,7 +85,9 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
       .eq("zec_exams.results_status", "released")
       .order("computed_at", { ascending: false }),
   ]);
-  const exams = (examsData ?? []) as unknown as Exam[];
+  // JHS 2 and candidates write JHS 1/JHS 2 papers too, but never see a class on them.
+  // Each class has its own copy of the Try Test: show only the learner's own.
+  const exams = ((examsData ?? []) as unknown as (Exam & { class_id: string; is_trial: boolean })[]).filter((e) => !e.is_trial || e.class_id === me.class_id).map((e) => (access.showClass ? e : { ...e, title: noClass(e.title), zec_classes: null }));
   const attemptOf = new Map((attempts ?? []).map((a) => [a.exam_id as string, a]));
 
 
@@ -96,6 +100,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
     position: number;
     zec_exams: { title: string; released_at: string; zec_subjects: { name: string } };
   }[];
+  if (!access.showClass) for (const r of released) r.zec_exams = { ...r.zec_exams, title: noClass(r.zec_exams.title) };
 
   const ongoing = exams.filter((e) => attemptOf.get(e.id)?.status === "in_progress");
   // The Try Test (practice only) is shown first so a new learner sees how ZEC exams work.
