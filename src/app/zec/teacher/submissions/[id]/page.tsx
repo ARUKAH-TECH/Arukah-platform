@@ -137,9 +137,10 @@ export default async function TeacherSubmission({ params, searchParams }: PagePr
       )}
 
       {canFix && (
-        <Card title="🖼️ Missing pictures or answers?">
+        <Card title="🖼️ Add or replace a picture, or a missing answer">
           <p className="mb-3 text-sm text-foreground/75">
-            If a picture in your paper did not show, or an answer was left out of your marking scheme, send it here with its question number. ZIVA places it on that exact question.
+            A picture in your paper is unclear or did not show? Or an answer was left out of your marking scheme? You do not need to change your file: send the picture (you can crop it) or the
+            answer here with its question number. ZIVA places it on that exact question, replacing the unclear picture. This works while your paper is waiting for review too.
           </p>
           {(needPic.length > 0 || needAns.length > 0) && (
             <div className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
