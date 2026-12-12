@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { applyScheme, importQuestions, registerPaper, uploadTicket, type DraftQuestion } from "@/features/zec/bankActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
+import { tableToLines, untable } from "@/features/zec/untable";
 
 // Reads a PDF in the admin's browser (pdf.js), using on-device text
 // recognition (Tesseract) for scanned pages, and splits it into numbered
@@ -33,6 +34,41 @@ function loadMammoth(): Promise<any> {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+/** Lines of a .docx file. Tables are taken apart row by row (see untable.ts), so a question or answer
+ *  table becomes one numbered line per question instead of one line per cell. */
+async function docxLines(bytes: ArrayBuffer): Promise<string[]> {
+  const mammoth = await loadMammoth();
+  const { value: html } = await mammoth.convertToHtml({ arrayBuffer: bytes });
+  const body = new DOMParser().parseFromString(String(html), "text/html").body;
+  const lines: string[] = [];
+  const text = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
+  const walk = (el: Element) => {
+    if (el.tagName === "TABLE") {
+      const rows = Array.from((el as HTMLTableElement).rows).map((tr) => Array.from(tr.cells).map((td) => text(td)));
+      lines.push(...tableToLines(rows));
+    } else if (el.tagName === "UL" || el.tagName === "OL") {
+      for (const li of Array.from(el.children)) {
+        const nested = Array.from(li.children).filter((c) => ["UL", "OL", "TABLE"].includes(c.tagName));
+        const own = Array.from(li.childNodes)
+          .filter((n) => !(n instanceof Element && ["UL", "OL", "TABLE"].includes(n.tagName)))
+          .map((n) => n.textContent ?? "")
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (own) lines.push(own);
+        nested.forEach(walk);
+      }
+    } else if (el.querySelector("table")) {
+      Array.from(el.children).forEach(walk);
+    } else {
+      const t = text(el);
+      if (t) lines.push(t);
+    }
+  };
+  Array.from(body.children).forEach(walk);
+  return untable(lines);
+}
 const nativeImport = new Function("u", "return import(u)") as (u: string) => Promise<any>;
 
 async function loadPdfjs() {
@@ -237,14 +273,7 @@ function toDrafts(raw: Raw[]): DraftQuestion[] {
 /** All text lines of a PDF (with on-device reading of scanned pages) or a .docx file. */
 export async function fileLines(bytes: ArrayBuffer, type: "pdf" | "docx" | "doc", onStatus?: (m: string) => void): Promise<string[]> {
   if (type === "doc") throw new Error("old Word (.doc) files cannot be read here");
-  if (type === "docx") {
-    const mammoth = await loadMammoth();
-    const { value } = await mammoth.extractRawText({ arrayBuffer: bytes });
-    return String(value)
-      .split(/\n+/)
-      .map((x: string) => x.trim())
-      .filter(Boolean);
-  }
+  if (type === "docx") return docxLines(bytes);
   const lib = await loadPdfjs();
   const doc = await lib.getDocument({ data: bytes }).promise;
   const all: string[] = [];
@@ -260,7 +289,7 @@ export async function fileLines(bytes: ArrayBuffer, type: "pdf" | "docx" | "doc"
     }
     all.push(...ls);
   }
-  return all;
+  return untable(all);
 }
 
 /** Questions (answers separated into each one's `scheme`), plus answers from a separate scheme file if given. */
@@ -376,12 +405,7 @@ export function PdfImport({
       setStatus("Reading the Word file…");
       setPdf(null);
       setPages(0);
-      const mammoth = await loadMammoth();
-      const { value } = await mammoth.extractRawText({ arrayBuffer: bytes });
-      const all = String(value)
-        .split(/\n+/)
-        .map((x: string) => x.trim())
-        .filter(Boolean);
+      const all = await docxLines(bytes);
       if (kind === "questions") {
         const { raw, moved } = questionsAndAnswers(all);
         setDrafts(toDrafts(raw));
@@ -412,7 +436,7 @@ export function PdfImport({
           const { data } = await tesseract.recognize(canvas, "eng");
           ls = String(data.text).split(/\n+/).map((x: string) => x.trim()).filter(Boolean);
         }
-        all.push(...ls);
+        all.push(...untable(ls));
       }
       if (kind === "questions") {
         const { raw, moved } = questionsAndAnswers(all);
