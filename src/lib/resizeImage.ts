@@ -48,9 +48,13 @@ async function decode(file: File): Promise<{ source: CanvasImageSource; width: n
 /** Shrinks large photos and re-encodes them, which also strips camera
  *  metadata such as GPS location before anything leaves the device. */
 export async function resize(file: File, maxEdge = MAX_EDGE, quality = 0.85, type: "image/webp" | "image/jpeg" = "image/webp"): Promise<Resized> {
-  const problem = imageProblem(file);
-  if (problem) throw new Error(problem);
-  const image = await decode(file);
+  // Try to open the photo first: many phones can open their own HEIC photos. Explain only if it fails.
+  let image: Awaited<ReturnType<typeof decode>>;
+  try {
+    image = await decode(file);
+  } catch (error) {
+    throw new Error(imageProblem(file) ?? (error instanceof Error ? error.message : "This photo couldn't be opened."));
+  }
   const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
   const width = Math.max(1, Math.round(image.width * scale));
   const height = Math.max(1, Math.round(image.height * scale));

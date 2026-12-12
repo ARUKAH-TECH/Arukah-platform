@@ -1,6 +1,6 @@
 "use client";
 
-import { uploadSigned } from "@/features/zec/uploadFile";
+import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
 import { useState } from "react";
 import { applyScheme, importQuestions, registerPaper, uploadTicket, type DraftQuestion } from "@/features/zec/bankActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
@@ -469,10 +469,12 @@ export function PdfImport({
     }
   }
 
-  async function attachFile(i: number, file: File | undefined) {
-    if (!file) return;
+  async function attachFile(i: number, picked: File | undefined) {
+    if (!picked) return;
     setBusy(true);
     try {
+      const file = await photoAsJpeg(picked);
+      if (typeof file === "string") return setStatus(file);
       const path = await upload(file, "image");
       if (path) patch(i, { imagePath: path });
     } finally {
@@ -637,7 +639,7 @@ export function PdfImport({
                   )}
                   <label className="cursor-pointer underline">
                     or upload a picture
-                    <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => void attachFile(i, e.target.files?.[0])} />
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => void attachFile(i, e.target.files?.[0])} />
                   </label>
                   {d.imagePath && (
                     <button type="button" onClick={() => patch(i, { imagePath: null })} className="underline">

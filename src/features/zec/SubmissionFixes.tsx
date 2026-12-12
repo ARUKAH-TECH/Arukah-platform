@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { fixImageTicket, saveFixes, type FixItem } from "@/features/zec/fixActions";
-import { uploadSigned } from "@/features/zec/uploadFile";
+import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
 
 // Missing pictures and marking-scheme answers, sent by question number (owner, 12 Dec 2026).
 // A picture named after its question ("5.jpg", "Q7a.png") gets its number filled in automatically.
@@ -42,12 +42,17 @@ export function SubmissionFixes({ submissionId }: { submissionId: string }) {
           return;
         }
         setMsg(`Uploading picture ${i + 1} of ${files.length}…`);
-        const t = await fixImageTicket(submissionId, f.file.name);
+        const photo = await photoAsJpeg(f.file);
+        if (typeof photo === "string") {
+          setMsg(`${f.file.name}: ${photo}`);
+          return;
+        }
+        const t = await fixImageTicket(submissionId, photo.name);
         if ("error" in t) {
           setMsg(t.error);
           return;
         }
-        const err = await uploadSigned(t.path, t.token, f.file);
+        const err = await uploadSigned(t.path, t.token, photo);
         if (err) {
           setMsg(`${f.file.name}: ${err}`);
           return;
@@ -84,7 +89,7 @@ export function SubmissionFixes({ submissionId }: { submissionId: string }) {
         <input
           type="file"
           multiple
-          accept="image/png,image/jpeg,image/webp"
+          accept="image/*"
           disabled={busy}
           onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? []).map((file) => ({ file, label: numberFrom(file.name) }))])}
           className={field}

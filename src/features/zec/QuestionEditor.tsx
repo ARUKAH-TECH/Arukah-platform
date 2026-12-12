@@ -1,6 +1,6 @@
 "use client";
 
-import { uploadSigned } from "@/features/zec/uploadFile";
+import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
 import { useActionState, useState } from "react";
 import { saveQuestion, setQuestionImage, uploadTicket } from "@/features/zec/bankActions";
 import { fieldClasses, primaryButtonClasses } from "@/features/admin/ui";
@@ -64,8 +64,11 @@ export function QuestionEditor({
   const correct =
     q.answer && typeof q.answer.correct === "number" ? String.fromCharCode(65 + q.answer.correct) : q.answer && typeof q.answer.correct === "boolean" ? String(q.answer.correct) : "";
 
-  async function onImage(file: File | undefined) {
-    if (!file || !q.id) return;
+  async function onImage(picked: File | undefined) {
+    if (!picked || !q.id) return;
+    setImgMsg("Preparing the picture…");
+    const file = await photoAsJpeg(picked);
+    if (typeof file === "string") return setImgMsg(file);
     setImgMsg("Uploading…");
     const t = await uploadTicket("image", file.name);
     if ("error" in t) return setImgMsg(t.error);
@@ -259,7 +262,7 @@ export function QuestionEditor({
           {img ? "🖼️ This question has a picture. " : "No picture. "}
           <label className="cursor-pointer font-semibold underline">
             {img ? "Replace picture" : "Add a picture or diagram"}
-            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => void onImage(e.target.files?.[0])} />
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => void onImage(e.target.files?.[0])} />
           </label>
           {img && (
             <button

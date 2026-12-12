@@ -1,6 +1,6 @@
 "use client";
 
-import { uploadSigned } from "@/features/zec/uploadFile";
+import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadTicket } from "@/features/zec/bankActions";
@@ -15,9 +15,11 @@ export function MediaUploader({ subjects }: { subjects: { id: string; name: stri
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const file = f.get("file") as File | null;
-    if (!file || !file.size) return setMsg("Choose a picture.");
-    if (file.size > 8 * 1024 * 1024) return setMsg("The picture is too big (more than 8 MB).");
+    const picked = f.get("file") as File | null;
+    if (!picked || !picked.size) return setMsg("Choose a picture.");
+    setMsg("Preparing the picture…");
+    const file = await photoAsJpeg(picked);
+    if (typeof file === "string") return setMsg(file);
     setBusy(true);
     setMsg("Uploading…");
     const t = await uploadTicket("image", file.name);
@@ -43,7 +45,7 @@ export function MediaUploader({ subjects }: { subjects: { id: string; name: stri
     <form onSubmit={onSubmit} className="grid gap-2 sm:grid-cols-2">
       <label className="text-sm sm:col-span-2">
         Picture (PNG, JPG or WEBP)
-        <input name="file" type="file" accept="image/png,image/jpeg,image/webp" required className={fieldClasses} />
+        <input name="file" type="file" accept="image/*" required className={fieldClasses} />
       </label>
       <label className="text-sm">
         Title
