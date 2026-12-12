@@ -1,7 +1,7 @@
 "use client";
 
+import { uploadSigned } from "@/features/zec/uploadFile";
 import { useActionState, useState } from "react";
-import { createClient } from "@/lib/supabase/browser";
 import { saveQuestion, setQuestionImage, uploadTicket } from "@/features/zec/bankActions";
 import { fieldClasses, primaryButtonClasses } from "@/features/admin/ui";
 
@@ -69,8 +69,8 @@ export function QuestionEditor({
     setImgMsg("Uploading…");
     const t = await uploadTicket("image", file.name);
     if ("error" in t) return setImgMsg(t.error);
-    const { error } = await createClient().storage.from("zec-files").uploadToSignedUrl(t.path, t.token, file);
-    if (error) return setImgMsg("Upload failed.");
+    const error = await uploadSigned(t.path, t.token, file);
+    if (error) return setImgMsg(error);
     await setQuestionImage(q.id, t.path);
     setImg(t.path);
     setImgMsg("Picture attached.");

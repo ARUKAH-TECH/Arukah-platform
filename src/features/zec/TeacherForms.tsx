@@ -1,9 +1,9 @@
 "use client";
 
+import { uploadSigned } from "@/features/zec/uploadFile";
 import { HEARD_FROM } from "@/features/zec/heardFrom";
 import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/browser";
 import {
   answerInfoRequest,
   applyAsTeacher,
@@ -279,11 +279,14 @@ function PdfPicker({ name, label, current, required }: { name: string; label: st
       setBusy(false);
       return setMsg(t.error);
     }
-    const { error } = await createClient().storage.from("zec-files").uploadToSignedUrl(t.path, t.token, file, {
-      contentType: t.path.endsWith(".docx") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : t.path.endsWith(".doc") ? "application/msword" : "application/pdf",
-    });
+    const error = await uploadSigned(
+      t.path,
+      t.token,
+      file,
+      t.path.endsWith(".docx") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : t.path.endsWith(".doc") ? "application/msword" : "application/pdf",
+    );
     setBusy(false);
-    if (error) return setMsg("Upload failed. Check your internet and try again.");
+    if (error) return setMsg(error);
     setPath(t.path);
     setMsg(`✓ ${file.name} uploaded. Press Save or Submit to keep it.`);
   }
