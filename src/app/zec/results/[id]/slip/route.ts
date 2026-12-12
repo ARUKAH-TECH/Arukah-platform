@@ -1,3 +1,4 @@
+import { classAccess, noClass } from "@/server/zec/classView";
 import { currentLearner, db } from "@/server/zec/core";
 import { brandedPdf } from "@/server/zec/pdf";
 
@@ -19,6 +20,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/zec/results/[id
     s.from("zec_exam_questions").select("id, label, qtype, marks, is_drawing").eq("exam_id", id).order("sort"),
     s.from("zec_answers").select("question_id, auto_mark, admin_mark").eq("attempt_id", attempt.id),
   ]);
+  const showClass = (await classAccess(me.class_id)).showClass;
   const { count } = await s.from("zec_results").select("attempt_id", { count: "exact", head: true }).eq("exam_id", id).eq("excluded", false);
   const markOf = new Map((ans ?? []).map((a) => [a.question_id, Number(a.admin_mark ?? a.auto_mark ?? 0)]));
   const rows = (qs ?? [])
@@ -27,11 +29,11 @@ export async function GET(_request: Request, ctx: RouteContext<"/zec/results/[id
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" });
   const pdf = await brandedPdf({
     title: "Examination result slip",
-    subtitle: exam.title,
+    subtitle: showClass ? exam.title : noClass(exam.title),
     facts: [
       ["ZEC ID (index)", me.ziva_id],
       ["School", me.school],
-      ["Class", me.class_name],
+      ...(showClass ? [["Class", me.class_name] as [string, string]] : []),
       ["Academic year", (exam.zec_academic_years as unknown as { label: string }).label],
       ["Subject", (exam.zec_subjects as unknown as { name: string }).name],
       ["Category", (exam.zec_categories as unknown as { name: string }).name],

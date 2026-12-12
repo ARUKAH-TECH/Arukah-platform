@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
 import { currentLearner, db } from "@/server/zec/core";
+import { classAccess, noClass } from "@/server/zec/classView";
+import { questionPaperPdf, type PaperQ } from "@/server/zec/paperPdf";
 
 // Released question paper or marking scheme for a learner, as a PDF with the
 // ZIVA EXAMINATION CONSULT logo and the learner's ZEC ID on every page.
@@ -16,11 +18,54 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const s = db();
   const { data: exam } = await s
     .from("zec_exams")
-    .select("title, class_id, results_status, qp:zec_papers!zec_exams_question_paper_id_fkey(storage_path), sp:zec_papers!zec_exams_scheme_paper_id_fkey(storage_path)")
+    .select("title, class_id, results_status, duration_min, zec_subjects(name), zec_categories(name), qp:zec_papers!zec_exams_question_paper_id_fkey(storage_path), sp:zec_papers!zec_exams_scheme_paper_id_fkey(storage_path)")
     .eq("id", id)
     .maybeSingle();
   const { data: attempt } = await s.from("zec_attempts").select("status").eq("exam_id", id).eq("learner_id", me.id).maybeSingle();
   if (!exam || exam.results_status !== "released" || !attempt || attempt.status !== "submitted") return new Response("Not allowed", { status: 403 });
+  const access = await classAccess(me.class_id);
+  const title = access.showClass ? exam.title : noClass(exam.title);
+  const fileName = `ZEC-${which === "questions" ? "question-paper" : "marking-scheme"}-${title.replace(/[^A-Za-z0-9]+/g, "-").slice(0, 60)}.pdf`;
+  const send = (bytes: Uint8Array) =>
+    new Response(new Uint8Array(bytes), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${fileName}"`, "cache-control": "private, no-store" } });
+
+  // JHS 2 and candidates never see a class: they get a ZEC paper made from the typed questions
+  // (the uploaded file may print the class on it). Every page carries ZEC branding and their ZEC ID.
+  if (!access.showClass) {
+    const { data: qs } = await s
+      .from("zec_exam_questions")
+      .select("label, qtype, prompt, options, answer, marks, parent_eq_id, is_drawing, marking_points, model_answer")
+      .eq("exam_id", id)
+      .order("sort");
+    if (qs?.length) {
+      const key = (q: { qtype: string; options: unknown; answer: unknown }) => {
+        const a = q.answer as { correct?: number | boolean } | null;
+        if (q.qtype === "mcq" && typeof a?.correct === "number") return `Answer: ${String.fromCharCode(65 + a.correct)}`;
+        if (q.qtype === "tf" && typeof a?.correct === "boolean") return `Answer: ${a.correct ? "True" : "False"}`;
+        return "";
+      };
+      const questions: PaperQ[] = qs.map((q) => ({
+        label: q.label,
+        prompt: noClass(q.prompt),
+        options: Array.isArray(q.options) ? (q.options as string[]) : [],
+        marks: q.qtype === "heading" ? 0 : Number(q.marks),
+        heading: q.qtype === "heading",
+        indent: Boolean(q.parent_eq_id),
+        note: q.is_drawing ? "Drawing / practical: teacher assessment required." : undefined,
+        scheme: which === "scheme" ? [key(q), q.model_answer, Array.isArray(q.marking_points) ? (q.marking_points as string[]).join("; ") : q.marking_points].filter(Boolean).join(" - ") || undefined : undefined,
+      }));
+      const subtitle = [
+        (exam.zec_subjects as unknown as { name: string } | null)?.name,
+        (exam.zec_categories as unknown as { name: string } | null)?.name,
+        `${exam.duration_min} minutes`,
+        which === "scheme" ? "Marking scheme" : "Question paper",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const stamp = `${me.ziva_id} · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Accra" })}`;
+      return send(await questionPaperPdf({ title, subtitle, questions, stamp }));
+    }
+  }
   const path = ((which === "questions" ? exam.qp : exam.sp) as unknown as { storage_path: string } | null)?.storage_path;
   if (!path || !path.endsWith(".pdf")) return new Response("Not available", { status: 404 });
   const file = await s.storage.from("zec-files").download(path);
@@ -47,9 +92,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     page.drawText(line, { x: width * 0.12, y: height * 0.2, size, font, color: rgb(0.04, 0.24, 0.57), opacity: 0.12, rotate: degrees(35) });
     page.drawText(`${line} · not for sharing`, { x: 24, y: 14, size: 8, font, color: rgb(0.3, 0.3, 0.3), opacity: 0.8 });
   }
-  const bytes = await doc.save();
-  const name = `ZEC-${which === "questions" ? "question-paper" : "marking-scheme"}-${exam.title.replace(/[^A-Za-z0-9]+/g, "-").slice(0, 60)}.pdf`;
-  return new Response(new Uint8Array(bytes), {
-    headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${name}"`, "cache-control": "private, no-store" },
-  });
+  return send(await doc.save());
 }
