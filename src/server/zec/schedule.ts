@@ -75,6 +75,7 @@ export async function findSlot(classId: string, wanted: Date, durationMin: numbe
     .from("zec_exams")
     .select("id, title, opens_at, closes_at, duration_min, zec_subjects(name)")
     .eq("class_id", classId)
+    .eq("is_trial", false) // the Try Test is open all year and never blocks the timetable
     .in("status", ["draft", "published"])
     .gt("closes_at", new Date(start - 24 * 3600_000).toISOString())
     .order("opens_at");
@@ -105,6 +106,7 @@ export async function clashFor(classId: string, opens: string, closes: string, e
     .from("zec_exams")
     .select("id, title, opens_at, closes_at, duration_min")
     .eq("class_id", classId)
+    .eq("is_trial", false)
     .eq("status", "published")
     .lt("opens_at", end)
     .gt("closes_at", new Date(Date.parse(opens) - 24 * 3600_000).toISOString());
