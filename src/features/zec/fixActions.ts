@@ -33,8 +33,21 @@ export type FixItem = { label: string; kind: "image" | "scheme"; imagePath?: str
 /** Saves pictures and answers by question number, and places them on the questions. */
 export async function saveFixes(submissionId: string, items: FixItem[]): Promise<{ ok?: string; error?: string }> {
   if (!(await ownSubmission(submissionId))) return { error: "Not allowed." };
+  // "39 to 40 diagram", "39-40", "39, 40" or "39 & 40": the same picture or answer for each of those questions.
+  const expand = (label: string): string[] => {
+    const l = label.toLowerCase().replace(/\b(q(uestion)?s?|no|diagram|picture|figure|fig|for|and the)\b\.?/g, " ").trim();
+    const range = l.match(/^(\d{1,3})\s*(?:to|-|–|through)\s*(\d{1,3})$/);
+    if (range) {
+      const [a, b] = [Number(range[1]), Number(range[2])];
+      if (b >= a && b - a <= 30) return Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
+    }
+    const list = l.split(/\s*(?:,|&|\band\b|\s)\s*/).filter(Boolean);
+    if (list.length > 1 && list.every((x) => /^\d{1,3}(?:\(?[a-z]{1,4}\)?)*$/.test(x))) return list;
+    return [label];
+  };
   const rows = items
     .slice(0, 200)
+    .flatMap((it) => expand(String(it.label ?? "")).map((label) => ({ ...it, label })))
     .map((it) => ({
       submission_id: submissionId,
       label: String(it.label ?? "").trim().slice(0, 20),
