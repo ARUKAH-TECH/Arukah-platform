@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/browser";
+import { resize } from "@/lib/resizeImage";
 
 // Uploads a chosen file with a one-time ticket.
 // Phones (Android Chrome) often fail to send a file picked from WhatsApp, Google Drive, or one still
@@ -27,4 +28,15 @@ export async function uploadSigned(path: string, token: string, file: File, cont
     await new Promise((r) => setTimeout(r, 1500 * attempt));
   }
   return `Upload failed after 3 tries (${last.slice(0, 80) || "no connection"}). Check your internet and try again.`;
+}
+
+/** Any photo from the phone (camera HEIC included, where the phone can open it) as a JPEG of at most
+ *  2000 px: it uploads fast and every phone can show it. Returns a message if it cannot be used. */
+export async function photoAsJpeg(file: File): Promise<File | string> {
+  try {
+    const { blob } = await resize(file, 2000, 0.85, "image/jpeg");
+    return new File([blob], `${file.name.replace(/\.[a-z0-9]+$/i, "") || "photo"}.jpg`, { type: "image/jpeg" });
+  } catch (e) {
+    return e instanceof Error ? e.message : "This photo couldn't be opened. Try a screenshot of it.";
+  }
 }

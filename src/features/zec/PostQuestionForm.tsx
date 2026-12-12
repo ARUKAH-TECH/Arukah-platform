@@ -2,7 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { postQuestion, questionImageTicket, type PostState } from "@/features/zec/fixActions";
-import { uploadSigned } from "@/features/zec/uploadFile";
+import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
 
 const field = "w-full rounded-lg border border-black/20 px-3 py-2.5 text-base dark:border-white/20 dark:bg-zinc-900";
 const lab = "flex flex-col gap-1 text-sm font-semibold";
@@ -23,8 +23,11 @@ export function PostQuestionForm({ subjects, classes }: { subjects: { id: string
   const [image, setImage] = useState("");
   const [imgMsg, setImgMsg] = useState("");
 
-  async function pick(file: File | undefined) {
-    if (!file) return;
+  async function pick(picked: File | undefined) {
+    if (!picked) return;
+    setImgMsg("Preparing the picture…");
+    const file = await photoAsJpeg(picked);
+    if (typeof file === "string") return setImgMsg(file);
     setImgMsg("Uploading picture…");
     const t = await questionImageTicket(file.name);
     if ("error" in t) return setImgMsg(t.error);
@@ -84,7 +87,7 @@ export function PostQuestionForm({ subjects, classes }: { subjects: { id: string
       </label>
       <label className={lab}>
         Picture (optional: diagram, map, figure)
-        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void pick(e.target.files?.[0])} className={field} />
+        <input type="file" accept="image/*" onChange={(e) => void pick(e.target.files?.[0])} className={field} />
         <input type="hidden" name="image" value={image} />
         {imgMsg && <span className="text-xs font-normal">{imgMsg}</span>}
       </label>
