@@ -31,8 +31,8 @@ export function LoginForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       <div>
-        <Label htmlFor="ziva">ZEC ID</Label>
-        <input id="ziva" name="ziva" required autoComplete="username" placeholder="ZEC/26/0001" className={field} />
+        <Label htmlFor="ziva">ZEC ID (learners) or email (teachers)</Label>
+        <input id="ziva" name="ziva" required autoComplete="username" autoCapitalize="none" placeholder="ZEC/26/PS/0001 or name@gmail.com" className={field} />
       </div>
       <div>
         <Label htmlFor="password">Password</Label>
@@ -46,6 +46,7 @@ export function LoginForm() {
         <Link href="/zec/recover" className="underline">
           Forgot your password?
         </Link>
+        <span className="block text-xs text-foreground/60">Teachers: ask ZIVA to reset your password.</span>
       </p>
     </form>
   );
