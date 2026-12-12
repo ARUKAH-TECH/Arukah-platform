@@ -1,5 +1,6 @@
 "use server";
 
+import { publishExam } from "@/features/zec/examActions";
 import { applyFixes } from "@/server/zec/fixes";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -227,7 +228,8 @@ export async function approveSubmission(_: AState, f: FormData): Promise<AState>
   await requireAdmin();
   const r = await approveCore(text(f, "id"), text(f, "category"), text(f, "comment"));
   if (r.error) return { error: r.error };
-  redirect(`/admin/zec/exams/${r.examId}?from=submission`);
+  const pub = await publishNow(r.examId!);
+  redirect(`/admin/zec/exams/${r.examId}?from=submission${pub ? `&problem=${encodeURIComponent(pub)}` : "&published=1"}`);
 }
 
 /**
@@ -248,7 +250,10 @@ export async function approveSimple(input: { id: string; items: DraftQuestion[];
   }
   const { data: cat } = await s.from("zec_categories").select("id").eq("is_active", true).order("sort").limit(1).maybeSingle();
   if (!cat) return { error: "Add an examination category first (More → Subjects, grades & timing)." };
-  return approveCore(input.id, cat.id, input.comment ?? "");
+  const r = await approveCore(input.id, cat.id, input.comment ?? "");
+  // Published straight away; if it cannot be (e.g. a clash), it stays a draft and the exam page says why.
+  if (r.examId) await publishNow(r.examId);
+  return r;
 }
 
 /**
@@ -410,4 +415,13 @@ export async function placeTeacherFixes(f: FormData) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return;
   await applyFixes(id);
   revalidatePath(`/admin/zec/submissions/${id}`);
+}
+
+/** Approval also publishes (owner, 12 Dec 2026): the examination appears for learners at its time without a second step.
+ *  Returns a reason if it could not be published (it then stays a draft to publish by hand). */
+async function publishNow(examId: string): Promise<string | null> {
+  const fd = new FormData();
+  fd.set("id", examId);
+  const r = await publishExam(undefined, fd);
+  return r?.error ?? null;
 }

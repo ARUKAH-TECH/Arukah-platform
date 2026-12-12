@@ -39,7 +39,8 @@ export async function photoAsJpeg(picked: File): Promise<File | string> {
   if (isHeic(file)) {
     try {
       file = await heicToJpeg(file);
-    } catch {
+    } catch (e) {
+      console.error("[zec] HEIC conversion failed", e);
       return "This HEIC photo could not be converted on this phone. Take a screenshot of the photo and pick the screenshot, or in Camera → Settings turn off \"High efficiency pictures\".";
     }
   }
@@ -54,17 +55,20 @@ export async function photoAsJpeg(picked: File): Promise<File | string> {
 const isHeic = (f: File) => /heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(f.name);
 
 // heic2any (libheif in the browser), loaded only when a HEIC photo is picked.
-const HEIC2ANY = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
+const HEIC2ANY = ["https://cdn.jsdelivr.net/npm/heic2any@0.0.4", "https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js", "https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js"];
 function loadHeic2any(): Promise<(o: { blob: Blob; toType: string; quality: number }) => Promise<Blob | Blob[]>> {
   const w = window as unknown as { heic2any?: (o: { blob: Blob; toType: string; quality: number }) => Promise<Blob | Blob[]> };
   if (w.heic2any) return Promise.resolve(w.heic2any);
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = HEIC2ANY;
-    s.onload = () => (w.heic2any ? resolve(w.heic2any) : reject(new Error("converter missing")));
-    s.onerror = () => reject(new Error("the HEIC converter could not load (check your internet)"));
-    document.head.appendChild(s);
-  });
+  const tryOne = (src: string) =>
+    new Promise<NonNullable<typeof w.heic2any>>((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = () => (w.heic2any ? resolve(w.heic2any) : reject(new Error("converter missing")));
+      s.onerror = () => reject(new Error("could not load"));
+      document.head.appendChild(s);
+    });
+  // Three copies of the converter: if one site is blocked or down, the next one is used.
+  return HEIC2ANY.reduce<Promise<NonNullable<typeof w.heic2any>>>((p, src) => p.catch(() => tryOne(src)), Promise.reject(new Error("start")));
 }
 async function heicToJpeg(file: File): Promise<File> {
   const convert = await loadHeic2any();
