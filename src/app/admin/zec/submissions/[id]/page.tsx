@@ -6,6 +6,7 @@ import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { ActionForm } from "@/features/zec/ActionForm";
 import { PdfImport } from "@/features/zec/PdfImport";
+import { PhotoQuestionsReader } from "@/features/zec/PhotoQuestionsReader";
 import { SimpleReview } from "@/features/zec/SimpleReview";
 import { ChatGptCheck } from "@/features/zec/ChatGptCheck";
 import { aiQueue, aiTurn } from "@/server/zec/aiCheck";
@@ -65,6 +66,7 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
     .eq("id", id)
     .maybeSingle();
   if (!sub) notFound();
+  const { data: labelRows } = await db().from("zec_questions").select("label").eq("submission_id", id).eq("is_archived", false);
   const { data: fixes } = await db().from("zec_submission_fixes").select("id, label, kind, applied_at, note, created_at").eq("submission_id", id).order("created_at", { ascending: false }).limit(60);
   const teacher = sub.zec_teachers as unknown as { full_name: string; school: string; email: string } | null;
   const qp = sub.qp as unknown as { id: string; storage_path: string } | null;
@@ -191,6 +193,15 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
             perDay={queue.perDay}
           />
         </div>
+      )}
+
+      {["pending_review", "resubmitted", "returned", "draft"].includes(sub.status) && (
+        <section className={`${box} mt-6`}>
+          <h2 className="font-semibold">📷 Read questions from photos</h2>
+          <div className="mt-2">
+            <PhotoQuestionsReader submissionId={id} existingLabels={(labelRows ?? []).map((r) => r.label ?? "")} />
+          </div>
+        </section>
       )}
 
       {(fixes ?? []).length > 0 && (
