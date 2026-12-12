@@ -312,6 +312,7 @@ export type SubmissionDraft = {
   instructions: string;
   start: string; // yyyy-mm-ddThh:mm (Ghana time)
   duration: number | null;
+  catchup?: number;
   hasQ: boolean;
   hasS: boolean;
   rights: boolean;
@@ -367,6 +368,18 @@ export function SubmissionForm({
         <label className={lab}>
           Preferred duration (minutes)
           <input name="duration" type="number" min={5} max={600} defaultValue={draft?.duration ?? undefined} className={field} />
+        </label>
+        <label className={lab}>
+          Catch-up days (0–7)
+          <select name="catchup" defaultValue={String(draft?.catchup ?? 0)} className={field}>
+            <option value="0">None: only at the set time</option>
+            {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+              <option key={d} value={d}>
+                {d} day{d === 1 ? "" : "s"} for learners who missed it
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs font-normal text-foreground/60">Learners who did not take part at the set time can still write it within these days. Results come after the catch-up days end.</span>
         </label>
       </div>
       <label className={lab}>

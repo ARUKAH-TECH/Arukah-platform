@@ -7,7 +7,7 @@ import { AdminShell } from "@/features/admin/AdminShell";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { setExamPapers, setExamQuestions } from "@/features/zec/examActions";
 import { CancelForm, ExamForm, PostponeForm, PublishForm } from "@/features/zec/ExamForms";
-import { closeExamNow, setExamSections, setResultsWait } from "@/features/zec/examActions";
+import { closeExamNow, setCatchupDays, setExamSections, setResultsWait } from "@/features/zec/examActions";
 import { buildPlan, cleanSections } from "@/server/zec/plan";
 
 import { ZecNav, box, when } from "../../ZecNav";
@@ -83,6 +83,23 @@ export default async function ZecExam({ params }: PageProps<"/admin/zec/exams/[i
 
       {exam.results_status !== "released" && (
         <section className={`${box} mt-6 flex flex-col gap-3`}>
+          {!exam.absences_done && exam.status !== "closed" && exam.status !== "cancelled" && (
+            <form action={setCatchupDays} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="id" value={id} />
+              <label className="text-sm">
+                Catch-up days for learners who missed it
+                <select name="days" defaultValue={String(exam.catchup_days ?? 0)} className={fieldClasses}>
+                  <option value="0">None</option>
+                  {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                    <option key={d} value={d}>
+                      {d} day{d === 1 ? "" : "s"} (until {when(new Date(Date.parse(exam.closes_at) + d * 86_400_000).toISOString())})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button className={secondaryButtonClasses}>Save</button>
+            </form>
+          )}
           <form action={setResultsWait} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="id" value={id} />
             <label className="text-sm">
@@ -108,7 +125,8 @@ export default async function ZecExam({ params }: PageProps<"/admin/zec/exams/[i
         <h2 className="font-semibold">Summary</h2>
         <ul className="mt-2 space-y-1 text-sm">
           <li>
-            Opens {when(exam.opens_at)} · closes {when(exam.closes_at)} · {exam.duration_min} minutes for each learner
+            Opens {when(exam.opens_at)} · closes {when(exam.closes_at)}
+            {exam.catchup_days ? ` · catch-up until ${when(new Date(Date.parse(exam.closes_at) + exam.catchup_days * 86_400_000).toISOString())}` : ""} · {exam.duration_min} minutes for each learner
           </li>
           <li>
             Scored out of <strong>{scored}</strong> marks{drawing ? ` (drawing questions worth ${drawing} marks are shown but not scored)` : ""}

@@ -279,6 +279,7 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
   const instructions = text(f, "instructions").slice(0, 4000);
   const start = ghanaTime(text(f, "start"));
   const duration = Number(text(f, "duration")) || null;
+  const catchup = Math.min(7, Math.max(0, Math.round(Number(text(f, "catchup")) || 0)));
   const qpath = text(f, "qpath");
   const spath = text(f, "spath");
   const rights = f.get("rights") === "yes";
@@ -306,6 +307,7 @@ export async function saveSubmission(_: TState, f: FormData): Promise<TState> {
     instructions,
     preferred_start: start?.toISOString() ?? null,
     preferred_duration: duration,
+    catchup_days: catchup,
     rights_confirmed: rights,
     scheme_in_paper: inPaper,
     updated_at: new Date().toISOString(),

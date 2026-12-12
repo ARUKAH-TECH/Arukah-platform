@@ -20,12 +20,12 @@ export default async function TeacherSubmission({ params, searchParams }: PagePr
   const { data } = await s
     .from("zec_submissions")
     .select(
-      "id, ref_no, teacher_id, title, instructions, status, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, official_duration, duration_note, question_paper_id, scheme_paper_id, submitted_at, exam_id, zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status, opens_at, closes_at, duration_min, results_status)",
+      "id, ref_no, teacher_id, title, instructions, status, admin_comment, preferred_start, preferred_duration, proposed_start, proposed_reason, teacher_response, official_duration, duration_note, question_paper_id, scheme_paper_id, submitted_at, exam_id, zec_subjects(name), zec_classes(name), zec_exams!zec_submissions_exam_id_fkey(status, opens_at, closes_at, catchup_days, duration_min, results_status)",
     )
     .eq("id", id)
     .maybeSingle();
   if (!data || data.teacher_id !== me.id) notFound();
-  const exam = data.zec_exams as unknown as { status: string; opens_at: string; closes_at: string; duration_min: number; results_status: string } | null;
+  const exam = data.zec_exams as unknown as { status: string; opens_at: string; closes_at: string; catchup_days: number | null; duration_min: number; results_status: string } | null;
   const st = subStatus(data.status, exam?.status);
   const { data: events } = await s.from("zec_submission_events").select("id, actor, action, comment, at").eq("submission_id", id).order("at");
   const editable = ["draft", "rejected_no_scheme", "returned"].includes(data.status) && me.status === "approved";
@@ -94,7 +94,8 @@ export default async function TeacherSubmission({ params, searchParams }: PagePr
             <>
               <dt className="font-semibold">Official time</dt>
               <dd>
-                {ghanaShow(exam.opens_at)} (learners may begin until {ghanaShow(exam.closes_at)})
+                {ghanaShow(exam.opens_at)} (learners may begin until {ghanaShow(exam.closes_at)}
+                {exam.catchup_days ? `; learners who missed it can catch up until ${ghanaShow(new Date(Date.parse(exam.closes_at) + exam.catchup_days * 86_400_000).toISOString())}` : ""})
               </dd>
               <dt className="font-semibold">Official length</dt>
               <dd>{exam.duration_min} minutes</dd>
