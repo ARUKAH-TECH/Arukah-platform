@@ -1,0 +1,44 @@
+# Keeps free-plan Supabase databases from being paused.
+#
+# Supabase pauses a free project after 7 days of little database activity.
+# Twice a day this opens a page that reads from the database, so the project
+# always has some real activity:
+#   - Bethel Inspiration Foundation (bethelinspirationfoundation.com). Its
+#     project pages read the database on every request.
+# zivarukah.com needs nothing here: its daily devotional job (vercel.json)
+# already queries its database every morning.
+#
+# Nothing is written and no visitor numbers change: the Bethel visitor counter
+# only counts real browsers, and this request is not one.
+# If a site is down, the run fails and GitHub emails the repository owner.
+
+name: Keep databases awake
+
+on:
+  schedule:
+    - cron: "23 5 * * *"  # 05:23 Ghana time
+    - cron: "23 17 * * *" # 17:23 Ghana time
+  workflow_dispatch: {} # "Run workflow" button to test it
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Bethel Inspiration Foundation
+        run: |
+          set -euo pipefail
+          url="https://bethelinspirationfoundation.com/projects/visit-to-ahinsan-prison-2024"
+          for attempt in 1 2 3; do
+            if curl -fsS --max-time 60 -A "ARUKAH-TECH keep-awake" "$url" -o page.html \
+               && grep -q "Ahinsan" page.html; then
+              echo "OK: the page loaded with content from the database."
+              exit 0
+            fi
+            echo "Attempt $attempt failed, trying again in 30 seconds."
+            sleep 30
+          done
+          echo "::error::bethelinspirationfoundation.com did not load its database content. Check whether the Supabase project is paused."
+          exit 1
