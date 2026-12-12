@@ -1,5 +1,6 @@
 "use server";
 
+import { applyFixes } from "@/server/zec/fixes";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/server/auth";
@@ -400,4 +401,13 @@ async function approveCore(id: string, categoryId: string, comment: string): Pro
   );
   await logActivity(null, "admin", "teacher submission approved", { ref: sub.ref_no });
   return { examId: exam.id };
+}
+
+/** Places pictures and answers the teacher sent by question number (also done automatically on import). */
+export async function placeTeacherFixes(f: FormData) {
+  await requireAdmin();
+  const id = String(f.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return;
+  await applyFixes(id);
+  revalidatePath(`/admin/zec/submissions/${id}`);
 }

@@ -102,6 +102,18 @@ export default async function TeacherHome() {
         </p>
       )}
 
+      {canSubmit && (
+        <Link href="/zec/teacher/questions" className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900">
+          <span className="text-3xl" aria-hidden="true">
+            ✍️
+          </span>
+          <span>
+            <span className="block font-bold">Post questions to the bank</span>
+            <span className="text-sm text-foreground/70">Type single questions; ZIVA puts them in exams</span>
+          </span>
+        </Link>
+      )}
+
       {me.status === "approved" && subjects.length > 0 && (
         <div className="grid grid-cols-2 gap-3">
           <Link href="/zec/teacher/bank" className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl bg-emerald-100 p-3 text-center font-semibold text-emerald-950 shadow-sm">

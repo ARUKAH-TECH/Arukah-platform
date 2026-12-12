@@ -10,7 +10,7 @@ import { SimpleReview } from "@/features/zec/SimpleReview";
 import { ChatGptCheck } from "@/features/zec/ChatGptCheck";
 import { aiQueue, aiTurn } from "@/server/zec/aiCheck";
 import type { DraftQuestion } from "@/features/zec/bankActions";
-import { approveSubmission, returnSubmission } from "@/features/zec/teacherAdminActions";
+import { approveSubmission, placeTeacherFixes, returnSubmission } from "@/features/zec/teacherAdminActions";
 import { ghanaShow, subStatus } from "@/features/zec/submissionStatus";
 import { ReviewForm } from "@/features/zec/ReviewForm";
 import { decideMatch, saveDirectorReview, setDirectorView } from "@/features/zec/reviewActions";
@@ -65,6 +65,7 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
     .eq("id", id)
     .maybeSingle();
   if (!sub) notFound();
+  const { data: fixes } = await db().from("zec_submission_fixes").select("id, label, kind, applied_at, note, created_at").eq("submission_id", id).order("created_at", { ascending: false }).limit(60);
   const teacher = sub.zec_teachers as unknown as { full_name: string; school: string; email: string } | null;
   const qp = sub.qp as unknown as { id: string; storage_path: string } | null;
   const sp = sub.sp as unknown as { id: string; storage_path: string } | null;
@@ -190,6 +191,27 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
             perDay={queue.perDay}
           />
         </div>
+      )}
+
+      {(fixes ?? []).length > 0 && (
+        <section className={`${box} mt-6 text-sm`}>
+          <h2 className="font-semibold">🖼️ Pictures and answers sent by the teacher</h2>
+          <p className="mt-1 text-foreground/70">Each is placed on the question with the same number when the questions are in the bank (now, or right after you import the paper).</p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {(fixes ?? []).map((f) => (
+              <li key={f.id}>
+                {f.kind === "image" ? "Picture" : "Answer"} for <strong>{f.label}</strong>: {f.applied_at ? <span className="text-green-700">✓ placed</span> : <span className="text-amber-700">waiting</span>}
+                {f.note && <span className="text-foreground/60"> · {f.note}</span>}
+              </li>
+            ))}
+          </ul>
+          {(fixes ?? []).some((f) => !f.applied_at) && (
+            <form action={placeTeacherFixes} className="mt-2">
+              <input type="hidden" name="id" value={id} />
+              <button className={secondaryButtonClasses}>Place waiting ones now</button>
+            </form>
+          )}
+        </section>
       )}
 
       <section className={`${box} mt-6`}>
