@@ -36,7 +36,7 @@ export default async function ZecHome() {
       </section>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Card title="Learner sign in">
+        <Card title="Sign in: learners and teachers">
           <LoginForm />
         </Card>
         <Card title="New learner?">
