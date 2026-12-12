@@ -58,16 +58,24 @@ function schoolMatches(label: string, school: string): boolean {
 // One learner, one portal (owner, 12 Dec 2026): the same name at the same school cannot register twice.
 // Names match whatever the order of the words ("Lagan Solomon" = "Solomon Lagan"); schools match
 // ignoring spelling extras ("Paradise Hope School" = "paradise hope sch." = "PS").
-const nameKey = (n: string) => n.toLowerCase().replace(/[^a-z\s'-]/g, " ").split(/\s+/).filter(Boolean).sort().join(" ");
+// Hyphens, apostrophes and doubled letters are ignored too ("Serwaah-Adwoa" = "Serwaaah Adwoa").
+const nameKey = (n: string) =>
+  n
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, " ")
+    .replace(/([a-z])\1+/g, "$1")
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort()
+    .join(" ");
 function schoolKey(sc: string) {
   if (schoolMatches("Paradise Hope School", sc) || /^\s*p\.?\s*s\.?\s*$/i.test(sc)) return "paradise";
   return sc.toLowerCase().replace(/\b(school|sch|schl|basic|jhs|j\.h\.s|the|complex|academy|int(?:ernationa)?l)\b/g, "").replace(/[^a-z0-9]/g, "");
 }
 /** The ZEC ID of another learner with this name at this school, or null. */
 async function sameLearner(fullName: string, school: string, exceptId?: string): Promise<string | null> {
-  const first = nameKey(fullName).split(" ")[0];
-  if (!first) return null;
-  const { data } = await db().from("zec_learners").select("id, ziva_id, full_name, school").ilike("full_name", `%${first}%`).limit(500);
+  if (!nameKey(fullName)) return null;
+  const { data } = await db().from("zec_learners").select("id, ziva_id, full_name, school").neq("full_name", "").limit(5000);
   const nk = nameKey(fullName);
   const sk = schoolKey(school);
   const hit = (data ?? []).find((l) => l.id !== exceptId && nameKey(l.full_name ?? "") === nk && schoolKey(l.school ?? "") === sk);
