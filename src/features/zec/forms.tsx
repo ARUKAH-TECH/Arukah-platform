@@ -1,7 +1,7 @@
 "use client";
 
 import { HEARD_FROM } from "@/features/zec/heardFrom";
-import { useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { changePassword, checkStatus, login, lookupInvite, recover, register, saveMyName, type FormState } from "@/features/zec/actions";
 
@@ -28,15 +28,41 @@ function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor: stri
 
 export function LoginForm() {
   const [state, action, busy] = useActionState(login, undefined);
+  // Signs in by itself as soon as the ID and the correct password are typed (owner, 12 Dec 2026):
+  // a short pause after typing tries the password quietly; a wrong one shows nothing until Sign in is pressed.
+  const formRef = useRef<HTMLFormElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tried = useRef("");
+  const [checking, setChecking] = useState(false);
+  function autoTry() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const form = formRef.current;
+      if (!form) return;
+      const fd = new FormData(form);
+      const id = String(fd.get("ziva") ?? "").trim();
+      const pw = String(fd.get("password") ?? "");
+      if (id.length < 3 || pw.length < 4 || tried.current === `${id}\u0000${pw}`) return;
+      tried.current = `${id}\u0000${pw}`;
+      fd.set("auto", "1");
+      setChecking(true);
+      // A correct password ends in a redirect to the portal (handled by Next.js inside the transition).
+      startTransition(async () => {
+        await login(undefined, fd);
+        setChecking(false);
+      });
+    }, 700);
+  }
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form ref={formRef} action={action} className="flex flex-col gap-3">
       <div>
         <Label htmlFor="ziva">ZEC ID (learners) or email (teachers)</Label>
-        <input id="ziva" name="ziva" required autoComplete="username" autoCapitalize="none" placeholder="ZEC/26/PS/0001 or name@gmail.com" className={field} />
+        <input id="ziva" name="ziva" required autoComplete="username" autoCapitalize="none" placeholder="ZEC/26/PS/0001 or name@gmail.com" onChange={autoTry} className={field} />
       </div>
       <div>
         <Label htmlFor="password">Password</Label>
-        <input id="password" name="password" type="password" required autoComplete="current-password" className={field} />
+        <input id="password" name="password" type="password" required autoComplete="current-password" onChange={autoTry} className={field} />
+        {checking && <p className="mt-1 text-xs text-foreground/60">Checking…</p>}
       </div>
       <Problem state={state} />
       <button type="submit" disabled={busy} className={button}>

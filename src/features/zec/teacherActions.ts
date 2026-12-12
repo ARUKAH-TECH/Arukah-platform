@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { db, hashSecret, randomCode, recordAttempt, tooManyAttempts, verifySecret } from "@/server/zec/core";
+import { autoTooMany, db, hashSecret, randomCode, recordAttempt, recordAutoMiss, tooManyAttempts, verifySecret } from "@/server/zec/core";
 import {
   allowedSubjects,
   endAllTeacherSessions,
@@ -182,10 +182,16 @@ export async function teacherLogin(_: TState, f: FormData): Promise<TState> {
     if (mon?.email) email = mon.email;
   }
   const password = String(f.get("password") ?? "");
-  if (!email) return { error: "Enter your Gmail address." };
+  const auto = f.get("auto") === "1";
+  if (!email) return { error: auto ? "" : "Enter your Gmail address." };
   const key = `teacher:${email}`;
-  if (await tooManyAttempts(key)) return { error: LOCKED };
+  if (auto && (await autoTooMany(key))) return { error: "" };
+  if (await tooManyAttempts(key)) return { error: auto ? "" : LOCKED };
   const { data } = await db().from("zec_teachers").select("id, status, password_hash").eq("email", email).maybeSingle();
+  if (auto && (!data || !(await verifySecret(password, data?.password_hash)))) {
+    await recordAutoMiss(key);
+    return { error: "" };
+  }
   if (!data || !(await verifySecret(password, data?.password_hash))) {
     await recordAttempt(key, false);
     return { error: "Email address or password is not correct." };
