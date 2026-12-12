@@ -28,12 +28,16 @@ export default async function ZecBank({ searchParams }: PageProps<"/admin/zec/ba
   const showArchived = sp.archived === "1";
   let query = s
     .from("zec_questions")
-    .select("id, class_id, subject_id, strand, sub_strand, topic, qtype, parent_id, label, sort, prompt, options, answer, marks, is_drawing, image_path, marking_points, model_answer, explanation, is_archived, collection, difficulty, source, paper_section, exam_year, year_verified, review_status")
+    .select("id, class_id, subject_id, strand, sub_strand, topic, qtype, parent_id, label, sort, prompt, options, answer, marks, is_drawing, image_path, marking_points, model_answer, explanation, is_archived, collection, difficulty, source, paper_section, exam_year, year_verified, review_status, posted_by, zec_teachers(full_name, teacher_no)")
     .eq("class_id", classId)
     .eq("subject_id", subjectId)
     .order("sort")
     .limit(1000);
   if (!showArchived) query = query.eq("is_archived", false);
+  // Questions teachers posted straight to the bank, still waiting for a check.
+  const onlyTeachers = sp.teachers === "1";
+  if (onlyTeachers) query = query.not("posted_by", "is", null).eq("review_status", "draft");
+  const { count: teacherWaiting } = await s.from("zec_questions").select("id", { count: "exact", head: true }).not("posted_by", "is", null).eq("review_status", "draft").eq("is_archived", false);
   const [{ data }, { data: topics }] = await Promise.all([
     classId && subjectId ? query : Promise.resolve({ data: [] as never[] }),
     s.from("zec_curriculum").select("strand, sub_strand, topic").eq("subject_id", subjectId || "00000000-0000-0000-0000-000000000000").eq("is_active", true).order("sort"),
@@ -140,6 +144,15 @@ export default async function ZecBank({ searchParams }: PageProps<"/admin/zec/ba
         )}
       </section>
 
+      {(teacherWaiting ?? 0) > 0 && (
+        <p className="mt-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          ✍️ <strong>{teacherWaiting}</strong> question(s) posted by teachers are waiting for your check (all classes and subjects).{" "}
+          <Link href={`${base}${onlyTeachers ? "" : "&teachers=1"}`} className="font-semibold underline">
+            {onlyTeachers ? "Show all questions" : "Show only these for this class and subject"}
+          </Link>
+          . To use one: open it, set it to Approved, or tick it on an examination&apos;s question list.
+        </p>
+      )}
       <div className="mt-6 flex items-center justify-between">
         <h2 className="font-semibold">{rows.length} questions</h2>
         <Link href={`${base}${showArchived ? "" : "&archived=1"}`} className="text-sm underline">
@@ -157,6 +170,12 @@ export default async function ZecBank({ searchParams }: PageProps<"/admin/zec/ba
                   {r.qtype !== "heading" && ` · ${Number(r.marks)} mark${Number(r.marks) === 1 ? "" : "s"}`}
                   {r.is_drawing && " · ✏️ drawing, not scored"}
                   {r.image_path && " · 🖼️"}
+                  {(r as unknown as { zec_teachers: { full_name: string; teacher_no: string | null } | null }).zec_teachers && (
+                    <span className="ml-1 rounded-full bg-sky-100 px-2 text-xs text-sky-900">
+                      ✍️ {(r as unknown as { zec_teachers: { full_name: string; teacher_no: string | null } }).zec_teachers.full_name}
+                      {r.review_status === "draft" ? " · waiting" : ""}
+                    </span>
+                  )}
                   {missingAnswer && <span className="ml-1 rounded-full bg-amber-100 px-2 text-xs text-amber-900">no answer yet</span>}
                 </p>
                 <span className="flex gap-2 text-sm">

@@ -5,6 +5,7 @@ import { db } from "@/server/zec/core";
 import { requireTeacher } from "@/server/zec/teacher";
 import { respondToTime, withdrawDraft } from "@/features/zec/teacherActions";
 import { OwnFile } from "@/features/zec/TeacherForms";
+import { SubmissionFixes } from "@/features/zec/SubmissionFixes";
 import { ghanaShow, subStatus } from "@/features/zec/submissionStatus";
 import { Card } from "../../../Card";
 
@@ -27,7 +28,15 @@ export default async function TeacherSubmission({ params, searchParams }: PagePr
   if (!data || data.teacher_id !== me.id) notFound();
   const exam = data.zec_exams as unknown as { status: string; opens_at: string; closes_at: string; catchup_days: number | null; duration_min: number; results_status: string } | null;
   const st = subStatus(data.status, exam?.status);
-  const { data: events } = await s.from("zec_submission_events").select("id, actor, action, comment, at").eq("submission_id", id).order("at");
+  const [{ data: events }, { data: fixes }, { data: qs }] = await Promise.all([
+    s.from("zec_submission_events").select("id, actor, action, comment, at").eq("submission_id", id).order("at"),
+    s.from("zec_submission_fixes").select("id, label, kind, applied_at, note, created_at").eq("submission_id", id).order("created_at", { ascending: false }).limit(60),
+    s.from("zec_questions").select("label, qtype, prompt, image_path, marking_points, answer, is_drawing").eq("submission_id", id).eq("is_archived", false).order("sort"),
+  ]);
+  // Questions that seem to need a picture, or have no answer yet (once ZIVA has read the paper).
+  const needPic = (qs ?? []).filter((q) => !q.image_path && /\b(diagram|figure|fig\.|picture|map|graph|chart|shown|illustrat|label(?:led)?\s+[A-Z])/i.test(q.prompt ?? "")).map((q) => q.label);
+  const needAns = (qs ?? []).filter((q) => q.qtype !== "heading" && !q.is_drawing && !q.marking_points && !q.answer).map((q) => q.label);
+  const canFix = data.status !== "withdrawn" && me.status === "approved" && !["closed", "cancelled"].includes(exam?.status ?? "");
   const editable = ["draft", "rejected_no_scheme", "returned"].includes(data.status) && me.status === "approved";
   const moved = data.proposed_start && data.preferred_start && data.proposed_start !== data.preferred_start && ["pending_review", "resubmitted"].includes(data.status);
 
@@ -125,6 +134,32 @@ export default async function TeacherSubmission({ params, searchParams }: PagePr
         <Link href={`/zec/teacher/results/${data.exam_id}`} className="inline-flex w-full items-center justify-center rounded-full border border-[#0b3d91] px-5 py-3 font-semibold text-[#0b3d91] dark:text-white">
           See the results
         </Link>
+      )}
+
+      {canFix && (
+        <Card title="🖼️ Missing pictures or answers?">
+          <p className="mb-3 text-sm text-foreground/75">
+            If a picture in your paper did not show, or an answer was left out of your marking scheme, send it here with its question number. ZIVA places it on that exact question.
+          </p>
+          {(needPic.length > 0 || needAns.length > 0) && (
+            <div className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+              {needPic.length > 0 && <p>Questions that may need a picture: <strong>{needPic.join(", ")}</strong></p>}
+              {needAns.length > 0 && <p>Questions with no answer yet: <strong>{needAns.join(", ")}</strong></p>}
+            </div>
+          )}
+          <SubmissionFixes submissionId={id} />
+          {(fixes ?? []).length > 0 && (
+            <ul className="mt-4 flex flex-col gap-1 border-t border-black/10 pt-3 text-xs dark:border-white/10">
+              {(fixes ?? []).map((f) => (
+                <li key={f.id}>
+                  {f.kind === "image" ? "Picture" : "Answer"} for <strong>{f.label}</strong>:{" "}
+                  {f.applied_at ? <span className="text-green-700">✓ placed on question {f.label}</span> : <span className="text-amber-700">waiting</span>}
+                  {f.note && <span className="text-foreground/60"> · {f.note}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       )}
 
       <Card title="History">

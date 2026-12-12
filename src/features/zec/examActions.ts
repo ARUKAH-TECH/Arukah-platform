@@ -108,6 +108,19 @@ async function copyQuestions(examId: string, ids: string[]) {
     const i = rest.findIndex((q) => newId.has(q.parent_id!) || ordered.some((o) => o.id === q.parent_id));
     ordered.push(...rest.splice(i < 0 ? 0 : i, 1));
   }
+  // Question numbers: kept when the main questions are already 1, 2, 3 … in order (one teacher's paper);
+  // otherwise (questions picked from several teachers or papers) renumbered 1, 2, 3 … with parts following.
+  const tops = list.filter((q) => !q.parent_id || !chosen.has(q.parent_id));
+  const inOrder = tops.every((q, i) => q.label.replace(/\D+/g, "") === String(i + 1));
+  const labelOf = new Map<string, string>();
+  tops.forEach((q, i) => labelOf.set(q.id, inOrder ? q.label : String(i + 1)));
+  for (const q of ordered) {
+    if (labelOf.has(q.id)) continue;
+    const parent = q.parent_id ? byId.get(q.parent_id) : undefined;
+    const pNew = q.parent_id ? (labelOf.get(q.parent_id) ?? "") : "";
+    const suffix = parent && q.label.startsWith(parent.label) ? q.label.slice(parent.label.length) : q.label ? `(${q.label.replace(/[()]/g, "")})` : "";
+    labelOf.set(q.id, inOrder ? q.label : `${pNew}${suffix}`.slice(0, 20));
+  }
   for (const q of ordered) {
     const { data, error } = await s
       .from("zec_exam_questions")
@@ -116,7 +129,7 @@ async function copyQuestions(examId: string, ids: string[]) {
         source_question_id: q.id,
         parent_eq_id: q.parent_id ? (newId.get(q.parent_id) ?? null) : null,
         sort: list.indexOf(q),
-        label: q.label,
+        label: labelOf.get(q.id) ?? q.label,
         qtype: q.qtype,
         prompt: q.prompt,
         options: q.options,
