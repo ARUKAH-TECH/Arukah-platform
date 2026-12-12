@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { fixImageTicket, saveFixes, type FixItem } from "@/features/zec/fixActions";
-import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
+import { preparePhoto, uploadSigned } from "@/features/zec/uploadFile";
 
 // Missing pictures and marking-scheme answers, sent by question number (owner, 12 Dec 2026).
 // A picture named after its question ("5.jpg", "Q7a.png") gets its number filled in automatically.
@@ -42,7 +42,7 @@ export function SubmissionFixes({ submissionId }: { submissionId: string }) {
           return;
         }
         setMsg(`Uploading picture ${i + 1} of ${files.length}…`);
-        const photo = await photoAsJpeg(f.file);
+        const photo = await preparePhoto(f.file, `Picture for question ${f.label || "?"}`);
         if (typeof photo === "string") {
           setMsg(`${f.file.name}: ${photo}`);
           return;

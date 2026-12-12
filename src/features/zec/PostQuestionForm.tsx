@@ -2,7 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { postQuestion, questionImageTicket, type PostState } from "@/features/zec/fixActions";
-import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
+import { preparePhoto, uploadSigned } from "@/features/zec/uploadFile";
 
 const field = "w-full rounded-lg border border-black/20 px-3 py-2.5 text-base dark:border-white/20 dark:bg-zinc-900";
 const lab = "flex flex-col gap-1 text-sm font-semibold";
@@ -26,7 +26,7 @@ export function PostQuestionForm({ subjects, classes }: { subjects: { id: string
   async function pick(picked: File | undefined) {
     if (!picked) return;
     setImgMsg("Preparing the picture…");
-    const file = await photoAsJpeg(picked);
+    const file = await preparePhoto(picked);
     if (typeof file === "string") return setImgMsg(file);
     setImgMsg("Uploading picture…");
     const t = await questionImageTicket(file.name);

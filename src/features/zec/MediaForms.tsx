@@ -1,6 +1,6 @@
 "use client";
 
-import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
+import { preparePhoto, uploadSigned } from "@/features/zec/uploadFile";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadTicket } from "@/features/zec/bankActions";
@@ -18,7 +18,7 @@ export function MediaUploader({ subjects }: { subjects: { id: string; name: stri
     const picked = f.get("file") as File | null;
     if (!picked || !picked.size) return setMsg("Choose a picture.");
     setMsg("Preparing the picture…");
-    const file = await photoAsJpeg(picked);
+    const file = await preparePhoto(picked);
     if (typeof file === "string") return setMsg(file);
     setBusy(true);
     setMsg("Uploading…");

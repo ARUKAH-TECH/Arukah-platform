@@ -1,6 +1,6 @@
 "use client";
 
-import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
+import { preparePhoto, uploadSigned } from "@/features/zec/uploadFile";
 import { useActionState, useState } from "react";
 import { saveQuestion, setQuestionImage, uploadTicket } from "@/features/zec/bankActions";
 import { fieldClasses, primaryButtonClasses } from "@/features/admin/ui";
@@ -67,7 +67,7 @@ export function QuestionEditor({
   async function onImage(picked: File | undefined) {
     if (!picked || !q.id) return;
     setImgMsg("Preparing the picture…");
-    const file = await photoAsJpeg(picked);
+    const file = await preparePhoto(picked);
     if (typeof file === "string") return setImgMsg(file);
     setImgMsg("Uploading…");
     const t = await uploadTicket("image", file.name);

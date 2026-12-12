@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/browser";
 import { resize } from "@/lib/resizeImage";
+import { cropPhoto } from "@/features/zec/cropPhoto";
 
 // Uploads a chosen file with a one-time ticket.
 // Phones (Android Chrome) often fail to send a file picked from WhatsApp, Google Drive, or one still
@@ -39,4 +40,13 @@ export async function photoAsJpeg(file: File): Promise<File | string> {
   } catch (e) {
     return e instanceof Error ? e.message : "This photo couldn't be opened. Try a screenshot of it.";
   }
+}
+
+/** A photo ready for a question: converted to JPEG, then the cropper opens so one diagram can be cut out
+ *  of a whole page. Returns a message if it cannot be used or the teacher cancels. */
+export async function preparePhoto(file: File, title?: string): Promise<File | string> {
+  const jpeg = await photoAsJpeg(file);
+  if (typeof jpeg === "string") return jpeg;
+  const done = await cropPhoto(jpeg, title);
+  return done ?? "Cancelled: no picture was added.";
 }
