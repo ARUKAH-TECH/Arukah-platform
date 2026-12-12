@@ -1,8 +1,8 @@
 "use client";
 
+import { uploadSigned } from "@/features/zec/uploadFile";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/browser";
 import { uploadTicket } from "@/features/zec/bankActions";
 import { attachMedia, detachMedia, registerMedia } from "@/features/zec/mediaActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
@@ -22,8 +22,8 @@ export function MediaUploader({ subjects }: { subjects: { id: string; name: stri
     setMsg("Uploading…");
     const t = await uploadTicket("image", file.name);
     if ("error" in t) return setBusy(false), setMsg(t.error);
-    const { error } = await createClient().storage.from("zec-files").uploadToSignedUrl(t.path, t.token, file);
-    if (error) return setBusy(false), setMsg("Upload failed. Try again.");
+    const error = await uploadSigned(t.path, t.token, file);
+    if (error) return setBusy(false), setMsg(error);
     const r = await registerMedia({
       path: t.path,
       title: String(f.get("title") ?? ""),

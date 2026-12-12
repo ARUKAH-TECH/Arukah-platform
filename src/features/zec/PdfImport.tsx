@@ -1,7 +1,7 @@
 "use client";
 
+import { uploadSigned } from "@/features/zec/uploadFile";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/browser";
 import { applyScheme, importQuestions, registerPaper, uploadTicket, type DraftQuestion } from "@/features/zec/bankActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
 import { tableToLines, untable } from "@/features/zec/untable";
@@ -343,9 +343,9 @@ export function PdfImport({
     }
     const type = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", doc: "application/msword" } as const;
     const contentType = kind === "paper" ? type[docKind(t.path)] : file.type || "image/jpeg";
-    const { error } = await createClient().storage.from("zec-files").uploadToSignedUrl(t.path, t.token, file, { contentType });
+    const error = await uploadSigned(t.path, t.token, file, contentType);
     if (error) {
-      setStatus("Upload failed. Please try again.");
+      setStatus(error);
       return null;
     }
     return t.path;
