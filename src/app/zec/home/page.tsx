@@ -1,3 +1,4 @@
+import { inCatchup, lastStart } from "@/features/zec/catchup";
 import { classAccess, noClass } from "@/server/zec/classView";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,6 +25,7 @@ type Exam = {
   title: string;
   opens_at: string;
   closes_at: string;
+  catchup_days?: number | null;
   duration_min: number;
   status: string;
   results_status: string;
@@ -68,7 +70,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
     s.from("zec_invite_codes").select("code").eq("owner_learner_id", me.id).eq("kind", "referral").is("revoked_at", null).maybeSingle(),
     s
       .from("zec_exams")
-      .select("id, title, class_id, opens_at, closes_at, duration_min, status, results_status, is_trial, zec_subjects(name), zec_categories(name), zec_classes(name)")
+      .select("id, title, class_id, opens_at, closes_at, catchup_days, duration_min, status, results_status, is_trial, zec_subjects(name), zec_categories(name), zec_classes(name)")
       .in("class_id", access.allowed)
       .in("status", ["published", "closed"])
       .order("opens_at", { ascending: false })
@@ -105,7 +107,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
   const ongoing = exams.filter((e) => attemptOf.get(e.id)?.status === "in_progress");
   // The Try Test (practice only) is shown first so a new learner sees how ZEC exams work.
   const available = exams
-    .filter((e) => e.status === "published" && !attemptOf.has(e.id) && Date.parse(e.opens_at) <= now && Date.parse(e.closes_at) > now)
+    .filter((e) => e.status === "published" && !attemptOf.has(e.id) && Date.parse(e.opens_at) <= now && lastStart(e) > now)
     .sort((a, b) => Number(Boolean((b as { is_trial?: boolean }).is_trial)) - Number(Boolean((a as { is_trial?: boolean }).is_trial)));
   const upcoming = exams.filter((e) => e.status === "published" && Date.parse(e.opens_at) > now).reverse();
   const completed = exams.filter((e) => ["submitted", "absent"].includes(attemptOf.get(e.id)?.status ?? ""));
@@ -345,9 +347,12 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
                   e={e}
                   right={
                     canStart ? (
-                      <Link href={`/zec/exam/${e.id}`} className="rounded-full bg-[#0b3d91] px-4 py-2 text-sm font-semibold text-white">
-                        Start
-                      </Link>
+                      <span className="flex flex-col items-end gap-1">
+                        <Link href={`/zec/exam/${e.id}`} className="rounded-full bg-[#0b3d91] px-4 py-2 text-sm font-semibold text-white">
+                          Start
+                        </Link>
+                        {inCatchup(e) && <span className="text-right text-[11px] font-semibold text-amber-700">Catch-up: until {when(new Date(lastStart(e)).toISOString())}</span>}
+                      </span>
                     ) : (
                       <span className="text-xs text-foreground/60">Inactive</span>
                     )
@@ -364,7 +369,7 @@ export default async function LearnerHome({ searchParams }: PageProps<"/zec/home
           ) : (
             <ul className="flex flex-col gap-2">
               {upcoming.map((e) => (
-                <ExamLine key={e.id} e={e} right={<span className="text-right text-xs text-foreground/70">Opens {when(e.opens_at)}<br />Closes {when(e.closes_at)}</span>} />
+                <ExamLine key={e.id} e={e} right={<span className="text-right text-xs text-foreground/70">Opens {when(e.opens_at)}<br />Closes {when(new Date(lastStart(e)).toISOString())}</span>} />
               ))}
             </ul>
           )}

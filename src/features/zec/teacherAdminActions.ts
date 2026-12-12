@@ -283,7 +283,7 @@ async function approveCore(id: string, categoryId: string, comment: string): Pro
   const s = db();
   const { data: sub } = await s
     .from("zec_submissions")
-    .select("id, ref_no, teacher_id, subject_id, class_id, title, instructions, preferred_start, preferred_duration, proposed_start, question_paper_id, scheme_paper_id, scheme_in_paper, status, ai_checked_at, round, director_view, director_view_round")
+    .select("id, ref_no, teacher_id, subject_id, class_id, title, instructions, preferred_start, preferred_duration, catchup_days, proposed_start, question_paper_id, scheme_paper_id, scheme_in_paper, status, ai_checked_at, round, director_view, director_view_round")
     .eq("id", id)
     .maybeSingle();
   if (!sub || !REVIEWABLE.includes(sub.status)) return { error: "This submission is not waiting for review." };
@@ -327,6 +327,7 @@ async function approveCore(id: string, categoryId: string, comment: string): Pro
       opens_at: opens.toISOString(),
       closes_at: closes.toISOString(),
       duration_min: len.minutes,
+      catchup_days: Math.min(7, Math.max(0, Number(sub.catchup_days ?? 0))),
       submission_id: id,
       // The teacher's original PDFs are NOT attached: they may show the school's name.
       // Attach cleaned copies on the examination page if learners should download them after results.

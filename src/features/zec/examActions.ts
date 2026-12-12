@@ -269,13 +269,24 @@ export async function setResultsWait(f: FormData) {
   revalidatePath(`/admin/zec/exams/${id}`);
 }
 
+/** Catch-up days (0-7): learners who missed the set time may still start it until closes + days. */
+export async function setCatchupDays(f: FormData) {
+  await requireAdmin();
+  const id = String(f.get("id") ?? "");
+  const days = Math.round(Number(f.get("days") ?? 0));
+  if (!/^[0-9a-f-]{36}$/.test(id) || !Number.isFinite(days) || days < 0 || days > 7) return;
+  await db().from("zec_exams").update({ catchup_days: days }).eq("id", id).in("status", ["draft", "published"]).eq("absences_done", false);
+  await logActivity(null, "admin", "catch-up days changed", { exam: id, days });
+  revalidatePath(`/admin/zec/exams/${id}`);
+}
+
 /** Closes a published examination now: no new starts. Learners already writing keep their full time. */
 export async function closeExamNow(f: FormData) {
   await requireAdmin();
   const id = String(f.get("id") ?? "");
   if (!/^[0-9a-f-]{36}$/.test(id)) return;
   const now = new Date().toISOString();
-  const { data } = await db().from("zec_exams").update({ closes_at: now }).eq("id", id).eq("status", "published").lt("opens_at", now).select("title").maybeSingle();
+  const { data } = await db().from("zec_exams").update({ closes_at: now, catchup_days: 0 }).eq("id", id).eq("status", "published").lt("opens_at", now).select("title").maybeSingle();
   // The every-minute clock job marks it closed (and records absences) within a minute.
   if (data) await logActivity(null, "admin", "examination closed early", { title: data.title });
   revalidatePath(`/admin/zec/exams/${id}`);

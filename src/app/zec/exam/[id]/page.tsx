@@ -1,3 +1,4 @@
+import { inCatchup, lastStart } from "@/features/zec/catchup";
 import { classAccess, noClass } from "@/server/zec/classView";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,7 +21,7 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
   const s = db();
   const { data: exam } = await s
     .from("zec_exams")
-    .select("id, title, class_id, is_trial, status, opens_at, closes_at, duration_min, instructions, zec_subjects(name), zec_categories(name)")
+    .select("id, title, class_id, is_trial, status, opens_at, closes_at, catchup_days, duration_min, instructions, zec_subjects(name), zec_categories(name)")
     .eq("id", id)
     .maybeSingle();
   // JHS 1 writes only JHS 1 papers; JHS 2 also JHS 1; candidates all three. Only JHS 1 sees the class.
@@ -37,7 +38,7 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
 
   if (!attempt) {
     const now = Date.now();
-    const open = exam.status === "published" && Date.parse(exam.opens_at) <= now && Date.parse(exam.closes_at) > now;
+    const open = exam.status === "published" && Date.parse(exam.opens_at) <= now && lastStart(exam) > now;
     const { count: drawing } = await s.from("zec_exam_questions").select("id", { count: "exact", head: true }).eq("exam_id", id).eq("is_drawing", true);
     return (
       <div className="flex flex-col gap-5">
@@ -45,6 +46,12 @@ export default async function ExamPage({ params, searchParams }: PageProps<"/zec
         <p className="text-sm text-foreground/70">
           {subj} · {(exam.zec_categories as unknown as { name: string }).name} · {exam.duration_min} minutes
         </p>
+        {inCatchup(exam) && (
+          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Catch-up time: you missed the set time, but you can still write this examination until{" "}
+            <strong>{new Date(lastStart(exam)).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour12: true, hour: "numeric", minute: "2-digit", timeZone: "Africa/Accra" })}</strong>.
+          </p>
+        )}
         {sp.problem && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{String(sp.problem)}</p>}
         <Card title="Instructions">
           {exam.instructions && <p className="mb-4 whitespace-pre-line leading-7">{exam.instructions}</p>}
