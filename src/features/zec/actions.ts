@@ -19,6 +19,8 @@ import {
   startSession,
   tooManyAttempts,
   verifySecret,
+  autoTooMany,
+  recordAutoMiss,
 } from "@/server/zec/core";
 import { feesAnnounced, feesStart } from "@/server/zec/fees";
 import { heardFromValue } from "@/features/zec/heardFrom";
@@ -278,18 +280,21 @@ export async function checkStatus(_: FormState, f: FormData): Promise<FormState>
 export async function login(_: FormState, f: FormData): Promise<FormState> {
   const typed = text(f, "ziva");
   const password = String(f.get("password") ?? "");
+  // auto = 1: a quiet try while the password is typed. A wrong password then shows nothing and uses a separate limit.
+  const auto = f.get("auto") === "1";
   // One sign-in box for learners and teachers (owner, 12 Dec 2026): an email address or a
   // teacher ID (ZEC/TEE/…) signs a teacher in; a ZEC ID signs a learner in.
   const asTeacher = async (email: string) => {
     const tf = new FormData();
     tf.set("email", email);
     tf.set("password", password);
+    if (auto) tf.set("auto", "1");
     return teacherLogin(undefined, tf);
   };
   if (typed.includes("@")) return asTeacher(typed);
   if (/^\s*ZEC\s*\/\s*TEE\s*\//i.test(typed)) {
     const { data: t } = await db().from("zec_teachers").select("email").ilike("teacher_no", typed.replace(/\s+/g, "")).maybeSingle();
-    if (!t?.email) return { error: "There is no teacher with that teacher ID. Teachers can also sign in with their Gmail address." };
+    if (!t?.email) return auto ? { error: "" } : { error: "There is no teacher with that teacher ID. Teachers can also sign in with their Gmail address." };
     return asTeacher(t.email);
   }
   let zivaId = normaliseZivaId(typed);
@@ -303,11 +308,17 @@ export async function login(_: FormState, f: FormData): Promise<FormState> {
       if (tmon?.email) return asTeacher(tmon.email);
     }
   }
+  if (!zivaId && auto) return { error: "" };
   if (!zivaId) return { error: "Enter your ZEC ID (learners, e.g. ZEC/26/PS/0001) or your Gmail address (teachers)." };
   const key = `login:${zivaId}`;
-  if (await tooManyAttempts(key)) return { error: LOCKED };
+  if (auto && (await autoTooMany(key))) return { error: "" };
+  if (await tooManyAttempts(key)) return { error: auto ? "" : LOCKED };
   const { data } = await db().from("zec_learners").select("id, status, password_hash").eq("ziva_id", zivaId).maybeSingle();
   const ok = data ? await verifySecret(password, data.password_hash) : await verifySecret(password, null);
+  if (auto && (!data || !ok)) {
+    await recordAutoMiss(key);
+    return { error: "" };
+  }
   if (!data || !ok) {
     await recordAttempt(key, false);
     // Paradise Hope learners often forget the "PS" in their ID: say so instead of "wrong password".

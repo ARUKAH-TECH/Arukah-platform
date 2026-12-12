@@ -88,6 +88,26 @@ export async function recordAttempt(key: string, ok: boolean) {
   await db().from("zec_login_attempts").insert([{ key, ok }, { key: `ip:${ip}`, ok }]);
 }
 
+// Automatic sign-in (owner, 12 Dec 2026): the page tries the password quietly while it is typed.
+// Those quiet tries have their own, separate limit, so half-typed passwords never lock a learner out of
+// the normal Sign in button, but nobody can guess passwords endlessly either.
+export async function autoTooMany(key: string, max = 40, minutes = 15): Promise<boolean> {
+  const since = new Date(Date.now() - minutes * 60_000).toISOString();
+  const ip = await clientIp();
+  const { count } = await db()
+    .from("zec_login_attempts")
+    .select("id", { count: "exact", head: true })
+    .in("key", [`auto:${key}`, `autoip:${ip}`])
+    .eq("ok", false)
+    .gte("at", since);
+  return (count ?? 0) >= max;
+}
+
+export async function recordAutoMiss(key: string) {
+  const ip = await clientIp();
+  await db().from("zec_login_attempts").insert([{ key: `auto:${key}`, ok: false }, { key: `autoip:${ip}`, ok: false }]);
+}
+
 export async function logActivity(learnerId: string | null, actor: "admin" | "learner" | "system", action: string, detail: Record<string, unknown> = {}) {
   const { error } = await db().from("zec_activity").insert({ learner_id: learnerId, actor, action, detail });
   if (error) console.error("[zec] activity log failed", error.message);
