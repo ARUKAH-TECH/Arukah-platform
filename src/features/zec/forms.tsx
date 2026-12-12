@@ -325,10 +325,11 @@ export function ChangePasswordForm() {
 }
 
 /** Learner adds or corrects their private full name. */
-export function MyNameForm({ current }: { current: string }) {
+export function MyNameForm({ current, next }: { current: string; next?: "home" }) {
   const [state, action, busy] = useActionState(saveMyName, undefined);
   return (
     <form action={action} className="flex flex-col gap-2">
+      {next && <input type="hidden" name="next" value={next} />}
       <input name="full_name" required minLength={3} maxLength={100} autoComplete="name" defaultValue={current} placeholder="First name and surname" className={field} />
       {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
       {state?.ok && <p className="text-sm text-green-800">✅ {state.ok}</p>}

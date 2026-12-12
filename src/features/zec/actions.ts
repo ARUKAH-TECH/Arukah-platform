@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
+  currentLearner,
   db,
   endAllSessions,
   endSession,
@@ -52,6 +53,25 @@ function schoolMatches(label: string, school: string): boolean {
   const typed = school.toLowerCase().replace(/[^a-z]/g, "");
   const initials = words.map((w) => w[0]).join("");
   return typed.includes(words[0].slice(0, 6)) || typed === initials;
+}
+
+// One learner, one portal (owner, 12 Dec 2026): the same name at the same school cannot register twice.
+// Names match whatever the order of the words ("Lagan Solomon" = "Solomon Lagan"); schools match
+// ignoring spelling extras ("Paradise Hope School" = "paradise hope sch." = "PS").
+const nameKey = (n: string) => n.toLowerCase().replace(/[^a-z\s'-]/g, " ").split(/\s+/).filter(Boolean).sort().join(" ");
+function schoolKey(sc: string) {
+  if (schoolMatches("Paradise Hope School", sc) || /^\s*p\.?\s*s\.?\s*$/i.test(sc)) return "paradise";
+  return sc.toLowerCase().replace(/\b(school|sch|schl|basic|jhs|j\.h\.s|the|complex|academy|int(?:ernationa)?l)\b/g, "").replace(/[^a-z0-9]/g, "");
+}
+/** The ZEC ID of another learner with this name at this school, or null. */
+async function sameLearner(fullName: string, school: string, exceptId?: string): Promise<string | null> {
+  const first = nameKey(fullName).split(" ")[0];
+  if (!first) return null;
+  const { data } = await db().from("zec_learners").select("id, ziva_id, full_name, school").ilike("full_name", `%${first}%`).limit(500);
+  const nk = nameKey(fullName);
+  const sk = schoolKey(school);
+  const hit = (data ?? []).find((l) => l.id !== exceptId && nameKey(l.full_name ?? "") === nk && schoolKey(l.school ?? "") === sk);
+  return hit?.ziva_id ?? null;
 }
 
 /** Paradise Hope School is at Akrafo-Kokoben, off the Barekese road, Kumasi. Kokoben or Akrafo alone is enough; any other place (Barekese, Asuofua…) only with Kumasi. */
@@ -115,6 +135,11 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
   const heardFrom = heardFromValue(f.get("heard_from"));
   if (!heardFrom) return { error: "Choose where you heard about ZEC.", data: keep };
   if (await tooManyAttempts("register", 20, 60)) return { error: LOCKED, data: keep };
+  if (await sameLearner(fullName, school))
+    return {
+      error: "A learner with this name at this school is already registered. Each learner has only one ZEC account: sign in with your ZEC ID instead. Forgot your password? Ask ZIVA to reset it.",
+      data: keep,
+    };
 
   const s = db();
   const { data: inv } = await s
@@ -327,11 +352,16 @@ export async function changePassword(_: FormState, f: FormData): Promise<FormSta
 
 /** Learner: add or correct their own full name (private: only the learner and the Director see it). */
 export async function saveMyName(_: FormState, f: FormData): Promise<FormState> {
-  const me = await requireLearner();
+  // Not requireLearner: learners without a name are sent here to add it.
+  const me = await currentLearner();
+  if (!me) redirect("/zec?signin=1");
   const name = text(f, "full_name").replace(/\s+/g, " ");
   if (name.length < 3 || name.length > 100 || !name.includes(" ")) return { error: "Enter your full name (first name and surname)." };
+  const other = await sameLearner(name, me.school, me.id);
+  if (other) return { error: `A learner with this name at your school already has an account (${other}). Each learner may have only one ZEC account. If that is you, sign in with that ZEC ID; if not, ask ZIVA for help.` };
   await db().from("zec_learners").update({ full_name: name }).eq("id", me.id);
   await logActivity(me.id, "learner", "name saved");
   revalidatePath("/zec/home");
+  if (f.get("next") === "home") redirect("/zec/home");
   return { ok: "Your name is saved." };
 }

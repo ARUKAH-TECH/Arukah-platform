@@ -152,6 +152,8 @@ export const currentLearner = cache(async (): Promise<ZecLearner | null> => {
 export async function requireLearner(): Promise<ZecLearner> {
   const learner = await currentLearner();
   if (!learner) redirect("/zec?signin=1");
+  // Owner, 12 Dec 2026: no portal without a name. A learner without one must add it first.
+  if (!learner.full_name?.trim()) redirect("/zec/name");
   return learner;
 }
 
