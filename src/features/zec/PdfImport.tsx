@@ -1,6 +1,7 @@
 "use client";
 
-import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
+import { preparePhoto, uploadSigned } from "@/features/zec/uploadFile";
+import { cropPhoto } from "@/features/zec/cropPhoto";
 import { useState } from "react";
 import { applyScheme, importQuestions, registerPaper, uploadTicket, type DraftQuestion } from "@/features/zec/bankActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
@@ -460,9 +461,12 @@ export function PdfImport({
     if (!pdf || !n) return;
     setBusy(true);
     try {
-      const canvas = await renderPage(pdf, n, 1.6);
-      const blob: Blob = await new Promise((r) => canvas.toBlob((b) => r(b!), "image/webp", 0.85));
-      const path = await upload(new File([blob], `page-${n}.webp`, { type: "image/webp" }), "image");
+      const canvas = await renderPage(pdf, n, 2);
+      const blob: Blob = await new Promise((r) => canvas.toBlob((b) => r(b!), "image/jpeg", 0.9));
+      // Cut the diagram out of the whole page.
+      const cut = await cropPhoto(new File([blob], `page-${n}.jpg`, { type: "image/jpeg" }), `Page ${n}: crop the picture for this question`);
+      if (!cut) return;
+      const path = await upload(cut, "image");
       if (path) patch(i, { imagePath: path });
     } finally {
       setBusy(false);
@@ -473,7 +477,7 @@ export function PdfImport({
     if (!picked) return;
     setBusy(true);
     try {
-      const file = await photoAsJpeg(picked);
+      const file = await preparePhoto(picked);
       if (typeof file === "string") return setStatus(file);
       const path = await upload(file, "image");
       if (path) patch(i, { imagePath: path });
