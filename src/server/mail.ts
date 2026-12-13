@@ -23,22 +23,30 @@ export async function sendMailResult(to: string, subject: string, body: string):
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
   if (!user || !pass) return { ok: false, why: "ZEC Gmail is not set up in Vercel" };
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)) return { ok: false, why: "bad email address" };
-  // Placeholder addresses (the Director's monitoring accounts use @example.com) can never receive mail:
-  // sending would only bounce back into the ZEC Gmail inbox.
-  if (/@(?:[a-z0-9-]+\.)*(?:example\.(?:com|org|net)|invalid|test|localhost)$/i.test(to)) return { ok: false, why: "placeholder address (monitoring account): not sent" };
+  // Placeholder addresses (the Director's monitoring accounts use @example.com) cannot receive mail.
+  // Their emails still go out, to the ZEC Gmail inbox, marked as a monitoring copy, instead of bouncing.
+  if (/@(?:[a-z0-9-]+\.)*(?:example\.(?:com|org|net)|invalid|test|localhost)$/i.test(to)) {
+    subject = `[Monitoring copy for ${to}] ${subject}`;
+    to = user;
+  }
 
-  const text = `${body}\n\n—\nZIVA EXAMINATION CONSULT (ZEC)\nzivarukah.com/zec`;
+  const text = `${body}\n\nKind regards,\nZIVA EXAMINATION CONSULT (ZEC)\nzivarukah.com/zec`;
+  const boundary = `zec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const part = (type: string, content: string) =>
+    [`--${boundary}`, `Content-Type: ${type}; charset=UTF-8`, `Content-Transfer-Encoding: base64`, ``, (b64(content).match(/.{1,76}/g) ?? []).join("\r\n")].join("\r\n");
   const message = [
     `From: "ZIVA EXAMINATION CONSULT" <${user}>`,
     `To: <${to}>`,
+    `Reply-To: <${user}>`,
     `Subject: =?UTF-8?B?${b64(clean(subject))}?=`,
     `Date: ${new Date().toUTCString()}`,
     `Message-ID: <${Date.now()}.${Math.random().toString(36).slice(2)}@zivarukah.com>`,
     `MIME-Version: 1.0`,
-    `Content-Type: text/plain; charset=UTF-8`,
-    `Content-Transfer-Encoding: base64`,
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
     ``,
-    (b64(text).match(/.{1,76}/g) ?? []).join("\r\n"),
+    part("text/plain", text),
+    part("text/html", emailHtml(clean(subject), body)),
+    `--${boundary}--`,
   ].join("\r\n");
 
   return new Promise<{ ok: boolean; why: string }>((resolve) => {
@@ -84,4 +92,51 @@ export async function sendMailResult(to: string, subject: string, body: string):
     });
     sock.on("error", (e) => finish(false, e.message));
   });
+}
+
+// ---------- The ZEC email design (owner, 13 Dec 2026): branded header, clear paragraphs, a footer ----------
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Turns the plain message into a branded HTML email. Web addresses become links; "Label: value" lines are bold labels. */
+function emailHtml(subject: string, body: string): string {
+  const link = (t: string) =>
+    t.replace(/\b((?:https?:\/\/)?(?:www\.)?zivarukah\.com[^\s<]*|https?:\/\/[^\s<]+)/gi, (u) => {
+      const href = /^https?:/i.test(u) ? u : `https://${u}`;
+      return `<a href="${href}" style="color:#0b3d91;font-weight:600;text-decoration:underline">${u}</a>`;
+    });
+  const paras = body
+    .trim()
+    .split(/\n\s*\n/)
+    .map((p) => {
+      const lines = p.split("\n").map((l) => {
+        const e = link(esc(l.trim()));
+        return /^[^:]{2,40}:\s\S/.test(l.trim()) && !/^https?:/i.test(l.trim()) ? e.replace(/^([^:]+:)/, "<strong>$1</strong>") : e;
+      });
+      if (lines.every((l) => /^(?:[-•*]|\d+[.)])\s/.test(l)))
+        return `<ul style="margin:0 0 16px;padding-left:20px">${lines.map((l) => `<li style="margin:0 0 6px">${l.replace(/^(?:[-•*]|\d+[.)])\s/, "")}</li>`).join("")}</ul>`;
+      return `<p style="margin:0 0 16px">${lines.join("<br>")}</p>`;
+    })
+    .join("");
+  const year = new Date().getUTCFullYear();
+  const title = subject.replace(/^ZEC:\s*/, "");
+  // The button opens the page the message points to (the first ZEC link in it), or the sign-in page.
+  const target = body.match(/https:\/\/zivarukah\.com[^\s<]*/)?.[0] ?? "https://zivarukah.com/login";
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:#eef2f8">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f8;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
+<tr><td style="background:#0b3d91;padding:20px 24px;border-bottom:4px solid #f2b705">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="padding-right:14px"><img src="https://zivarukah.com/zec-icons/icon-192.png" width="52" height="52" alt="ZEC" style="display:block;border-radius:50%;background:#ffffff"></td>
+<td><div style="color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:.3px">ZIVA EXAMINATION CONSULT</div>
+<div style="color:#f2b705;font-size:12px;margin-top:2px">ZEC · by ZIVA Online and Special Classes</div></td>
+</tr></table></td></tr>
+<tr><td style="padding:24px 24px 4px"><div style="font-size:17px;font-weight:bold;color:#0b3d91;margin:0 0 16px">${esc(title)}</div>
+<div style="font-size:15px;line-height:1.6">${paras}<p style="margin:0 0 16px">Kind regards,<br><strong>ZIVA EXAMINATION CONSULT (ZEC)</strong></p></div></td></tr>
+<tr><td style="padding:4px 24px 24px"><a href="${esc(target)}" style="display:inline-block;background:#0b3d91;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:999px;font-size:14px">Open ZEC</a></td></tr>
+<tr><td style="background:#f8fafc;padding:16px 24px;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.5;color:#6b7280">
+ZIVA EXAMINATION CONSULT (ZEC) · <a href="https://zivarukah.com/zec" style="color:#0b3d91">zivarukah.com/zec</a><br>
+You received this email because you have a ZEC account. If you have a question, reply to this email.<br>© ${year} ZIVARUKAH. All rights reserved.
+</td></tr></table></td></tr></table></body></html>`;
 }
