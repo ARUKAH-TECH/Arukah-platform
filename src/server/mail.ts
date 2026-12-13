@@ -23,6 +23,9 @@ export async function sendMailResult(to: string, subject: string, body: string):
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
   if (!user || !pass) return { ok: false, why: "ZEC Gmail is not set up in Vercel" };
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)) return { ok: false, why: "bad email address" };
+  // Placeholder addresses (the Director's monitoring accounts use @example.com) can never receive mail:
+  // sending would only bounce back into the ZEC Gmail inbox.
+  if (/@(?:[a-z0-9-]+\.)*(?:example\.(?:com|org|net)|invalid|test|localhost)$/i.test(to)) return { ok: false, why: "placeholder address (monitoring account): not sent" };
 
   const text = `${body}\n\n—\nZIVA EXAMINATION CONSULT (ZEC)\nzivarukah.com/zec`;
   const message = [
