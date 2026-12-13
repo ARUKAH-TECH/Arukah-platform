@@ -40,12 +40,16 @@ export async function decideTeacher(f: FormData) {
         .insert({ teacher_id: id, title: "Welcome to ZEC", body: `Your teacher contributor account is active. Your teacher ID is ${no ?? "shown in My account"}.`, link: "/zec/teacher/home" });
       await mailTeacher(
         id,
-        `ZEC: application approved (${data.application_no})`,
-        `We are pleased to tell you that your application to contribute to ZIVA EXAMINATION CONSULT (ZEC) has been approved, and your teacher account is now active.\n\n` +
+        `ZEC: Welcome, your application is approved (${data.application_no})`,
+        `Congratulations! We are pleased to inform you that your application to contribute to ZIVA EXAMINATION CONSULT (ZEC) has been approved. Your teacher contributor account is now active.\n\n` +
           `Application number: ${data.application_no}\nTeacher ID: ${no ?? "shown in My account"}\nApproved subject: ${data.wanted_subjects}\nRole: ${ROLE_LABEL.subject_teacher}\n\n` +
-          `Next steps:\n1. Sign in at https://zivarukah.com/zec/teacher with your Gmail address and the password you chose.\n` +
-          `2. Read "My subjects" to see what you can submit for.\n3. Submit your first examination with its question paper and a complete marking scheme. ` +
-          `A submission without a marking scheme is rejected automatically.\n\nParticipation is free. Thank you for supporting ZEC learners.`,
+          `How to get started:\n` +
+          `1. Sign in at https://zivarukah.com/login with your Gmail address (or your Teacher ID) and the password you chose.\n` +
+          `2. Open "My subjects" to see the subjects and classes you can contribute to.\n` +
+          `3. Submit your first examination: upload the question paper with a complete marking scheme, or post single questions to the ZEC question bank. A paper without a marking scheme cannot be accepted.\n` +
+          `4. Follow each paper under "My submissions": you will be told when it is reviewed, approved or returned for correction.\n\n` +
+          `Every paper is checked against the ZEC quality standards before learners see it, and your name and school are never shown to learners.\n\n` +
+          `Thank you for joining us in helping JHS learners prepare for the BECE with confidence. We look forward to working with you.`,
         "application_approved",
       );
     } else {
