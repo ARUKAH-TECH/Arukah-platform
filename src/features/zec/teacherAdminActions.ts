@@ -38,20 +38,7 @@ export async function decideTeacher(f: FormData) {
       await db()
         .from("zec_teacher_notifications")
         .insert({ teacher_id: id, title: "Welcome to ZEC", body: `Your teacher contributor account is active. Your teacher ID is ${no ?? "shown in My account"}.`, link: "/zec/teacher/home" });
-      await mailTeacher(
-        id,
-        `ZEC: Welcome, your application is approved (${data.application_no})`,
-        `Congratulations! We are pleased to inform you that your application to contribute to ZIVA EXAMINATION CONSULT (ZEC) has been approved. Your teacher contributor account is now active.\n\n` +
-          `Application number: ${data.application_no}\nTeacher ID: ${no ?? "shown in My account"}\nApproved subject: ${data.wanted_subjects}\nRole: ${ROLE_LABEL.subject_teacher}\n\n` +
-          `How to get started:\n` +
-          `1. Sign in at https://zivarukah.com/login with your Gmail address (or your Teacher ID) and the password you chose.\n` +
-          `2. Open "My subjects" to see the subjects and classes you can contribute to.\n` +
-          `3. Submit your first examination: upload the question paper with a complete marking scheme, or post single questions to the ZEC question bank. A paper without a marking scheme cannot be accepted.\n` +
-          `4. Follow each paper under "My submissions": you will be told when it is reviewed, approved or returned for correction.\n\n` +
-          `Every paper is checked against the ZEC quality standards before learners see it, and your name and school are never shown to learners.\n\n` +
-          `Thank you for joining us in helping JHS learners prepare for the BECE with confidence. We look forward to working with you.`,
-        "application_approved",
-      );
+      await sendWelcome(id);
     } else {
       // Respectful, and never includes the Director's internal note.
       await mailTeacher(
@@ -428,4 +415,33 @@ async function publishNow(examId: string): Promise<string | null> {
   fd.set("id", examId);
   const r = await publishExam(undefined, fd);
   return r?.error ?? null;
+}
+
+/** The welcome email for an approved teacher (sent on approval, and again from the Teachers page). */
+async function sendWelcome(id: string): Promise<boolean> {
+  const { data } = await db().from("zec_teachers").select("application_no, teacher_no, wanted_subjects, roles").eq("id", id).maybeSingle();
+  if (!data) return false;
+  const roles = ((data.roles as string[] | null) ?? ["subject_teacher"]).map((r) => ROLE_LABEL[r] ?? r).join(", ");
+  return mailTeacher(
+    id,
+    `ZEC: Welcome, your application is approved (${data.application_no})`,
+    `Congratulations! We are pleased to inform you that your application to contribute to ZIVA EXAMINATION CONSULT (ZEC) has been approved. Your teacher contributor account is now active.\n\n` +
+      `Application number: ${data.application_no}\nTeacher ID: ${data.teacher_no ?? "shown in My account"}\nApproved subject: ${data.wanted_subjects}\nRole: ${roles}\n\n` +
+      `How to get started:\n` +
+      `1. Sign in at https://zivarukah.com/login with your Gmail address (or your Teacher ID) and the password you chose.\n` +
+      `2. Open "My subjects" to see the subjects and classes you can contribute to.\n` +
+      `3. Submit your first examination: upload the question paper with a complete marking scheme, or post single questions to the ZEC question bank. A paper without a marking scheme cannot be accepted.\n` +
+      `4. Follow each paper under "My submissions": you will be told when it is reviewed, approved or returned for correction.\n\n` +
+      `Every paper is checked against the ZEC quality standards before learners see it, and your name and school are never shown to learners.\n\n` +
+      `Thank you for joining us in helping JHS learners prepare for the BECE with confidence. We look forward to working with you.`,
+    "application_approved",
+  );
+}
+
+/** Sends the welcome email again (Teachers page button). */
+export async function resendWelcome(_: AState, f: FormData): Promise<AState> {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return { error: "Unknown teacher." };
+  return (await sendWelcome(id)) ? { ok: "Welcome email sent." } : { error: "Not sent. See the email log for the reason." };
 }
