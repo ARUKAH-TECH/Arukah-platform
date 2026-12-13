@@ -158,12 +158,16 @@ export async function setTeacherRoles(f: FormData) {
       .insert({ teacher_id: id, title: "New role", body: `You have been appointed: ${added.map((r) => ROLE_LABEL[r]).join(", ")}.`, link: "/zec/teacher/home" });
     await mailTeacher(
       id,
-      "ZEC: appointment confirmed",
-      `The ZEC Director has appointed you as: ${added.map((r) => ROLE_LABEL[r]).join(", ")}.\n\n` +
-        (added.some((r) => r !== "subject_teacher")
-          ? `Reviewers score submissions in their subject with the ZEC 100-mark rubric and recommend approval, correction or rejection. The Director makes the final decision. Open "Review submissions" in your teacher menu.\n\n`
-          : "") +
-        `Sign in: https://zivarukah.com/zec/teacher`,
+      `ZEC: New appointment: ${added.map((r) => ROLE_LABEL[r]).join(", ")}`,
+      `Congratulations! In recognition of your contribution to ZIVA EXAMINATION CONSULT (ZEC), the Director has appointed you to a new role.\n\n` +
+        `New role: ${added.map((r) => ROLE_LABEL[r]).join(", ")}\nAll your roles: ${roles.map((r) => ROLE_LABEL[r]).join(", ")}\nEffective: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" })}\n\n` +
+        (added.includes("senior_reviewer")
+          ? `As a Senior Subject Reviewer, you review papers in your subjects with the ZEC 100-mark rubric, guide the other reviewers, and give the leading recommendation on each paper: approve, correct or reject. The Director makes the final decision.\n\n`
+          : added.includes("subject_reviewer")
+            ? `As a Subject Reviewer, you check papers submitted in your subjects with the ZEC 100-mark rubric and recommend whether each should be approved, corrected or rejected. The Director makes the final decision.\n\n`
+            : "") +
+        (added.some((r) => r !== "subject_teacher") ? `Papers waiting for you are under "Review submissions" in your teacher menu. Please review fairly, confidentially and on time.\n\n` : "") +
+        `Sign in: https://zivarukah.com/login\n\nThank you for your commitment to quality examinations for ZEC learners.`,
       "appointment",
     );
   }

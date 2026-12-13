@@ -111,7 +111,10 @@ function emailHtml(subject: string, body: string): string {
     .map((p) => {
       const lines = p.split("\n").map((l) => {
         const e = link(esc(l.trim()));
-        return /^[^:]{2,40}:\s\S/.test(l.trim()) && !/^https?:/i.test(l.trim()) ? e.replace(/^([^:]+:)/, "<strong>$1</strong>") : e;
+        // Short "Label: value" lines (up to 4 words before the colon) get a bold label.
+        return /^[^:\s][^:]{0,38}:\s\S/.test(l.trim()) && l.trim().split(":")[0].split(/\s+/).length <= 4 && !/^https?:/i.test(l.trim()) && !/^(?:the|you|we|your)\b/i.test(l.trim())
+          ? e.replace(/^([^:]+:)/, "<strong>$1</strong>")
+          : e;
       });
       if (lines.every((l) => /^(?:[-•*]|\d+[.)])\s/.test(l)))
         return `<ul style="margin:0 0 16px;padding-left:20px">${lines.map((l) => `<li style="margin:0 0 6px">${l.replace(/^(?:[-•*]|\d+[.)])\s/, "")}</li>`).join("")}</ul>`;
@@ -119,7 +122,8 @@ function emailHtml(subject: string, body: string): string {
     })
     .join("");
   const year = new Date().getUTCFullYear();
-  const title = subject.replace(/^ZEC:\s*/, "");
+  const bare = subject.replace(/^ZEC:\s*/, "");
+  const title = bare.charAt(0).toUpperCase() + bare.slice(1);
   // The button opens the page the message points to (the first ZEC link in it), or the sign-in page.
   const target = body.match(/https:\/\/zivarukah\.com[^\s<]*/)?.[0] ?? "https://zivarukah.com/login";
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
