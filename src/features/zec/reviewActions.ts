@@ -156,20 +156,37 @@ export async function setTeacherRoles(f: FormData) {
     await db()
       .from("zec_teacher_notifications")
       .insert({ teacher_id: id, title: "New role", body: `You have been appointed: ${added.map((r) => ROLE_LABEL[r]).join(", ")}.`, link: "/zec/teacher/home" });
-    await mailTeacher(
-      id,
-      `ZEC: New appointment: ${added.map((r) => ROLE_LABEL[r]).join(", ")}`,
-      `Congratulations! In recognition of your contribution to ZIVA EXAMINATION CONSULT (ZEC), the Director has appointed you to a new role.\n\n` +
-        `New role: ${added.map((r) => ROLE_LABEL[r]).join(", ")}\nAll your roles: ${roles.map((r) => ROLE_LABEL[r]).join(", ")}\nEffective: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" })}\n\n` +
-        (added.includes("senior_reviewer")
-          ? `As a Senior Subject Reviewer, you review papers in your subjects with the ZEC 100-mark rubric, guide the other reviewers, and give the leading recommendation on each paper: approve, correct or reject. The Director makes the final decision.\n\n`
-          : added.includes("subject_reviewer")
-            ? `As a Subject Reviewer, you check papers submitted in your subjects with the ZEC 100-mark rubric and recommend whether each should be approved, corrected or rejected. The Director makes the final decision.\n\n`
-            : "") +
-        (added.some((r) => r !== "subject_teacher") ? `Papers waiting for you are under "Review submissions" in your teacher menu. Please review fairly, confidentially and on time.\n\n` : "") +
-        `Sign in: https://zivarukah.com/login\n\nThank you for your commitment to quality examinations for ZEC learners.`,
-      "appointment",
-    );
+    await sendAppointment(id, added, roles);
   }
   revalidatePath("/admin/zec/teachers");
+}
+
+/** The appointment email: the new role(s), all roles, and what the role means. */
+async function sendAppointment(id: string, added: string[], roles: string[]): Promise<boolean> {
+  return mailTeacher(
+    id,
+    `ZEC: New appointment: ${added.map((r) => ROLE_LABEL[r]).join(", ")}`,
+    `Congratulations! In recognition of your contribution to ZIVA EXAMINATION CONSULT (ZEC), the Director has appointed you to a new role.\n\n` +
+      `New role: ${added.map((r) => ROLE_LABEL[r]).join(", ")}\nAll your roles: ${roles.map((r) => ROLE_LABEL[r]).join(", ")}\nEffective: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" })}\n\n` +
+      (added.includes("senior_reviewer")
+        ? `As a Senior Subject Reviewer, you review papers in your subjects with the ZEC 100-mark rubric, guide the other reviewers, and give the leading recommendation on each paper: approve, correct or reject. The Director makes the final decision.\n\n`
+        : added.includes("subject_reviewer")
+          ? `As a Subject Reviewer, you check papers submitted in your subjects with the ZEC 100-mark rubric and recommend whether each should be approved, corrected or rejected. The Director makes the final decision.\n\n`
+          : "") +
+      (added.some((r) => r !== "subject_teacher") ? `Papers waiting for you are under "Review submissions" in your teacher menu. Please review fairly, confidentially and on time.\n\n` : "") +
+      `Sign in: https://zivarukah.com/login\n\nThank you for your commitment to quality examinations for ZEC learners.`,
+    "appointment",
+  );
+}
+
+/** Sends the appointment email again for the reviewer roles the teacher holds now (Teachers page button). */
+export async function resendAppointment(_: { ok?: string; error?: string } | undefined, f: FormData): Promise<{ ok?: string; error?: string } | undefined> {
+  await requireAdmin();
+  const id = text(f, "id");
+  if (!UUID.test(id)) return { error: "Unknown teacher." };
+  const { data } = await db().from("zec_teachers").select("roles").eq("id", id).maybeSingle();
+  const roles = ((data?.roles as string[] | null) ?? []).filter((r) => r in ROLE_LABEL);
+  const special = roles.filter((r) => r !== "subject_teacher");
+  if (!special.length) return { error: "This teacher has no reviewer role to announce." };
+  return (await sendAppointment(id, special, roles)) ? { ok: "Role email sent." } : { error: "Not sent. See the email log for the reason." };
 }

@@ -4,9 +4,9 @@ import { requireAdmin } from "@/server/auth";
 import { db } from "@/server/zec/core";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { ActionForm } from "@/features/zec/ActionForm";
-import { askTeacherForInfo, decideTeacher, resetTeacherPassword, setTeacherActive, setTeacherSubjects } from "@/features/zec/teacherAdminActions";
+import { askTeacherForInfo, decideTeacher, resendWelcome, resetTeacherPassword, setTeacherActive, setTeacherSubjects } from "@/features/zec/teacherAdminActions";
 import { ROLE_LABEL } from "@/features/zec/teacherPolicy";
-import { setTeacherRoles } from "@/features/zec/reviewActions";
+import { resendAppointment, setTeacherRoles } from "@/features/zec/reviewActions";
 import { subStatus } from "@/features/zec/submissionStatus";
 import { deleteTeacher } from "@/features/zec/deleteActions";
 import { fieldClasses, primaryButtonClasses, secondaryButtonClasses } from "@/features/admin/ui";
@@ -151,6 +151,18 @@ export default async function ZecTeachers() {
                   <ActionForm action={resetTeacherPassword} submit="🔑 Reset password" className="mt-2 text-sm" buttonClass={secondaryButtonClasses}>
                     <input type="hidden" name="id" value={t.id} />
                   </ActionForm>
+                )}
+                {t.status === "approved" && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <ActionForm action={resendWelcome} submit="📧 Send welcome email" className="text-sm" buttonClass={secondaryButtonClasses}>
+                      <input type="hidden" name="id" value={t.id} />
+                    </ActionForm>
+                    {((t.roles as string[] | null) ?? []).some((r) => r !== "subject_teacher") && (
+                      <ActionForm action={resendAppointment} submit="📧 Send role email" className="text-sm" buttonClass={secondaryButtonClasses}>
+                        <input type="hidden" name="id" value={t.id} />
+                      </ActionForm>
+                    )}
+                  </div>
                 )}
                 {t.status !== "rejected" && (
                   <>
