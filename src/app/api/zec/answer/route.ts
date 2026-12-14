@@ -13,13 +13,11 @@ export async function POST(request: Request) {
   if (clock.status !== "in_progress") return Response.json({ ...clock, saved: false });
   if (typeof body.questionId !== "string" || !UUID.test(body.questionId)) return Response.json({ error: "bad question" }, { status: 400 });
   if (body.questionId !== clock.currentId && body.questionId !== clock.graceId) {
-    // A question the learner skipped (passed without an answer) may still be answered once,
-    // while the whole examination's time remains. Answered questions stay locked.
+    // An earlier question (skipped or already answered) may be answered or changed while the
+    // whole examination's time remains (owner, 14 Dec 2026).
     const { plan } = await examPlan(a.exam_id);
     const at = plan.findIndex((p) => p.id === body.questionId);
-    const { data: had } = await db().from("zec_answers").select("answer_text, choice").eq("attempt_id", a.id).eq("question_id", String(body.questionId)).maybeSingle();
-    const empty = !had || (!had.choice && !String(had.answer_text ?? "").trim());
-    if (at < 0 || at >= clock.index || !empty) return Response.json({ ...clock, saved: false, locked: true }, { headers: { "cache-control": "no-store" } });
+    if (at < 0 || at >= clock.index) return Response.json({ ...clock, saved: false, locked: true }, { headers: { "cache-control": "no-store" } });
   }
   const { data: q } = await db().from("zec_exam_questions").select("id, qtype, is_drawing").eq("id", body.questionId).eq("exam_id", a.exam_id).maybeSingle();
   if (!q || q.qtype === "heading" || q.is_drawing) return Response.json({ error: "bad question" }, { status: 400 });

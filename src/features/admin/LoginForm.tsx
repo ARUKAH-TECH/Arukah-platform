@@ -1,5 +1,6 @@
 "use client";
 
+import { PasswordInput } from "@/features/PasswordInput";
 import { useActionState } from "react";
 import { signIn } from "@/features/admin/actions";
 import { initialAdminFormState } from "@/features/admin/shared";
@@ -25,10 +26,10 @@ export function LoginForm() {
         <label htmlFor="password" className="block text-sm font-medium">
           Password
         </label>
-        <input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
+         
           autoComplete="current-password"
           required
           className={inputClasses}
