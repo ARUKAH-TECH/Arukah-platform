@@ -292,7 +292,7 @@ function PdfPicker({ name, label, current, required }: { name: string; label: st
           const h = (img.height / img.width) * w;
           pdf.addPage([w, h]).drawImage(img, { x: 0, y: 0, width: w, height: h });
         }
-        file = new File([await pdf.save()], `paper-photos-${all.length}-pages.pdf`, { type: "application/pdf" });
+        file = new File([new Uint8Array(await pdf.save())], `paper-photos-${all.length}-pages.pdf`, { type: "application/pdf" });
       } catch {
         setBusy(false);
         return setMsg("The photos could not be combined. Try fewer or clearer photos.");
