@@ -1,5 +1,6 @@
 "use client";
 
+import { PasswordInput } from "@/features/PasswordInput";
 import { uploadSigned } from "@/features/zec/uploadFile";
 import { HEARD_FROM } from "@/features/zec/heardFrom";
 import { useActionState, useRef, useState } from "react";
@@ -37,7 +38,7 @@ export function TeacherLoginForm() {
       </label>
       <label className={lab}>
         Password
-        <input name="password" type="password" required autoComplete="current-password" className={field} />
+        <PasswordInput name="password" required autoComplete="current-password" className={field} />
       </label>
       <Problem state={state} />
       <button disabled={busy} className={button}>
@@ -162,11 +163,11 @@ export function TeacherApplyForm({
       </label>
       <label className={lab}>
         Choose a password (at least 4 characters)
-        <input name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
+        <PasswordInput name="password" required minLength={4} autoComplete="new-password" className={field} />
       </label>
       <label className={lab}>
         Type the password again
-        <input name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
+        <PasswordInput name="confirm" required minLength={4} autoComplete="new-password" className={field} />
       </label>
       <label className={lab}>
         Where did you hear about ZEC?
@@ -225,7 +226,7 @@ export function AnswerInfoForm() {
       </label>
       <label className={lab}>
         Password
-        <input name="password" type="password" required autoComplete="current-password" className={field} />
+        <PasswordInput name="password" required autoComplete="current-password" className={field} />
       </label>
       <label className={lab}>
         Your answer to the Director
@@ -245,15 +246,15 @@ export function TeacherPasswordForm() {
     <form action={action} className="flex flex-col gap-3">
       <label className={lab}>
         Current password
-        <input name="current" type="password" required autoComplete="current-password" className={field} />
+        <PasswordInput name="current" required autoComplete="current-password" className={field} />
       </label>
       <label className={lab}>
         New password (at least 4 characters)
-        <input name="password" type="password" required minLength={4} autoComplete="new-password" className={field} />
+        <PasswordInput name="password" required minLength={4} autoComplete="new-password" className={field} />
       </label>
       <label className={lab}>
         Type the new password again
-        <input name="confirm" type="password" required minLength={4} autoComplete="new-password" className={field} />
+        <PasswordInput name="confirm" required minLength={4} autoComplete="new-password" className={field} />
       </label>
       <Problem state={state} />
       {state?.ok && <p className="text-sm font-semibold text-green-800">{state.ok}</p>}
