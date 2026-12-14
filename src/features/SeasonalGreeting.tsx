@@ -92,8 +92,8 @@ export function SeasonalGreeting() {
 
   // The festive frame stays all season on every page (not only with the greeting).
   const stripe = xmas
-    ? "repeating-linear-gradient(45deg, #c81d25 0 7px, #ffffff 7px 14px, #15803d 14px 21px, #ffffff 21px 28px)"
-    : "repeating-linear-gradient(45deg, #f2b705 0 7px, #0b3d91 7px 14px, #ffffff 14px 18px, #0b3d91 18px 25px)";
+    ? "linear-gradient(45deg, #c81d25 0 12.5%, #ffffff 12.5% 25%, #15803d 25% 37.5%, #ffffff 37.5% 50%, #c81d25 50% 62.5%, #ffffff 62.5% 75%, #15803d 75% 87.5%, #ffffff 87.5% 100%)"
+    : "linear-gradient(45deg, #f2b705 0 12.5%, #0b3d91 12.5% 25%, #ffffff 25% 31%, #0b3d91 31% 50%, #f2b705 50% 62.5%, #0b3d91 62.5% 75%, #ffffff 75% 81%, #0b3d91 81% 100%)";
   const bulbs = xmas
     ? "radial-gradient(circle at 10px 9px, #f2b705 0 3px, transparent 4px), radial-gradient(circle at 30px 11px, #e11d48 0 3px, transparent 4px), radial-gradient(circle at 50px 9px, #22c55e 0 3px, transparent 4px), radial-gradient(circle at 70px 11px, #3b82f6 0 3px, transparent 4px)"
     : "radial-gradient(circle at 10px 9px, #f2b705 0 3px, transparent 4px), radial-gradient(circle at 30px 11px, #ffffff 0 2px, transparent 3px), radial-gradient(circle at 50px 9px, #a855f7 0 3px, transparent 4px), radial-gradient(circle at 70px 11px, #f2b705 0 2px, transparent 3px)";
@@ -101,18 +101,19 @@ export function SeasonalGreeting() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[80] print:hidden">
       {/* Top: a garland with twinkling lights */}
       <div
-        className="absolute inset-x-0 top-0 h-[14px]"
+        className="zv-edge absolute inset-x-0 top-0 h-[14px]"
         style={{
           background: `${bulbs}, ${xmas ? "linear-gradient(#14532d, #166534)" : "linear-gradient(#0b3d91, #1e3a8a)"}`,
           backgroundSize: "80px 14px, 80px 14px, 80px 14px, 80px 14px, 100% 100%",
-          animation: "zv-twinkle 1.6s steps(2) infinite",
+          animation: "zv-chase 3s linear infinite, zv-twinkle 1.2s steps(2) infinite",
           boxShadow: "0 2px 6px rgba(0,0,0,.25)",
         }}
       />
       {/* Sides and bottom: candy-cane (Christmas) or gold-and-navy (New Year) stripes */}
-      <div className="absolute bottom-0 left-0 top-[14px] w-[5px]" style={{ background: stripe }} />
-      <div className="absolute bottom-0 right-0 top-[14px] w-[5px]" style={{ background: stripe }} />
-      <div className="absolute inset-x-0 bottom-0 h-[5px]" style={{ background: stripe }} />
+      {/* The stripes travel round the screen (down the left, along the bottom, up the right) and glow. */}
+      <div className="zv-edge absolute bottom-0 left-0 top-[14px] w-[5px]" style={{ backgroundImage: stripe, backgroundSize: "40px 40px", animation: "zv-down 1.4s linear infinite, zv-shine 2.4s ease-in-out infinite" }} />
+      <div className="zv-edge absolute bottom-0 right-0 top-[14px] w-[5px]" style={{ backgroundImage: stripe, backgroundSize: "40px 40px", animation: "zv-up 1.4s linear infinite, zv-shine 2.4s ease-in-out infinite" }} />
+      <div className="zv-edge absolute inset-x-0 bottom-0 h-[5px]" style={{ backgroundImage: stripe, backgroundSize: "40px 40px", animation: "zv-right 1.4s linear infinite, zv-shine 2.4s ease-in-out infinite" }} />
     </div>
   );
 
@@ -121,6 +122,12 @@ export function SeasonalGreeting() {
       {frame}
       <style>{`
         @keyframes zv-twinkle { 0% { filter: brightness(1) } 100% { filter: brightness(1.45) saturate(1.3) } }
+        @keyframes zv-chase { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0 } to { background-position: 80px 0, 80px 0, 80px 0, 80px 0, 0 0 } }
+        @keyframes zv-down { from { background-position: 0 0 } to { background-position: 0 40px } }
+        @keyframes zv-up { from { background-position: 0 40px } to { background-position: 0 0 } }
+        @keyframes zv-right { from { background-position: 0 0 } to { background-position: 40px 0 } }
+        @keyframes zv-shine { 0%, 100% { box-shadow: 0 0 4px rgba(242,183,5,.5); filter: brightness(1) } 50% { box-shadow: 0 0 12px rgba(242,183,5,.95); filter: brightness(1.25) } }
+        @media (prefers-reduced-motion: reduce) { .zv-edge, .zv-edge * { animation: none !important } }
         @keyframes zv-fall { 0% { transform: translate3d(0,-12vh,0) rotate(0deg); opacity: 0 } 8% { opacity: 1 } 100% { transform: translate3d(var(--sway),112vh,0) rotate(300deg); opacity: .9 } }
         @keyframes zv-pop { 0% { transform: translate(-50%,-30px) scale(.9); opacity: 0 } 100% { transform: translate(-50%,0) scale(1); opacity: 1 } }
         @keyframes zv-glow { 0%,100% { box-shadow: 0 10px 40px rgba(242,183,5,.35) } 50% { box-shadow: 0 10px 50px rgba(242,183,5,.7) } }
