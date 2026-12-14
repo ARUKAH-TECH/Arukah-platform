@@ -81,7 +81,7 @@ export function SeasonalGreeting() {
     [],
   );
 
-  if (!now?.season || blocked || (!open && !motion)) return null;
+  if (!now?.season || blocked) return null;
   const xmas = now.season === "christmas";
   const name = nameFor(path);
   // On the main zivarukah.com pages (and the Ministry) the greeting comes from the founder, with his photo.
@@ -90,9 +90,37 @@ export function SeasonalGreeting() {
   const icons = xmas ? ["❄", "❅", "❆", "❄", "⭐", "🎄", "❄", "🎁"] : ["✨", "🎉", "🎊", "✨", "⭐", "🎆", "✨", "🎇"];
   const confetti = ["#f2b705", "#e11d48", "#16a34a", "#2563eb", "#ffffff", "#a855f7"];
 
+  // The festive frame stays all season on every page (not only with the greeting).
+  const stripe = xmas
+    ? "repeating-linear-gradient(45deg, #c81d25 0 7px, #ffffff 7px 14px, #15803d 14px 21px, #ffffff 21px 28px)"
+    : "repeating-linear-gradient(45deg, #f2b705 0 7px, #0b3d91 7px 14px, #ffffff 14px 18px, #0b3d91 18px 25px)";
+  const bulbs = xmas
+    ? "radial-gradient(circle at 10px 9px, #f2b705 0 3px, transparent 4px), radial-gradient(circle at 30px 11px, #e11d48 0 3px, transparent 4px), radial-gradient(circle at 50px 9px, #22c55e 0 3px, transparent 4px), radial-gradient(circle at 70px 11px, #3b82f6 0 3px, transparent 4px)"
+    : "radial-gradient(circle at 10px 9px, #f2b705 0 3px, transparent 4px), radial-gradient(circle at 30px 11px, #ffffff 0 2px, transparent 3px), radial-gradient(circle at 50px 9px, #a855f7 0 3px, transparent 4px), radial-gradient(circle at 70px 11px, #f2b705 0 2px, transparent 3px)";
+  const frame = (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[80] print:hidden">
+      {/* Top: a garland with twinkling lights */}
+      <div
+        className="absolute inset-x-0 top-0 h-[14px]"
+        style={{
+          background: `${bulbs}, ${xmas ? "linear-gradient(#14532d, #166534)" : "linear-gradient(#0b3d91, #1e3a8a)"}`,
+          backgroundSize: "80px 14px, 80px 14px, 80px 14px, 80px 14px, 100% 100%",
+          animation: "zv-twinkle 1.6s steps(2) infinite",
+          boxShadow: "0 2px 6px rgba(0,0,0,.25)",
+        }}
+      />
+      {/* Sides and bottom: candy-cane (Christmas) or gold-and-navy (New Year) stripes */}
+      <div className="absolute bottom-0 left-0 top-[14px] w-[5px]" style={{ background: stripe }} />
+      <div className="absolute bottom-0 right-0 top-[14px] w-[5px]" style={{ background: stripe }} />
+      <div className="absolute inset-x-0 bottom-0 h-[5px]" style={{ background: stripe }} />
+    </div>
+  );
+
   return (
     <>
+      {frame}
       <style>{`
+        @keyframes zv-twinkle { 0% { filter: brightness(1) } 100% { filter: brightness(1.45) saturate(1.3) } }
         @keyframes zv-fall { 0% { transform: translate3d(0,-12vh,0) rotate(0deg); opacity: 0 } 8% { opacity: 1 } 100% { transform: translate3d(var(--sway),112vh,0) rotate(300deg); opacity: .9 } }
         @keyframes zv-pop { 0% { transform: translate(-50%,-30px) scale(.9); opacity: 0 } 100% { transform: translate(-50%,0) scale(1); opacity: 1 } }
         @keyframes zv-glow { 0%,100% { box-shadow: 0 10px 40px rgba(242,183,5,.35) } 50% { box-shadow: 0 10px 50px rgba(242,183,5,.7) } }
@@ -143,41 +171,64 @@ export function SeasonalGreeting() {
       {open && (
         <div
           role="status"
-          className="fixed left-1/2 top-3 z-[95] w-[min(92vw,440px)] rounded-2xl border-2 border-[#f2b705] px-4 py-3 text-white"
+          className="fixed left-1/2 top-3 z-[95] w-[min(94vw,500px)] overflow-hidden rounded-3xl border-2 border-[#f2b705] text-white"
           style={{
-            background: xmas ? "linear-gradient(135deg,#7f1d1d,#b91c1c 55%,#14532d)" : "linear-gradient(135deg,#0b3d91,#1e3a8a 60%,#312e81)",
+            // A Christmas night (or New Year night) scene: deep sky, glowing lights, snow on the ground.
+            background: xmas
+              ? "radial-gradient(circle at 18% 22%, rgba(255,215,90,.55) 0 3px, transparent 4px), radial-gradient(circle at 62% 12%, rgba(255,255,255,.8) 0 2px, transparent 3px), radial-gradient(circle at 82% 30%, rgba(255,120,120,.6) 0 3px, transparent 4px), radial-gradient(circle at 40% 8%, rgba(160,255,170,.6) 0 2px, transparent 3px), radial-gradient(ellipse 140% 34% at 50% 104%, #f8fafc 0 58%, #dbeafe 59% 62%, transparent 63%), radial-gradient(circle at 70% 0%, rgba(242,183,5,.35), transparent 45%), linear-gradient(170deg, #0b2a4a 0%, #0f3d2e 55%, #7f1d1d 100%)"
+              : "radial-gradient(circle at 15% 25%, rgba(255,215,90,.7) 0 3px, transparent 4px), radial-gradient(circle at 75% 15%, rgba(255,255,255,.9) 0 2px, transparent 3px), radial-gradient(circle at 55% 35%, rgba(168,85,247,.7) 0 3px, transparent 4px), radial-gradient(circle at 85% 60%, rgba(37,99,235,.7) 0 3px, transparent 4px), radial-gradient(circle at 30% 0%, rgba(242,183,5,.4), transparent 50%), linear-gradient(165deg, #060b2e 0%, #0b3d91 55%, #312e81 100%)",
             animation: "zv-pop .5s ease-out both, zv-glow 2.5s ease-in-out .5s infinite",
           }}
         >
-          <div className="flex items-start gap-3">
+          {/* A string of lights along the top */}
+          <div aria-hidden="true" className="flex justify-around px-3 pt-1 text-sm leading-none">
+            {Array.from({ length: 9 }, (_, k) => (
+              <span key={k} style={{ color: confetti[k % confetti.length], textShadow: `0 0 6px ${confetti[k % confetti.length]}` }}>
+                ●
+              </span>
+            ))}
+          </div>
+          <div className="relative flex min-h-[200px]">
             {personal ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={FOUNDER.photo.src}
+                src="/branding/founder/shepherd-justice-sarpong-oduro-cutout.webp"
                 alt={FOUNDER.name}
-                width={64}
-                height={80}
-                className="h-20 w-16 shrink-0 rounded-xl border-2 border-[#f2b705] bg-white object-cover object-top"
+                className="pointer-events-none absolute bottom-0 left-1 h-[190px] w-auto select-none drop-shadow-[0_6px_12px_rgba(0,0,0,.5)]"
               />
             ) : (
-              <span className="text-3xl" aria-hidden="true">
-                {xmas ? "🎄" : "🎆"}
+              <span aria-hidden="true" className="absolute bottom-1 left-2 text-[84px] leading-none drop-shadow-[0_4px_10px_rgba(0,0,0,.45)]">
+                {xmas ? "🎄" : "🎉"}
               </span>
             )}
-            <div className="min-w-0 flex-1">
-              <p className="font-bold leading-tight">{xmas ? "Merry Christmas!" : `Happy New Year ${newYear}!`}</p>
-              <p className="mt-1 text-sm leading-snug text-white/90">
-                {personal
-                  ? xmas
-                    ? `May the light of Christ fill your home with joy, peace and total restoration. Wishing you a blessed Christmas and a prosperous New Year ${newYear}.`
-                    : `May ${newYear} be your year of God's light and total restoration: good health, success and abundant blessings.`
-                  : xmas
-                    ? `Season's greetings from ${name}. Wishing you joy, peace and God's blessings this Christmas and a prosperous New Year ${newYear}.`
-                    : `Warm wishes from ${name}. May ${newYear} bring you good health, success and God's abundant blessings.`}
+            <div className={`relative flex-1 py-2 pr-3 ${personal ? "pl-[132px]" : "pl-[104px]"}`}>
+              <p className="text-lg font-extrabold leading-tight drop-shadow">{xmas ? "Merry Christmas!" : `Happy New Year ${newYear}!`}</p>
+              <p className="mt-1 text-[13px] leading-snug text-white/95 drop-shadow">
+                {xmas
+                  ? personal
+                    ? "May the light of Christ fill your home with joy, peace and total restoration."
+                    : `Season's greetings from ${name}. Wishing you joy, peace and God's blessings this Christmas.`
+                  : personal
+                    ? "May God's light restore and speed up every good thing in your life this year."
+                    : `Warm wishes from ${name} for a blessed ${newYear}.`}
               </p>
-              {personal && <p className="mt-1 text-xs font-semibold text-[#f2b705]">{FOUNDER.name}, Founder, ZIVARUKAH</p>}
+              <p className="mt-2 text-[13px] font-extrabold uppercase leading-tight tracking-wide text-[#f2b705] drop-shadow">
+                {newYear}: My Year of Divine Speed
+              </p>
+              <p className="text-[11px] italic leading-snug text-white/85">through the restoration of the light in my life</p>
+              {personal && <p className="mt-2 pr-16 text-[11px] font-semibold leading-tight text-white">{FOUNDER.name}, Founder, ZIVARUKAH</p>}
             </div>
-            <button type="button" onClick={() => (setOpen(false), setMotion(false))} aria-label="Close the greeting" className="-mr-1 -mt-1 rounded-full px-2 text-xl leading-none text-white/80 hover:text-white">
+            {personal && (
+              <span aria-hidden="true" className="absolute bottom-0 right-1 text-[78px] leading-none drop-shadow-[0_4px_10px_rgba(0,0,0,.45)]">
+                {xmas ? "🎄" : "🎉"}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => (setOpen(false), setMotion(false))}
+              aria-label="Close the greeting"
+              className="absolute right-2 top-0 rounded-full bg-black/25 px-2 text-xl leading-tight text-white/90 hover:text-white"
+            >
               ×
             </button>
           </div>
