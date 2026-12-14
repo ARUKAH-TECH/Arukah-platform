@@ -351,8 +351,6 @@ export function ExamRoom({
   const item = plan[idx];
   const q = item ? byId.get(item.id) : undefined;
   const inReview = idx >= plan.length;
-  const share = item ? Math.max(1, item.allot) : 1;
-  const qLow = qLeft <= 10_000;
   const sectionCount = new Set(plan.map((p) => p.section)).size;
   const showAnswer = (x: RoomQuestion) => {
     const a = answers[x.id];
@@ -366,7 +364,9 @@ export function ExamRoom({
     <div className="flex select-none flex-col gap-4" onCopy={(e) => e.preventDefault()} onCut={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
       <style>{`@media print { body * { visibility: hidden !important; } body::after { content: "Printing is not allowed during the examination."; visibility: visible; } }`}</style>
 
-      <div className={`sticky top-0 z-30 -mx-4 border-b px-4 py-2 shadow-sm ${low ? "bg-red-600 text-white" : "bg-white dark:bg-zinc-900"}`}>
+      {/* Owner, 14 Dec 2026: no clocks while the questions are running (each question still moves on when its
+          time ends); the time left is shown only at the end, for skipped questions, changes and submitting. */}
+      <div className={`sticky top-0 z-30 -mx-4 border-b px-4 py-2 shadow-sm ${low && inReview ? "bg-red-600 text-white" : "bg-white dark:bg-zinc-900"}`}>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold">{title}</p>
@@ -374,10 +374,12 @@ export function ExamRoom({
               {subject} · {doneCount}/{answerable.length} answered {unsavedCount ? `· ${unsavedCount} saving` : ""}
             </p>
           </div>
-          <p className="text-right font-mono tabular-nums" aria-live="off" title="Time left for the whole examination">
-            <span className="block text-[10px] font-sans uppercase opacity-70">Total left</span>
-            <span className="text-lg font-bold">{online ? fmt(remaining) : "⏸"}</span>
-          </p>
+          {inReview && (
+            <p className="text-right font-mono tabular-nums" aria-live="off" title="Time left to finish and submit">
+              <span className="block text-[10px] font-sans uppercase opacity-70">Time left</span>
+              <span className="text-lg font-bold">{online ? fmt(remaining) : "⏸"}</span>
+            </p>
+          )}
         </div>
         {!inReview && item && (
           <div className="mt-2">
@@ -386,12 +388,6 @@ export function ExamRoom({
                 Question {idx + 1} of {plan.length}
                 {sectionCount > 1 && ` · Section ${item.section}`}
               </span>
-              <span className={`font-mono text-2xl font-bold tabular-nums ${qLow && !low ? "text-red-600" : ""}`} title="Time left for this question">
-                ⏱ {online ? fmt(qLeft) : "⏸"}
-              </span>
-            </div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
-              <div className={`h-full ${qLow ? "bg-red-500" : "bg-[#f2b705]"}`} style={{ width: `${Math.min(100, (qLeft / share) * 100)}%` }} />
             </div>
           </div>
         )}
@@ -474,7 +470,7 @@ export function ExamRoom({
               {idx < plan.length - 1 ? "Next question →" : "Finish: view my answers"}
             </button>
           </div>
-          <p className="mt-2 text-right text-xs text-foreground/60">Tap your answer and the next question appears. After the last question you can answer the ones you left and change any answer, while the total time is not up. Each question has its own time; unused seconds are not added to the next question.</p>
+          <p className="mt-2 text-right text-xs text-foreground/60">Tap your answer and the next question appears. Each question has its own time: when it ends, the next question appears by itself. After the last question you can answer the ones you left and change any answer in the time that is left.</p>
         </section>
       )}
 
@@ -512,7 +508,7 @@ export function ExamRoom({
         return (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={`Answer question ${x.label}`}>
             <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-4 shadow-xl dark:bg-zinc-900">
-              <p className="mb-2 text-xs font-semibold text-red-700">Question · total time left {fmt(remaining)}</p>
+              <p className="mb-2 text-xs font-semibold text-red-700">Question {x.label}{inReview ? ` · time left ${fmt(remaining)}` : ""}</p>
               <p className="font-semibold">
                 <span className="mr-2 rounded bg-[#0b3d91] px-2 py-0.5 text-sm text-white">{x.label}</span>
                 <span className="text-xs text-foreground/60">[{x.marks} mark{x.marks === 1 ? "" : "s"}]</span>
