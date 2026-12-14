@@ -72,7 +72,7 @@ async function docxLines(bytes: ArrayBuffer): Promise<string[]> {
 }
 const nativeImport = new Function("u", "return import(u)") as (u: string) => Promise<any>;
 
-async function loadPdfjs() {
+export async function loadPdfjs() {
   const lib = await nativeImport(PDFJS);
   lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
   return lib;
@@ -90,7 +90,7 @@ function loadTesseract(): Promise<any> {
   });
 }
 
-async function renderPage(pdf: any, n: number, scale = 2): Promise<HTMLCanvasElement> {
+export async function renderPage(pdf: any, n: number, scale = 2): Promise<HTMLCanvasElement> {
   const page = await pdf.getPage(n);
   const viewport = page.getViewport({ scale });
   const canvas = document.createElement("canvas");

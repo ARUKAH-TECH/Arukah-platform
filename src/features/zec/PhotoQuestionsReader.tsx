@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { uploadTicket } from "@/features/zec/bankActions";
 import { readQuestionPhoto, savePhotoQuestions, type PhotoQuestion } from "@/features/zec/photoReadActions";
 import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
+import { loadPdfjs, renderPage } from "@/features/zec/PdfImport";
 
 // "📷 Read questions from photos" (owner, 12 Dec 2026): photos of the paper's pages → the AI reader types the
 // questions → each question's diagram is cut out of the photo and attached to that question number.
@@ -43,14 +44,38 @@ async function cutOut(photo: File, box: [number, number, number, number]): Promi
   }
 }
 
-export function PhotoQuestionsReader({ submissionId, existingLabels }: { submissionId: string; existingLabels: string[] }) {
+export function PhotoQuestionsReader({ submissionId, existingLabels, paperUrl }: { submissionId: string; existingLabels: string[]; paperUrl?: string | null }) {
   const router = useRouter();
   const known = useRef(new Set(existingLabels.map(keyOf)));
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
-  async function read(files: FileList | null) {
+  /** The teacher's uploaded paper (a PDF, often made from photos): each page becomes a picture for the reader. */
+  async function readPaper() {
+    if (!paperUrl) return;
+    setBusy(true);
+    setMsg("Opening the teacher's paper…");
+    try {
+      const bytes = await (await fetch(paperUrl)).arrayBuffer();
+      const lib = await loadPdfjs();
+      const pdf = await lib.getDocument({ data: bytes }).promise;
+      const pages: File[] = [];
+      for (let n = 1; n <= Math.min(pdf.numPages, 20); n++) {
+        setMsg(`Preparing page ${n} of ${pdf.numPages}…`);
+        const canvas = await renderPage(pdf, n, 2);
+        const blob: Blob = await new Promise((r) => canvas.toBlob((b) => r(b!), "image/jpeg", 0.88));
+        pages.push(new File([blob], `page-${n}.jpg`, { type: "image/jpeg" }));
+      }
+      setBusy(false);
+      await read(pages);
+    } catch {
+      setBusy(false);
+      setMsg("The teacher's paper could not be opened here. If it is a Word file, use the import above instead.");
+    }
+  }
+
+  async function read(files: FileList | File[] | null) {
     if (!files?.length) return;
     setBusy(true);
     const found: Row[] = [];
@@ -126,9 +151,15 @@ export function PhotoQuestionsReader({ submissionId, existingLabels }: { submiss
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p className="text-foreground/75">
-        Choose photos of the paper&apos;s pages. The AI reader types each question and its options, and cuts out each question&apos;s diagram. For questions already in the bank,
+        The AI reader types each question (school names become ZIVA EXAMINATION CONSULT) and its options, and cuts out each question&apos;s diagram. For questions already in the bank,
         the picture is attached (and the text replaced only if you tick it); new question numbers are added.
       </p>
+      {paperUrl && (
+        <button type="button" disabled={busy} onClick={() => void readPaper()} className="self-start rounded-full bg-[#0b3d91] px-5 py-2.5 font-semibold text-white disabled:opacity-50">
+          🤖 Read the teacher&apos;s paper
+        </button>
+      )}
+      <p className="text-xs text-foreground/60">Or choose photos of the pages yourself:</p>
       <input type="file" accept="image/*" multiple disabled={busy} onChange={(e) => void read(e.target.files)} className={field} />
       {msg && <p className="font-semibold">{msg}</p>}
       {rows.length > 0 && (
