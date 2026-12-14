@@ -305,7 +305,12 @@ export function ExamRoom({
                         type="radio"
                         name={`q-${q.id}`}
                         checked={a.choice === value}
-                        onChange={() => change(q.id, { choice: value }, 0)}
+                        onChange={() => {
+                          // Tapping an answer moves on to the next question (owner, 14 Dec 2026).
+                          // Answers can be changed afterwards: tap the question's number, or at the end.
+                          change(q.id, { choice: value }, 0);
+                          setTimeout(() => void goNext(), 700);
+                        }}
                         className="mt-1 h-5 w-5"
                       />
                       <span>
@@ -469,7 +474,7 @@ export function ExamRoom({
               {idx < plan.length - 1 ? "Next question →" : "Finish: view my answers"}
             </button>
           </div>
-          <p className="mt-2 text-right text-xs text-foreground/60">Choose your answer, then tap Next. You can change any answer later by tapping its number, while the total time is not up. Each question has its own time; unused seconds are not added to the next question.</p>
+          <p className="mt-2 text-right text-xs text-foreground/60">Tap your answer and the next question appears. After the last question you can answer the ones you left and change any answer, while the total time is not up. Each question has its own time; unused seconds are not added to the next question.</p>
         </section>
       )}
 
