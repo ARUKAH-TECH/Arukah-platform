@@ -1,7 +1,7 @@
 "use client";
 
 import { PasswordInput } from "@/features/PasswordInput";
-import { uploadSigned } from "@/features/zec/uploadFile";
+import { photoAsJpeg, uploadSigned } from "@/features/zec/uploadFile";
 import { HEARD_FROM } from "@/features/zec/heardFrom";
 import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
@@ -270,8 +270,37 @@ function PdfPicker({ name, label, current, required }: { name: string; label: st
   const [path, setPath] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  async function pick(file: File | undefined) {
-    if (!file) return;
+  async function pick(files: FileList | null) {
+    let file = files?.[0];
+    if (!file || !files) return;
+    // Photos of the paper (one or more pages, HEIC included) are combined into one PDF on the phone.
+    const all = Array.from(files);
+    if (all.every((f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name))) {
+      setBusy(true);
+      try {
+        const { PDFDocument } = await import("pdf-lib");
+        const pdf = await PDFDocument.create();
+        for (const [i, f] of all.entries()) {
+          setMsg(`Preparing photo ${i + 1} of ${all.length}…`);
+          const jpg = await photoAsJpeg(f);
+          if (typeof jpg === "string") {
+            setBusy(false);
+            return setMsg(`${f.name}: ${jpg}`);
+          }
+          const img = await pdf.embedJpg(await jpg.arrayBuffer());
+          const w = 595; // A4 width in points; the page height follows the photo
+          const h = (img.height / img.width) * w;
+          pdf.addPage([w, h]).drawImage(img, { x: 0, y: 0, width: w, height: h });
+        }
+        file = new File([await pdf.save()], `paper-photos-${all.length}-pages.pdf`, { type: "application/pdf" });
+      } catch {
+        setBusy(false);
+        return setMsg("The photos could not be combined. Try fewer or clearer photos.");
+      }
+      setBusy(false);
+    } else if (all.length > 1) {
+      return setMsg("Choose one PDF or Word file, or several photos of the pages.");
+    }
     if (file.size > 20 * 1024 * 1024) return setMsg("This file is larger than 20 MB. Make it smaller and try again.");
     setBusy(true);
     setMsg("Uploading…");
@@ -295,7 +324,15 @@ function PdfPicker({ name, label, current, required }: { name: string; label: st
     <div>
       <label className={lab}>
         {label}
-        <input type="file" accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" disabled={busy} onChange={(e) => void pick(e.target.files?.[0])} className={field} />
+        <input
+          type="file"
+          multiple
+          accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,image/*"
+          disabled={busy}
+          onChange={(e) => void pick(e.target.files)}
+          className={field}
+        />
+        <span className="mt-1 block text-xs font-normal text-foreground/60">A PDF or Word file, or photos of the pages (choose all the pages at once, in order). ZEC retypes photo papers and replaces any school name with ZIVA EXAMINATION CONSULT.</span>
       </label>
       <input type="hidden" name={name} value={path} />
       {current && !path && <p className="mt-1 text-xs text-foreground/70">Already uploaded: {current}. Choose a file only to replace it.</p>}

@@ -199,7 +199,7 @@ export default async function ZecSubmission({ params }: PageProps<"/admin/zec/su
         <section className={`${box} mt-6`}>
           <h2 className="font-semibold">📷 Read questions from photos</h2>
           <div className="mt-2">
-            <PhotoQuestionsReader submissionId={id} existingLabels={(labelRows ?? []).map((r) => r.label ?? "")} />
+            <PhotoQuestionsReader submissionId={id} existingLabels={(labelRows ?? []).map((r) => r.label ?? "")} paperUrl={qp?.storage_path?.toLowerCase().endsWith(".pdf") ? qpUrl : null} />
           </div>
         </section>
       )}

@@ -5,6 +5,7 @@ import { requireAdmin } from "@/server/auth";
 import { db, logActivity } from "@/server/zec/core";
 import { askGemini } from "@/server/ai";
 import { labelKey } from "@/server/zec/fixes";
+import { zecName } from "@/server/zec/paperPdf";
 
 // Reads a photo of an examination page with the AI reader (Google Gemini; fal.ai as a backup) and returns
 // the questions typed out, with where each question's picture is on the photo (owner, 12 Dec 2026).
@@ -21,7 +22,8 @@ Rules:
 - figure = the box around the diagram, drawing, map, table picture or photo that belongs to THIS question (not the text), as [ymin, xmin, ymax, xmax] on a 0–1000 scale of the whole photo. null if the question has no picture.
 - If one picture is shared by several questions (e.g. "Use the diagram to answer questions 39 and 40"), give the same box to each of them.
 - If a word cannot be read, write [?] for it. Never invent options that are not visible.
-- Ignore page numbers, headers and instructions that are not part of a question.`;
+- Ignore page numbers, headers and instructions that are not part of a question. Never type the paper's header (school or institution name, crest, motto, address, district, term, class, teacher's name).
+- If a question itself mentions the name of a school, college or institution, write "ZIVA EXAMINATION CONSULT" in its place. Leave out any teacher's or examiner's name.`;
 
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
@@ -94,6 +96,10 @@ export async function savePhotoQuestions(submissionId: string, items: PhotoSave[
   const { data: sub } = await s.from("zec_submissions").select("id, class_id, subject_id, question_paper_id").eq("id", submissionId).maybeSingle();
   if (!sub) return { error: "Unknown submission." };
   const { data: qs } = await s.from("zec_questions").select("id, label, sort, options").eq("submission_id", submissionId).eq("is_archived", false);
+  // School names that slip through the reader become ZIVA EXAMINATION CONSULT (every school ZEC knows of).
+  const [{ data: ts }, { data: ls }] = await Promise.all([s.from("zec_teachers").select("school"), s.from("zec_learners").select("school")]);
+  const schools = [...(ts ?? []), ...(ls ?? [])].map((r) => String(r.school ?? "")).filter((x) => x.length >= 6 && !/^ps$/i.test(x));
+  const clean = (t: string) => zecName(t, schools);
   const byKey = new Map((qs ?? []).map((q) => [labelKey(q.label ?? ""), q]));
   let sort = Math.max(0, ...(qs ?? []).map((q) => Number(q.sort) || 0)) + 1;
   let pictures = 0;
@@ -103,8 +109,8 @@ export async function savePhotoQuestions(submissionId: string, items: PhotoSave[
     const label = String(it.label ?? "").trim().slice(0, 20);
     if (!/\d/.test(label)) continue;
     const img = it.imagePath && /^images\/[0-9a-z.-]+\.(png|jpg|webp)$/.test(it.imagePath) ? it.imagePath : null;
-    const prompt = String(it.prompt ?? "").trim().slice(0, 6000);
-    const options = (it.options ?? []).map((o) => String(o).trim()).filter(Boolean).slice(0, 6);
+    const prompt = clean(String(it.prompt ?? "").trim().slice(0, 6000));
+    const options = (it.options ?? []).map((o) => clean(String(o).trim())).filter(Boolean).slice(0, 6);
     const q = byKey.get(labelKey(label));
     if (q) {
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
