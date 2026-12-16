@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ZecWatermark } from "@/features/zec/ZecWatermark";
 import { GhanaClock } from "@/features/zec/GhanaClock";
 
-export type ZecTab = "overview" | "applications" | "learners" | "requests" | "teachers" | "submissions" | "fees" | "appreciation" | "curriculum" | "practice" | "media" | "certificates" | "comments" | "bank" | "exams" | "marking" | "monitor" | "settings";
+export type ZecTab = "overview" | "applications" | "learners" | "requests" | "teachers" | "submissions" | "fees" | "appreciation" | "curriculum" | "practice" | "media" | "certificates" | "comments" | "announcements" | "bank" | "exams" | "marking" | "monitor" | "settings";
 
 type Item = { id: ZecTab; label: string; href: string };
 
@@ -25,6 +25,7 @@ const MORE: Item[] = [
   { id: "curriculum", label: "🧭 Strands, topics & repeats", href: "/admin/zec/curriculum" },
   { id: "practice", label: "🏋🏾 Learner practice activity", href: "/admin/zec/practice" },
   { id: "comments", label: "💬 Comments", href: "/admin/zec/comments" },
+  { id: "announcements", label: "📣 Announcements", href: "/admin/zec/announcements" },
   { id: "requests", label: "📨 Learner requests", href: "/admin/zec/requests" },
   { id: "settings", label: "⚙️ Subjects, grades & timing", href: "/admin/zec/settings" },
   { id: "applications", label: "🗂️ Old applications", href: "/admin/zec/applications" },
