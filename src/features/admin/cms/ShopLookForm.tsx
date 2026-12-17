@@ -52,7 +52,11 @@ function Slot({ label, hint, photo, onChange, aspect }: { label: string; hint: s
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url(photo.path)} alt="" className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center text-xs text-foreground/50">No photo yet</div>
+          <div className="flex h-full flex-col items-center justify-center gap-1 bg-[#f6efdc] text-xs text-[#8a6410]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/branding/classic/crown.webp" alt="" className="w-16" />
+            No photo yet
+          </div>
         )}
       </div>
       <input ref={input} type="file" accept={IMAGE_PICKER_ACCEPT} onChange={pick} className="hidden" />

@@ -59,7 +59,7 @@ export default async function ClassicOrderPage({ params, searchParams }: PagePro
           <p className="mt-2 text-xs text-foreground/60">Bookmark this page to check your order again. Keep your order number.</p>
 
           {order.status === "cancelled" ? (
-            <p className="mt-5 rounded-xl bg-[#efe6d6] p-4 text-sm">This order was cancelled. Message us on WhatsApp if you have a question.</p>
+            <p className="mt-5 rounded-xl bg-[#f4ecd8] p-4 text-sm">This order was cancelled. Message us on WhatsApp if you have a question.</p>
           ) : (
             <ol className="mt-5 flex flex-col gap-2">
               {steps.map((s, i) => (
@@ -78,7 +78,7 @@ export default async function ClassicOrderPage({ params, searchParams }: PagePro
           )}
 
           {order.kind === "custom" && order.status === "request" && (
-            <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="mt-5 rounded-xl bg-[#fbf3dc] p-4 text-sm text-[#3f3a30]">
               We received your request. We will message you on WhatsApp to agree the price. After that, you can pay on this page.
             </p>
           )}
@@ -94,11 +94,11 @@ export default async function ClassicOrderPage({ params, searchParams }: PagePro
             </div>
           )}
           {!canPay && !order.paid && order.status === "new" && (
-            <p className="mt-5 rounded-xl bg-[#efe6d6] p-4 text-sm">Online payment isn&apos;t available right now. Please message us on WhatsApp to pay.</p>
+            <p className="mt-5 rounded-xl bg-[#f4ecd8] p-4 text-sm">Online payment isn&apos;t available right now. Please message us on WhatsApp to pay.</p>
           )}
 
           <h2 className="mt-8 font-bold">Items</h2>
-          <ul className="mt-2 divide-y divide-[#e7dccb] rounded-2xl border border-[#e7dccb] bg-[#fffdf8]">
+          <ul className="mt-2 divide-y divide-[#ebe2c9] rounded-2xl border border-[#ebe2c9] bg-[#ffffff]">
             {order.items.map((item, i) => (
               <li key={i} className="flex justify-between gap-3 p-3 text-sm">
                 <span>
@@ -117,7 +117,7 @@ export default async function ClassicOrderPage({ params, searchParams }: PagePro
             </li>
           </ul>
 
-          <p className="mt-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-950">
+          <p className="mt-4 rounded-xl bg-[#fbf3dc] p-3 text-sm text-[#3f3a30]">
             <strong>Delivery:</strong> {DELIVERY_NOTE}
           </p>
           <p className="mt-3 text-sm text-foreground/70">
@@ -125,7 +125,7 @@ export default async function ClassicOrderPage({ params, searchParams }: PagePro
             {order.pickup && ` (by ${order.pickup})`}
           </p>
           {order.stockShort && (
-            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+            <p className="mt-3 rounded-xl bg-[#fbf3dc] p-3 text-sm text-[#3f3a30]">
               One item ran out just before your payment. We will contact you on WhatsApp to sort it out.
             </p>
           )}

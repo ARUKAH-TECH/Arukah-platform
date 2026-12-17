@@ -17,7 +17,7 @@ export const CLASSIC_MAIL: MailBrand = {
   link: "zivarukah.com/classic",
   button: "Open the order",
   footer: "Sent by the ARUKAH CLASSIC shop on zivarukah.com.",
-  icon: "https://zivarukah.com/branding/footwear/arukah-wear-logo.jpg",
+  icon: "https://zivarukah.com/branding/classic/arukah-classic-logo.png",
 };
 
 export function siteUrl() {

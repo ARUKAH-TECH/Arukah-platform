@@ -69,7 +69,7 @@ export function ProductBuy({ product }: Props) {
   if (product.kind === "custom") return <CustomRequest product={product} />;
 
   if (product.soldOut) {
-    return <p className="rounded-xl bg-[#efe6d6] p-4 text-center font-semibold">Sold out</p>;
+    return <p className="rounded-xl bg-[#f4ecd8] p-4 text-center font-semibold">Sold out</p>;
   }
 
   const max = Math.min(50, product.stock);
@@ -180,7 +180,7 @@ function CustomRequest({ product }: Props) {
 
   return (
     <form action={submit} className="flex flex-col gap-3">
-      <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+      <p className="rounded-xl bg-[#fbf3dc] p-3 text-sm text-[#3f3a30]">
         This item is made for you. Send your request, then we agree the price with you on WhatsApp. You pay online after that, and we start work once payment is confirmed. No pay on delivery for custom items.
       </p>
       <Choices sizes={product.sizes} colours={product.colours} size={size} colour={colour} setSize={setSize} setColour={setColour} />
@@ -210,7 +210,7 @@ function CustomRequest({ product }: Props) {
             type="button"
             onClick={() => fileInput.current?.click()}
             disabled={Boolean(uploadStep)}
-            className="mt-2 rounded-full border border-[#d9c9b0] px-4 py-2 text-sm font-medium"
+            className="mt-2 rounded-full border border-[#dccfa8] px-4 py-2 text-sm font-medium"
           >
             {uploadStep || "Choose a photo"}
           </button>

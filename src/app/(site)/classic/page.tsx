@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
-import { brands } from "@/config/brands";
 import { GallerySection } from "@/features/gallery/GallerySection";
 import { AdSlot } from "@/features/ads/AdSlot";
 import { ProjectsSection } from "@/features/projects/ProjectsSection";
@@ -45,49 +44,49 @@ export default async function ClassicPage() {
       <AdBanner branch="wear" />
 
       {/* Promo strip */}
-      <div className="bg-[#2b1a12] text-[#f3e7cf]">
+      <div className="border-b border-[#d4a017]/60 bg-[#0b0b0b] text-[#f5e6b8]">
         <Container>
           <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 py-2 text-center text-[11px] font-medium uppercase tracking-[0.18em]">
             <span>Delivery anywhere in Ghana</span>
-            <span className="text-[#b8893b]" aria-hidden="true">◆</span>
+            <span className="text-[#d4a017]" aria-hidden="true">◆</span>
             <span>Pay with MoMo, card or on delivery</span>
           </p>
         </Container>
       </div>
 
       {/* Hero banner */}
-      <section className="relative overflow-hidden bg-[#2b1a12]">
+      <section className="relative overflow-hidden bg-[#111111]">
         <div className="absolute inset-0">
           {look.hero ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={look.hero.url} alt="" className="h-full w-full object-cover opacity-55" />
           ) : (
-            <div className="h-full w-full bg-[radial-gradient(circle_at_75%_30%,#7a4a24_0%,#3d2216_45%,#2b1a12_80%)]" />
+            <div className="h-full w-full bg-[radial-gradient(circle_at_50%_30%,#4a3a0e_0%,#1c1a14_45%,#0b0b0b_80%)]" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#2b1a12]/90 via-[#2b1a12]/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/90 via-[#111111]/30 to-transparent" />
         </div>
         <Container>
           <div className="relative flex min-h-[460px] flex-col items-center justify-end gap-5 pb-12 pt-16 text-center sm:min-h-[520px]">
             <Image
-              src={brands.footwear.logo.src}
+              src="/branding/classic/arukah-classic-logo.webp"
               alt={`${CLASSIC_NAME} logo`}
-              width={96}
-              height={96}
+              width={220}
+              height={220}
               priority
-              className="rounded-full border-2 border-[#b8893b] bg-white shadow-lg"
+              className="h-auto w-44 drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)] sm:w-56"
             />
             <Eyebrow light>{CLASSIC_NAME}</Eyebrow>
             <h1 className="font-classic max-w-2xl text-4xl font-semibold leading-tight text-white sm:text-6xl">{heroTitle}</h1>
-            <p className="max-w-xl text-sm leading-6 text-[#f3e7cf] sm:text-base">{heroText}</p>
+            <p className="max-w-xl text-sm leading-6 text-[#f5e6b8] sm:text-base">{heroText}</p>
             <div className="flex flex-wrap justify-center gap-3">
               <a href="#categories" className={shopButtonGold}>
                 Shop the collection
               </a>
-              <Link href="/classic/order" className="inline-flex items-center justify-center rounded-full border border-[#f3e7cf] px-6 py-3 text-sm font-semibold tracking-wide text-[#f3e7cf] hover:bg-white/10">
+              <Link href="/classic/order" className="inline-flex items-center justify-center rounded-full border border-[#f5e6b8] px-6 py-3 text-sm font-semibold tracking-wide text-[#f5e6b8] hover:bg-white/10">
                 Track my order
               </Link>
             </div>
-            {!look.hero && <p className="text-[10px] uppercase tracking-[0.25em] text-[#b8893b]/80">Banner photo coming soon</p>}
+            {!look.hero && <p className="text-[10px] uppercase tracking-[0.25em] text-[#d4a017]/80">Banner photo coming soon</p>}
           </div>
         </Container>
       </section>
@@ -107,10 +106,10 @@ export default async function ClassicPage() {
               <li key={s.id}>
                 <a href={`#${s.id}`} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl sm:aspect-[4/3]">
                   <ImageSlot src={look.sections[s.id]?.url} alt={s.label} icon={s.icon} label="Collection photo" className={look.sections[s.id] ? "transition duration-500 group-hover:scale-105" : ""} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#2b1a12]/85 via-[#2b1a12]/10 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/85 via-[#111111]/10 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
                     <p className="font-classic text-lg font-semibold leading-6 text-white sm:text-xl">{s.label}</p>
-                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#e6c98a]">
+                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f3c64b]">
                       {s.products.length ? `${s.products.length} item${s.products.length === 1 ? "" : "s"}` : "Coming soon"} →
                     </p>
                   </div>
@@ -123,7 +122,7 @@ export default async function ClassicPage() {
 
       {/* New arrivals */}
       {newest.length > 0 && (
-        <section className="bg-[#fffdf8] py-14">
+        <section className="bg-[#ffffff] py-14">
           <Container>
             <ClassicHeading eyebrow="Just in" title="New arrivals" />
             <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
@@ -138,7 +137,7 @@ export default async function ClassicPage() {
       {/* Custom orders banner */}
       <section className="py-14">
         <Container>
-          <div className="grid overflow-hidden rounded-3xl bg-[#2b1a12] text-[#f3e7cf] sm:grid-cols-2">
+          <div className="grid overflow-hidden rounded-3xl bg-[#111111] text-[#f5e6b8] sm:grid-cols-2">
             <div className="aspect-[4/3] sm:aspect-auto">
               <ImageSlot src={look.customBanner?.url} alt="Custom orders by ARUKAH CLASSIC" icon="🎁" label="Custom orders photo" rounded="rounded-none" />
             </div>
@@ -152,7 +151,7 @@ export default async function ClassicPage() {
                   "Pay online with Mobile Money or card. We start work once payment is confirmed.",
                 ].map((step, i) => (
                   <li key={step} className="flex gap-3">
-                    <span className="font-classic flex h-7 w-7 flex-none items-center justify-center rounded-full border border-[#b8893b] text-sm text-[#e6c98a]">{i + 1}</span>
+                    <span className="font-classic flex h-7 w-7 flex-none items-center justify-center rounded-full border border-[#d4a017] text-sm text-[#f3c64b]">{i + 1}</span>
                     <span className="leading-6">{step}</span>
                   </li>
                 ))}
@@ -169,12 +168,12 @@ export default async function ClassicPage() {
       <section className="pb-14">
         <Container>
           {sections.map((s) => (
-            <div key={s.id} id={s.id} className="scroll-mt-20 border-t border-[#e7dccb] pt-10 pb-4 first:border-t-0">
+            <div key={s.id} id={s.id} className="scroll-mt-20 border-t border-[#ebe2c9] pt-10 pb-4 first:border-t-0">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#9a7330]">{s.products[0]?.kind === "custom" || ["cups_flasks", "tshirts", "key_holders"].includes(s.id) ? "Made for you" : "Ready to buy"}</p>
-                  <h2 className="font-classic text-2xl font-semibold text-[#2b1a12] sm:text-3xl">{s.label}</h2>
-                  <p className="mt-1 text-sm text-[#6d5a4a]">{s.blurb}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#8a6410]">{s.products[0]?.kind === "custom" || ["cups_flasks", "tshirts", "key_holders"].includes(s.id) ? "Made for you" : "Ready to buy"}</p>
+                  <h2 className="font-classic text-2xl font-semibold text-[#111111] sm:text-3xl">{s.label}</h2>
+                  <p className="mt-1 text-sm text-[#5c5546]">{s.blurb}</p>
                 </div>
               </div>
               {s.products.length ? (
@@ -194,10 +193,10 @@ export default async function ClassicPage() {
                     href={whatsappLink(`Hello ARUKAH CLASSIC, I would like to ask about ${s.label.toLowerCase()}.`)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#e7dccb] bg-[#fffdf8] p-5 text-center"
+                    className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#ebe2c9] bg-[#ffffff] p-5 text-center"
                   >
-                    <span className="font-classic text-lg font-semibold text-[#2b1a12]">Looking for {s.label.toLowerCase()}?</span>
-                    <span className="text-sm text-[#6d5a4a]">Ask us what is available today.</span>
+                    <span className="font-classic text-lg font-semibold text-[#111111]">Looking for {s.label.toLowerCase()}?</span>
+                    <span className="text-sm text-[#5c5546]">Ask us what is available today.</span>
                     <span className="mt-1 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-black">Ask on WhatsApp</span>
                   </a>
                 </div>
@@ -208,7 +207,7 @@ export default async function ClassicPage() {
       </section>
 
       {/* Promise */}
-      <section className="bg-[#fffdf8] py-14">
+      <section className="bg-[#ffffff] py-14">
         <Container>
           <ClassicHeading eyebrow="Craftsmanship" title={t.text("craftTitle")} text={t.text("craftText")} />
           <div className="mt-8 flex flex-wrap justify-center gap-3">

@@ -34,31 +34,31 @@ export default async function ProductPage({ params }: PageProps<"/classic/p/[id]
   return (
     <div className="py-6 sm:py-10">
       <Container>
-        <nav aria-label="Breadcrumb" className="text-xs text-[#8a7766]">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#7a7366]">
           <Link href="/classic" className="hover:underline">ARUKAH CLASSIC</Link>
-          <span className="mx-2 text-[#b8893b]">›</span>
+          <span className="mx-2 text-[#d4a017]">›</span>
           <Link href={`/classic#${p.section}`} className="hover:underline">{sectionLabel(p.section)}</Link>
-          <span className="mx-2 text-[#b8893b]">›</span>
-          <span className="text-[#2b1a12]">{p.name}</span>
+          <span className="mx-2 text-[#d4a017]">›</span>
+          <span className="text-[#111111]">{p.name}</span>
         </nav>
 
         <div className="mt-5 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12">
           <ProductGallery photos={p.photos} name={p.name} icon={icon} />
 
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#9a7330]">{sectionLabel(p.section)}</p>
-            <h1 className="font-classic mt-1 text-3xl font-semibold leading-tight text-[#2b1a12] sm:text-4xl">{p.name}</h1>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#8a6410]">{sectionLabel(p.section)}</p>
+            <h1 className="font-classic mt-1 text-3xl font-semibold leading-tight text-[#111111] sm:text-4xl">{p.name}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <p className={`text-2xl font-bold ${p.soldOut ? "text-[#a3958a] line-through" : "text-[#6b3016]"}`}>{priceLabel(p)}</p>
+              <p className={`text-2xl font-bold ${p.soldOut ? "text-[#a39d8f] line-through" : "text-[#8a6410]"}`}>{priceLabel(p)}</p>
               {p.kind === "ready" && !p.soldOut && (
                 <span className="rounded-full bg-[#e8f3e4] px-3 py-1 text-xs font-semibold text-[#2f6b2a]">In stock</span>
               )}
-              {p.soldOut && <span className="rounded-full bg-[#2b1a12] px-3 py-1 text-xs font-semibold text-white">Sold out</span>}
-              {p.kind === "custom" && <span className="rounded-full bg-[#f3e7cf] px-3 py-1 text-xs font-semibold text-[#6b3016]">Made for you</span>}
+              {p.soldOut && <span className="rounded-full bg-[#111111] px-3 py-1 text-xs font-semibold text-white">Sold out</span>}
+              {p.kind === "custom" && <span className="rounded-full bg-[#f5e6b8] px-3 py-1 text-xs font-semibold text-[#8a6410]">Made for you</span>}
             </div>
-            {p.description && <p className="mt-4 whitespace-pre-line text-sm leading-7 text-[#4d3b2f]">{p.description}</p>}
+            {p.description && <p className="mt-4 whitespace-pre-line text-sm leading-7 text-[#3f3a30]">{p.description}</p>}
 
-            <div className="mt-6 rounded-3xl border border-[#e7dccb] bg-[#fffdf8] p-4 shadow-[0_1px_2px_rgba(43,26,18,0.06)] sm:p-6">
+            <div className="mt-6 rounded-3xl border border-[#ebe2c9] bg-[#ffffff] p-4 shadow-[0_1px_2px_rgba(17,17,17,0.06)] sm:p-6">
               <ProductBuy
                 product={{
                   id: p.id,
@@ -74,7 +74,7 @@ export default async function ProductPage({ params }: PageProps<"/classic/p/[id]
               />
             </div>
 
-            <ul className="mt-5 grid grid-cols-1 gap-2 text-sm text-[#4d3b2f]">
+            <ul className="mt-5 grid grid-cols-1 gap-2 text-sm text-[#3f3a30]">
               <li className="flex gap-3"><span aria-hidden="true">🚚</span><span>{DELIVERY_NOTE}</span></li>
               <li className="flex gap-3"><span aria-hidden="true">🔒</span><span>Secure payment with Mobile Money or card by Paystack.</span></li>
               <li className="flex gap-3"><span aria-hidden="true">💬</span><span>Questions? Chat with us on WhatsApp from your order page.</span></li>
@@ -83,8 +83,8 @@ export default async function ProductPage({ params }: PageProps<"/classic/p/[id]
         </div>
 
         {related.length > 0 && (
-          <section className="mt-14 border-t border-[#e7dccb] pt-10">
-            <h2 className="font-classic text-center text-2xl font-semibold text-[#2b1a12] sm:text-3xl">You may also like</h2>
+          <section className="mt-14 border-t border-[#ebe2c9] pt-10">
+            <h2 className="font-classic text-center text-2xl font-semibold text-[#111111] sm:text-3xl">You may also like</h2>
             <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
               {related.map((r) => (
                 <ProductCard key={r.id} p={r} />

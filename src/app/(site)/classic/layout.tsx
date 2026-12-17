@@ -12,7 +12,7 @@ const classicSerif = Playfair_Display({
 
 export default function ClassicLayout({ children }: LayoutProps<"/classic">) {
   return (
-    <div data-brand="footwear" className={`${classicSerif.variable} classic-shop flex flex-1 flex-col bg-[#f7f1e6] text-[#2b1a12]`}>
+    <div data-brand="footwear" className={`${classicSerif.variable} classic-shop flex flex-1 flex-col bg-[#faf7f0] text-[#111111]`}>
       {children}
     </div>
   );

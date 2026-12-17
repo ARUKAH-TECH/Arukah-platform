@@ -5,7 +5,7 @@ import type { PublicProduct } from "@/db/shop";
 
 // Shared pieces of the ARUKAH CLASSIC look: espresso brown, gold and cream.
 
-export const GOLD = "#b8893b";
+export const GOLD = "#d4a017";
 
 /** A picture, or an elegant "photo coming soon" frame until the owner adds one. */
 export function ImageSlot({
@@ -32,23 +32,21 @@ export function ImageSlot({
     );
   }
   return (
-    <div className={`classic-placeholder flex h-full w-full flex-col items-center justify-center gap-2 border border-[#e2d5bf] text-center ${rounded} ${className}`}>
-      {icon && (
-        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[#d9c49c] bg-[#fffdf8]/80 text-2xl shadow-sm" aria-hidden="true">
-          {icon}
-        </span>
-      )}
-      <span className="px-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8a6a45]">{label}</span>
+    <div className={`classic-placeholder flex h-full w-full flex-col items-center justify-center gap-2 border border-[#e8d9a8] text-center ${rounded} ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={CROWN} alt="" aria-hidden="true" className="w-[38%] max-w-[120px] drop-shadow-[0_4px_6px_rgba(0,0,0,0.25)]" />
+      <span className="px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8a6410]">{label}</span>
+      {icon && <span className="sr-only">{icon}</span>}
     </div>
   );
 }
 
 export function Eyebrow({ children, light = false }: { children: ReactNode; light?: boolean }) {
   return (
-    <p className={`flex items-center justify-center gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] ${light ? "text-[#e6c98a]" : "text-[#9a7330]"}`}>
-      <span className={`h-px w-8 ${light ? "bg-[#e6c98a]" : "bg-[#b8893b]"}`} aria-hidden="true" />
+    <p className={`flex items-center justify-center gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] ${light ? "text-[#f3c64b]" : "text-[#8a6410]"}`}>
+      <span className={`h-px w-8 ${light ? "bg-[#f3c64b]" : "bg-[#d4a017]"}`} aria-hidden="true" />
       {children}
-      <span className={`h-px w-8 ${light ? "bg-[#e6c98a]" : "bg-[#b8893b]"}`} aria-hidden="true" />
+      <span className={`h-px w-8 ${light ? "bg-[#f3c64b]" : "bg-[#d4a017]"}`} aria-hidden="true" />
     </p>
   );
 }
@@ -57,8 +55,8 @@ export function ClassicHeading({ eyebrow, title, text }: { eyebrow?: string; tit
   return (
     <div className="text-center">
       {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-      <h2 className="font-classic mt-2 text-3xl font-semibold text-[#2b1a12] sm:text-4xl">{title}</h2>
-      {text && <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#6d5a4a]">{text}</p>}
+      <h2 className="font-classic mt-2 text-3xl font-semibold text-[#111111] sm:text-4xl">{title}</h2>
+      {text && <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#5c5546]">{text}</p>}
     </div>
   );
 }
@@ -75,25 +73,25 @@ export function ProductCard({ p }: { p: PublicProduct }) {
   const low = p.kind === "ready" && !p.soldOut && p.stock <= 3;
   return (
     <li className="group">
-      <Link href={`/classic/p/${p.id}`} className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e7dccb] bg-[#fffdf8] shadow-[0_1px_2px_rgba(43,26,18,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(43,26,18,0.12)]">
+      <Link href={`/classic/p/${p.id}`} className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#ebe2c9] bg-[#ffffff] shadow-[0_1px_2px_rgba(17,17,17,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(17,17,17,0.12)]">
         <div className="relative aspect-[4/5] overflow-hidden">
           <ImageSlot src={photo?.url} alt={p.name} icon={icon} rounded="rounded-none" className={photo ? "transition duration-500 group-hover:scale-105" : ""} />
           <div className="absolute left-2 top-2 flex flex-col gap-1">
-            {p.soldOut && <span className="rounded-full bg-[#2b1a12] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Sold out</span>}
-            {p.kind === "custom" && <span className="rounded-full bg-[#b8893b] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Made for you</span>}
+            {p.soldOut && <span className="rounded-full bg-[#111111] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#f3c64b]">Sold out</span>}
+            {p.kind === "custom" && <span className="rounded-full bg-[#d4a017] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#111111]">Made for you</span>}
             {low && <span className="rounded-full bg-[#7a1f1f] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Only {p.stock} left</span>}
           </div>
         </div>
         <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
-          <p className="font-classic text-[15px] font-semibold leading-5 text-[#2b1a12]">{p.name}</p>
+          <p className="font-classic text-[15px] font-semibold leading-5 text-[#111111]">{p.name}</p>
           {(p.sizes.length > 0 || p.colours.length > 0) && (
-            <p className="text-[11px] text-[#8a7766]">
+            <p className="text-[11px] text-[#7a7366]">
               {[p.sizes.length ? `${p.sizes.length} sizes` : "", p.colours.length ? `${p.colours.length} colours` : ""].filter(Boolean).join(" · ")}
             </p>
           )}
           <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-            <p className={`text-sm font-bold ${p.soldOut ? "text-[#a3958a] line-through decoration-1" : "text-[#6b3016]"}`}>{priceLabel(p)}</p>
-            <span className="rounded-full border border-[#6b3016] px-2.5 py-1 text-[11px] font-semibold text-[#6b3016] transition group-hover:bg-[#6b3016] group-hover:text-white">
+            <p className={`text-sm font-bold ${p.soldOut ? "text-[#a39d8f] line-through decoration-1" : "text-[#8a6410]"}`}>{priceLabel(p)}</p>
+            <span className="rounded-full border border-[#111111] px-2.5 py-1 text-[11px] font-semibold text-[#8a6410] transition group-hover:bg-[#111111] group-hover:text-[#f3c64b]">
               {p.kind === "custom" ? "Request" : p.soldOut ? "View" : "Shop"}
             </span>
           </div>
@@ -113,13 +111,13 @@ export function TrustRow() {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {items.map((i) => (
-        <li key={i.title} className="flex items-start gap-3 rounded-2xl border border-[#e7dccb] bg-[#fffdf8] p-3 sm:p-4">
-          <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-[#f3e7cf] text-lg" aria-hidden="true">
+        <li key={i.title} className="flex items-start gap-3 rounded-2xl border border-[#ebe2c9] bg-[#ffffff] p-3 sm:p-4">
+          <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-[#f5e6b8] text-lg" aria-hidden="true">
             {i.icon}
           </span>
           <span>
-            <span className="block text-sm font-semibold text-[#2b1a12]">{i.title}</span>
-            <span className="block text-[11px] leading-4 text-[#7a6757]">{i.text}</span>
+            <span className="block text-sm font-semibold text-[#111111]">{i.title}</span>
+            <span className="block text-[11px] leading-4 text-[#6b6455]">{i.text}</span>
           </span>
         </li>
       ))}
@@ -128,9 +126,9 @@ export function TrustRow() {
 }
 
 export const shopButton =
-  "inline-flex items-center justify-center rounded-full bg-[#6b3016] px-6 py-3 text-sm font-semibold tracking-wide text-white shadow-sm transition hover:bg-[#4a1f0d]";
+  "inline-flex items-center justify-center rounded-full bg-[#111111] px-6 py-3 text-sm font-semibold tracking-wide text-[#f3c64b] shadow-sm transition hover:bg-[#2a2a2a]";
 export const shopButtonGold =
-  "inline-flex items-center justify-center rounded-full bg-[#b8893b] px-6 py-3 text-sm font-semibold tracking-wide text-white shadow-sm transition hover:bg-[#9a7330]";
+  "inline-flex items-center justify-center rounded-full bg-gradient-to-b from-[#f3c64b] to-[#d4a017] px-6 py-3 text-sm font-bold tracking-wide text-[#111111] shadow-sm transition hover:bg-[#b8890f]";
 export const shopButtonOutline =
   "inline-flex items-center justify-center rounded-full border border-current px-6 py-3 text-sm font-semibold tracking-wide transition";
-export const shopCard = "rounded-2xl border border-[#e7dccb] bg-[#fffdf8] shadow-[0_1px_2px_rgba(43,26,18,0.06)]";
+export const shopCard = "rounded-2xl border border-[#ebe2c9] bg-[#ffffff] shadow-[0_1px_2px_rgba(17,17,17,0.06)]";

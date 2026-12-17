@@ -9,7 +9,7 @@ export function ProductGallery({ photos, name, icon }: { photos: { url: string }
   const current = photos[index] ?? photos[0];
   return (
     <div>
-      <div className="aspect-square overflow-hidden rounded-3xl border border-[#e7dccb] bg-[#fffdf8] sm:aspect-[4/5]">
+      <div className="aspect-square overflow-hidden rounded-3xl border border-[#ebe2c9] bg-[#ffffff] sm:aspect-[4/5]">
         <ImageSlot src={current?.url} alt={name} icon={icon} rounded="rounded-3xl" priority />
       </div>
       {photos.length > 1 && (
@@ -20,7 +20,7 @@ export function ProductGallery({ photos, name, icon }: { photos: { url: string }
                 type="button"
                 onClick={() => setIndex(i)}
                 aria-label={`Show photo ${i + 1}`}
-                className={`block h-16 w-16 overflow-hidden rounded-xl border-2 ${i === index ? "border-[#b8893b]" : "border-transparent opacity-70"}`}
+                className={`block h-16 w-16 overflow-hidden rounded-xl border-2 ${i === index ? "border-[#d4a017]" : "border-transparent opacity-70"}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photo.url} alt="" className="h-full w-full object-cover" />
