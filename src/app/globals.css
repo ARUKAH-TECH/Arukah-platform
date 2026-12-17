@@ -496,3 +496,13 @@ summary:focus-visible {
 body:has(.classic-shop) {
   padding-bottom: 76px;
 }
+
+/* ARUKAH CLASSIC moving product strip: two copies of the list slide left forever. */
+@keyframes classic-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .classic-marquee { animation: classic-marquee 35s linear infinite; }
+  .classic-marquee:hover { animation-play-state: paused; }
+}

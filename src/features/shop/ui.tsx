@@ -280,3 +280,40 @@ export function PackagingSection({
     </section>
   );
 }
+
+const MOVING_ITEMS = [
+  "Ghana-made slippers",
+  "Boutique clothes",
+  "Custom cups",
+  "Custom flasks",
+  "Picture frames",
+  "Custom T-shirts",
+  "Key holders",
+  "Gift packages",
+  "Packaging boxes",
+  "Customised poly bags",
+  "Wedding souvenirs",
+  "Corporate gifts",
+];
+
+/** A gold-on-black strip of our products that moves across the screen. */
+export function MovingProducts() {
+  const row = (hidden: boolean) => (
+    <ul className="flex shrink-0 items-center gap-6 pr-6" aria-hidden={hidden || undefined}>
+      {MOVING_ITEMS.map((item) => (
+        <li key={item} className="flex items-center gap-6 whitespace-nowrap">
+          <span className="font-classic text-lg font-semibold text-[#f5e6b8] sm:text-xl">{item}</span>
+          <span className="text-sm text-[#d4a017]" aria-hidden="true">◆</span>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="overflow-hidden border-y border-[#d4a017]/60 bg-[#0b0b0b] py-3" aria-label="What we make">
+      <div className="classic-marquee flex w-max">
+        {row(false)}
+        {row(true)}
+      </div>
+    </div>
+  );
+}

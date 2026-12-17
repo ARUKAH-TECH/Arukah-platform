@@ -13,7 +13,7 @@ import { getPageText, textReader } from "@/db/pageContent";
 import { SharePage } from "@/components/ui/SharePage";
 import { getShopLook, getShopProducts } from "@/db/shop";
 import { CLASSIC_NAME, SHOP_SECTIONS, classicWhatsApp } from "@/config/shop";
-import { ClassicHeading, Eyebrow, ImageSlot, PackageWhatsAppList, PackagingSection, ProductCard, ShopContact, TrustRow, shopButton, shopButtonGold } from "@/features/shop/ui";
+import { ClassicHeading, Eyebrow, ImageSlot, MovingProducts, PackageWhatsAppList, PackagingSection, ProductCard, ShopContact, TrustRow, shopButton, shopButtonGold } from "@/features/shop/ui";
 
 // Refreshed at most every minute, and immediately after an order or an admin edit.
 export const revalidate = 60;
@@ -95,8 +95,10 @@ export default async function ClassicPage() {
         </Container>
       </section>
 
+      <MovingProducts />
+
       <Container>
-        <div className="-mt-6 relative z-10">
+        <div className="mt-6 relative z-10">
           <TrustRow />
         </div>
       </Container>
