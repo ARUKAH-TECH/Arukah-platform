@@ -16,7 +16,7 @@ const photo = (raw: unknown): P =>
 export default async function ShopLookPage() {
   const admin = await requireAdmin();
   const supabase = await createClient();
-  const { data } = await supabase.from("shop_settings").select("hero, section_images, custom_banner").eq("id", 1).maybeSingle();
+  const { data } = await supabase.from("shop_settings").select("hero, section_images, custom_banner, packaging_video").eq("id", 1).maybeSingle();
   const hero = (data?.hero ?? {}) as { title?: string; subtitle?: string };
   const sections: Record<string, P> = {};
   for (const [k, v] of Object.entries((data?.section_images ?? {}) as Record<string, unknown>)) sections[k] = photo(v);
@@ -34,6 +34,8 @@ export default async function ShopLookPage() {
             heroSubtitle: String(hero.subtitle ?? ""),
             sections,
             custom: photo(data?.custom_banner),
+            videoPath: typeof (data?.packaging_video as { path?: unknown })?.path === "string" ? String((data?.packaging_video as { path: string }).path) : null,
+            videoLink: typeof (data?.packaging_video as { link?: unknown })?.link === "string" ? String((data?.packaging_video as { link: string }).link) : "",
           }}
         />
       </div>

@@ -194,3 +194,89 @@ export function PackageWhatsAppList({ name, prices, light = false }: { name: str
     </ul>
   );
 }
+
+const PACKAGING_SERVICES = [
+  { label: "Gift wrapping", text: "Hello ARUKAH CLASSIC, I would like gift wrapping." },
+  { label: "Wedding souvenirs", text: "Hello ARUKAH CLASSIC, I would like to ask about wedding souvenirs." },
+  { label: "Event packs", text: "Hello ARUKAH CLASSIC, I would like to ask about event packs." },
+  { label: "Corporate gifts", text: "Hello ARUKAH CLASSIC, I would like to ask about corporate gifts." },
+  { label: "Packaging boxes", text: "Hello ARUKAH CLASSIC, I would like packaging boxes." },
+  { label: "Customised poly bags", text: "Hello ARUKAH CLASSIC, I would like customised poly bags." },
+];
+
+const GIFT = (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1.5S9 9 12 9zM12 9c2-4 6-4 6-1.5S15 9 12 9z" />
+  </svg>
+);
+
+/** Packaging: ask on WhatsApp, the packing video, and packaging services that each open WhatsApp. */
+export function PackagingSection({
+  video,
+}: {
+  video: { kind: "file"; url: string } | { kind: "youtube"; embedUrl: string } | { kind: "tiktok"; url: string } | null;
+}) {
+  return (
+    <section id="packaging" className="scroll-mt-20 py-14">
+      <div className="mx-auto max-w-4xl px-4">
+        <div className="rounded-3xl border border-[#d4a017]/60 bg-gradient-to-b from-[#1a1407] to-[#0b0b0b] p-5 text-[#f5e6b8] sm:p-8">
+          <Eyebrow light>Packaging</Eyebrow>
+          <h2 className="font-classic mt-2 text-center text-3xl font-semibold text-white sm:text-4xl">Beautifully packed, ready to give</h2>
+          <p className="mx-auto mt-2 max-w-xl text-center text-sm leading-6 text-[#f5e6b8]/85">
+            Every order leaves our workshop carefully packed. We also make gift wrapping, souvenirs, event packs, corporate gifts, packaging boxes and branded poly bags.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <a href={classicWhatsApp("Hello ARUKAH CLASSIC, I would like to ask about packaging.")} target="_blank" rel="noopener noreferrer" className={`${shopButtonGold} gap-2`}>
+              <span aria-hidden="true">💬</span> Ask about packaging
+            </a>
+            <a href="#custom" className="inline-flex items-center justify-center rounded-full border border-[#f5e6b8]/60 px-6 py-3 text-sm font-semibold text-[#f5e6b8] hover:bg-white/10">
+              How it works
+            </a>
+          </div>
+
+          <figure className="mt-6 overflow-hidden rounded-3xl border border-[#d4a017]/50 bg-[#111111]">
+            {video?.kind === "file" ? (
+              <video src={video.url} controls playsInline preload="metadata" className="aspect-video w-full bg-black object-contain" />
+            ) : video?.kind === "youtube" ? (
+              <iframe
+                src={video.embedUrl}
+                title="How your order is packed for delivery"
+                loading="lazy"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="aspect-video w-full"
+              />
+            ) : video?.kind === "tiktok" ? (
+              <a href={video.url} target="_blank" rel="noopener noreferrer" className="flex aspect-video w-full flex-col items-center justify-center gap-2 text-[#f3c64b]">
+                <span className="text-4xl" aria-hidden="true">▶</span>
+                <span className="text-sm font-semibold">Watch the packaging video on TikTok</span>
+              </a>
+            ) : (
+              <div className="aspect-video w-full">
+                <ImageSlot alt="" label="Packaging video coming soon" rounded="rounded-none" />
+              </div>
+            )}
+            <figcaption className="px-4 py-3 text-sm">How your order is packed for delivery</figcaption>
+          </figure>
+
+          <ul className="mt-5 grid grid-cols-2 gap-3">
+            {PACKAGING_SERVICES.map((s) => (
+              <li key={s.label}>
+                <a
+                  href={classicWhatsApp(s.text)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-full items-center gap-3 rounded-2xl border border-[#d4a017]/50 bg-white/5 p-3 text-sm font-semibold text-[#f5e6b8] transition hover:bg-white/10 sm:p-4"
+                >
+                  <span className="text-[#f3c64b]">{GIFT}</span>
+                  <span className="flex-1 leading-5">{s.label}</span>
+                  <span className="text-[#25D366]" aria-hidden="true">💬</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}

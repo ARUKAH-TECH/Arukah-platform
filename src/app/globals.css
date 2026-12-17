@@ -491,3 +491,8 @@ summary:focus-visible {
     radial-gradient(circle at 50% 42%, rgba(243, 198, 75, 0.35), transparent 55%),
     repeating-linear-gradient(45deg, rgba(17, 17, 17, 0.035) 0 12px, transparent 12px 24px);
 }
+
+/* Room for the shop's bottom menu under the page footer. */
+body:has(.classic-shop) {
+  padding-bottom: 76px;
+}

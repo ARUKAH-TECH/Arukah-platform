@@ -1,5 +1,7 @@
 import "server-only";
 import { createPublicClient, mediaPublicUrl } from "@/lib/supabase/public";
+import { supabaseUrl } from "@/lib/supabase/env";
+import { parseVideoLink } from "@/lib/video";
 import type { ShopKind, ShopPhoto, ShopSection } from "@/config/shop";
 
 export interface PublicProduct {
@@ -108,6 +110,22 @@ export interface ShopLook {
   heroSubtitle: string;
   sections: Partial<Record<ShopSection, LookImage>>;
   customBanner: LookImage | null;
+  /** How orders are packed: an uploaded video, or a YouTube/TikTok link. */
+  packagingVideo: { kind: "file"; url: string } | { kind: "youtube"; embedUrl: string } | { kind: "tiktok"; url: string } | null;
+}
+
+function packagingVideo(raw: unknown): ShopLook["packagingVideo"] {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as { path?: unknown; link?: unknown };
+  if (typeof r.path === "string" && /^packaging\/[0-9a-f-]{36}\.(mp4|webm|mov)$/.test(r.path)) {
+    return { kind: "file", url: `${supabaseUrl()}/storage/v1/object/public/shop-videos/${r.path}` };
+  }
+  if (typeof r.link === "string") {
+    const v = parseVideoLink(r.link);
+    if (v?.platform === "youtube") return { kind: "youtube", embedUrl: v.embedUrl };
+    if (v?.platform === "tiktok") return { kind: "tiktok", url: v.url };
+  }
+  return null;
 }
 
 type Raw = { path?: string; width?: number; height?: number; title?: string; subtitle?: string } | null | undefined;
@@ -118,9 +136,9 @@ function lookImage(raw: Raw): LookImage | null {
 }
 
 export async function getShopLook(): Promise<ShopLook> {
-  const empty: ShopLook = { hero: null, heroTitle: "", heroSubtitle: "", sections: {}, customBanner: null };
+  const empty: ShopLook = { hero: null, heroTitle: "", heroSubtitle: "", sections: {}, customBanner: null, packagingVideo: null };
   try {
-    const { data } = await createPublicClient().from("shop_settings").select("hero, section_images, custom_banner").eq("id", 1).maybeSingle();
+    const { data } = await createPublicClient().from("shop_settings").select("hero, section_images, custom_banner, packaging_video").eq("id", 1).maybeSingle();
     if (!data) return empty;
     const hero = (data.hero ?? {}) as Raw & { title?: string; subtitle?: string };
     const heroImage = lookImage(hero);
@@ -138,6 +156,7 @@ export async function getShopLook(): Promise<ShopLook> {
       heroSubtitle: String(hero?.subtitle ?? "").slice(0, 200),
       sections,
       customBanner: lookImage(data.custom_banner as Raw),
+      packagingVideo: packagingVideo(data.packaging_video),
     };
   } catch (error) {
     console.error("[shop] look", error instanceof Error ? error.message : error);

@@ -13,8 +13,7 @@ import { getPageText, textReader } from "@/db/pageContent";
 import { SharePage } from "@/components/ui/SharePage";
 import { getShopLook, getShopProducts } from "@/db/shop";
 import { CLASSIC_NAME, SHOP_SECTIONS, classicWhatsApp } from "@/config/shop";
-import { BasketButton } from "@/features/shop/BasketCheckout";
-import { ClassicHeading, Eyebrow, ImageSlot, PackageWhatsAppList, ProductCard, ShopContact, TrustRow, shopButton, shopButtonGold } from "@/features/shop/ui";
+import { ClassicHeading, Eyebrow, ImageSlot, PackageWhatsAppList, PackagingSection, ProductCard, ShopContact, TrustRow, shopButton, shopButtonGold } from "@/features/shop/ui";
 
 // Refreshed at most every minute, and immediately after an order or an admin edit.
 export const revalidate = 60;
@@ -170,7 +169,7 @@ export default async function ClassicPage() {
       )}
 
       {/* Custom orders banner */}
-      <section className="py-14">
+      <section id="custom" className="scroll-mt-20 py-14">
         <Container>
           <div className="grid overflow-hidden rounded-3xl bg-[#111111] text-[#f5e6b8] sm:grid-cols-2">
             <div className="aspect-[4/3] sm:aspect-auto">
@@ -198,6 +197,8 @@ export default async function ClassicPage() {
           </div>
         </Container>
       </section>
+
+      <PackagingSection video={look.packagingVideo} />
 
       {/* Recent work */}
       <section className="bg-[#0b0b0b] py-14 text-[#f5e6b8]">
@@ -304,7 +305,6 @@ export default async function ClassicPage() {
         message={"🛍️ *ARUKAH CLASSIC*\n\nGhana-made slippers, boutique clothes and custom gifts. Order online 👇"}
         heading="📣 Share ARUKAH CLASSIC"
       />
-      <BasketButton />
     </>
   );
 }
