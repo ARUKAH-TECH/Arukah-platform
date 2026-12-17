@@ -21,7 +21,7 @@ import { ClassicHeading, Eyebrow, ImageSlot, ProductCard, TrustRow, shopButton, 
 export const revalidate = 60;
 
 const DESCRIPTION =
-  "ARUKAH CLASSIC: Ghana-made slippers, boutique clothes, custom cups and flasks, custom T-shirts, key holders and picture frames. Order online and get delivery anywhere in Ghana.";
+  "ARUKAH CLASSIC: Ghana-made slippers, boutique clothes, custom cups and flasks, custom T-shirts, key holders, picture frames, packaging boxes and customised poly bags. Order online and get delivery anywhere in Ghana.";
 
 export const metadata: Metadata = {
   title: "ARUKAH CLASSIC: Slippers, Boutique and Custom Gifts in Ghana",
@@ -100,7 +100,7 @@ export default async function ClassicPage() {
       {/* Shop by category */}
       <section id="categories" className="scroll-mt-20 py-14">
         <Container>
-          <ClassicHeading eyebrow="Our collections" title={t.text("productsTitle")} text="Six collections, from Ghana-made slippers to gifts made just for you." />
+          <ClassicHeading eyebrow="Our collections" title={t.text("productsTitle")} text="From Ghana-made slippers and boutique wear to gifts, packaging and bags made just for you." />
           <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             {sections.map((s) => (
               <li key={s.id}>
@@ -143,10 +143,10 @@ export default async function ClassicPage() {
             </div>
             <div className="flex flex-col justify-center gap-4 p-6 sm:p-10">
               <Eyebrow light>Made just for you</Eyebrow>
-              <h2 className="font-classic text-center text-3xl font-semibold text-white sm:text-left">Custom gifts with your name, photo or logo</h2>
+              <h2 className="font-classic text-center text-3xl font-semibold text-white sm:text-left">Custom gifts, packaging and bags with your name or logo</h2>
               <ol className="flex flex-col gap-3 text-sm">
                 {[
-                  "Choose a cup, flask, T-shirt, key holder or frame and send your request.",
+                  "Choose a cup, flask, T-shirt, key holder, frame, box or poly bag and send your request.",
                   "We agree the price with you on WhatsApp.",
                   "Pay online with Mobile Money or card. We start work once payment is confirmed.",
                 ].map((step, i) => (
@@ -171,7 +171,7 @@ export default async function ClassicPage() {
             <div key={s.id} id={s.id} className="scroll-mt-20 border-t border-[#ebe2c9] pt-10 pb-4 first:border-t-0">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#8a6410]">{s.products[0]?.kind === "custom" || ["cups_flasks", "tshirts", "key_holders"].includes(s.id) ? "Made for you" : "Ready to buy"}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#8a6410]">{s.products[0]?.kind === "custom" || ["cups_flasks", "tshirts", "key_holders", "poly_bags"].includes(s.id) ? "Made for you" : "Ready to buy"}</p>
                   <h2 className="font-classic text-2xl font-semibold text-[#111111] sm:text-3xl">{s.label}</h2>
                   <p className="mt-1 text-sm text-[#5c5546]">{s.blurb}</p>
                 </div>

@@ -28,7 +28,7 @@ function photoUrl(path: string) {
 }
 
 /** Custom sections default to custom items; the owner can still choose. */
-const CUSTOM_SECTIONS = ["cups_flasks", "tshirts", "key_holders"];
+const CUSTOM_SECTIONS = ["cups_flasks", "tshirts", "key_holders", "poly_bags"];
 
 export function ShopProductForm({ product, justSaved }: { product: ShopProductValues; justSaved?: boolean }) {
   const [state, formAction, pending] = useActionState(saveShopProduct, initialCmsFormState);

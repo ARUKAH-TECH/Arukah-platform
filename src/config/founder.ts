@@ -24,7 +24,7 @@ export const ORG_DESCRIPTION =
 /** The ZIVA… and ARUKAH… branches, each tied to ZIVARUKAH in search data. */
 export const BRANCHES = [
   { name: "ARUKAH TECH", alt: "Arukah Tech by ZIVARUKAH", path: "/tech", type: "Organization", description: "ARUKAH TECH, the technology branch of ZIVARUKAH: websites, software and management systems in Ghana." },
-  { name: "ARUKAH CLASSIC", alt: "Arukah Classic by ZIVARUKAH (formerly ARUKAH WEAR)", path: "/classic", type: "Organization", description: "ARUKAH CLASSIC, the shop of ZIVARUKAH: Ghana-made slippers, boutique clothes, custom cups and flasks, T-shirts, key holders and picture frames." },
+  { name: "ARUKAH CLASSIC", alt: "Arukah Classic by ZIVARUKAH (formerly ARUKAH WEAR)", path: "/classic", type: "Organization", description: "ARUKAH CLASSIC, the shop of ZIVARUKAH: Ghana-made slippers, boutique clothes, custom cups and flasks, T-shirts, key holders, picture frames, packaging boxes and customised poly bags." },
   { name: "ZIVA Special Classes", alt: "ZIVA Classes by ZIVARUKAH", path: "/ziva", type: "EducationalOrganization", description: "ZIVA Special Classes, the education branch of ZIVARUKAH: extra classes from Primary 1 to SHS 3, at home or online." },
   { name: "ZIVA Learning", alt: "ZIVA Literacy (old name)", path: "/literacy", type: "EducationalOrganization", description: "ZIVA Learning (formerly ZIVA Literacy), the free learning app by ZIVARUKAH for KG to JHS learners in Ghana (learn.zivarukah.com)." },
   { name: "ZIVARUKAH BOOKS", alt: "Zivarukah Books", path: "/books", type: "Organization", description: "ZIVARUKAH BOOKS: books by Shepherd Justice Sarpong Oduro, to read online, download or order in print." },

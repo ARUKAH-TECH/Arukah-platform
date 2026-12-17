@@ -4,7 +4,7 @@ export const CLASSIC_NAME = "ARUKAH CLASSIC";
 export const CLASSIC_PATH = "/classic";
 export const CLASSIC_TAGLINE = "Home of classic, custom and quality products.";
 
-export type ShopSection = "slippers" | "boutique" | "cups_flasks" | "tshirts" | "key_holders" | "frames";
+export type ShopSection = "slippers" | "boutique" | "cups_flasks" | "tshirts" | "key_holders" | "frames" | "packaging_boxes" | "poly_bags";
 export type ShopKind = "ready" | "custom";
 
 export const SHOP_SECTIONS: { id: ShopSection; label: string; icon: string; blurb: string }[] = [
@@ -14,6 +14,8 @@ export const SHOP_SECTIONS: { id: ShopSection; label: string; icon: string; blur
   { id: "tshirts", label: "Custom T-shirts", icon: "👕", blurb: "T-shirts printed for you, your church, school or event." },
   { id: "key_holders", label: "Custom key holders", icon: "🔑", blurb: "Key holders with a name, photo or logo." },
   { id: "frames", label: "Picture frames", icon: "🖼️", blurb: "Plain frames, or frames with your own photo." },
+  { id: "packaging_boxes", label: "Packaging boxes", icon: "📦", blurb: "Boxes for gifts, shops and events, plain or with your logo." },
+  { id: "poly_bags", label: "Customised poly bags", icon: "🛍️", blurb: "Poly bags printed with your name or logo." },
 ];
 
 export function sectionLabel(id: string) {
