@@ -4,13 +4,13 @@ import { requireAdmin } from "@/server/auth";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { InstallAdminApp } from "@/features/admin/AdminApp";
 import { createClient } from "@/lib/supabase/server";
-import { ADMIN_GROUPS } from "@/features/admin/sections";
+import { DashboardAreas } from "@/features/admin/DashboardAreas";
 import { ChartLegend, DailyChart, dayPoints, isoDay, monthPoints, type DayTotal } from "@/features/analytics/DailyChart";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-// The dashboard: the visitors graph first, then every admin section tucked
-// into a few dropdowns so the page stays short on a phone.
+// The dashboard: two dropdown dashboards (Education & Ministry, Business),
+// then the visitors graph.
 
 // Graph periods: days for the short ones, months for the year.
 const PERIODS = [
@@ -53,13 +53,14 @@ export default async function AdminDashboardPage({ searchParams }: PageProps<"/a
     return { rows, error: false };
   }
 
-  const [views, { count: newMessages }, { count: pendingAdvertisers }, { count: newOrders }, { count: newNursing }, { count: waitingRegs }] = await Promise.all([
+  const [views, { count: newMessages }, { count: pendingAdvertisers }, { count: newOrders }, { count: newNursing }, { count: waitingRegs }, { count: shopToDo }] = await Promise.all([
     readViews(),
     supabase.from("inbox_messages").select("id", { count: "exact", head: true }).eq("status", "new"),
     supabase.from("ad_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("book_orders").select("id", { count: "exact", head: true }).eq("status", "new"),
     supabase.from("nursing_signups").select("id", { count: "exact", head: true }).eq("checked", false),
     supabase.from("programme_registrations").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("shop_orders").select("id", { count: "exact", head: true }).in("status", ["pay_on_delivery", "request", "paid"]),
   ]);
 
   const byDay = new Map<string, { views: number; visits: number }>();
@@ -85,13 +86,16 @@ export default async function AdminDashboardPage({ searchParams }: PageProps<"/a
     "/admin/book-orders": newOrders ?? 0,
     "/admin/nursing-class": newNursing ?? 0,
     "/admin/programmes": waitingRegs ?? 0,
+    "/admin/shop": shopToDo ?? 0,
   };
-  const totalDue = Object.values(counts).reduce((n, c) => n + c, 0);
 
   return (
     <AdminShell email={admin.email}>
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <InstallAdminApp />
+
+      {/* ── the two dashboards: Education & Ministry (left), Business (right) ── */}
+      <DashboardAreas counts={counts} />
 
       {/* ── the graph ── */}
       <section className="mt-6 rounded-2xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
@@ -149,62 +153,6 @@ export default async function AdminDashboardPage({ searchParams }: PageProps<"/a
         </p>
       </section>
 
-      {/* ── every other section, in one dropdown ── */}
-      <details className="group mt-6 rounded-2xl border border-black/10 bg-white dark:border-white/10 dark:bg-zinc-900">
-        <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
-          <span aria-hidden="true" className="text-xl">
-            ☰
-          </span>
-          <span className="flex-1">
-            <span className="block font-semibold">All sections</span>
-            <span className="block text-xs text-foreground/60">Visitors, Inbox, orders, adverts, articles, books and more</span>
-          </span>
-          {totalDue > 0 && (
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">{totalDue} new</span>
-          )}
-          <span aria-hidden="true" className="text-foreground/50 transition-transform group-open:rotate-180">
-            ▼
-          </span>
-        </summary>
-        <div className="flex flex-col gap-4 border-t border-black/10 p-3 dark:border-white/10">
-          {ADMIN_GROUPS.map((group) => (
-            <section key={group.id} aria-label={group.title}>
-              <h2 className="px-3 pt-1 text-xs font-semibold uppercase tracking-wide text-foreground/60">
-                <span aria-hidden="true">{group.icon} </span>
-                {group.title}
-              </h2>
-              <ul className="mt-1 flex flex-col">
-                {group.sections.map((section) => (
-                  <li key={section.href}>
-                    <Link href={section.href} className="flex items-center gap-3 rounded-xl p-3 hover:bg-black/5 dark:hover:bg-white/5">
-                      <span className="flex-1">
-                        <span className="block text-sm font-semibold">
-                          {section.title}
-                          {counts[section.href] ? (
-                            <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                              {counts[section.href]} new
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="mt-0.5 block text-xs leading-5 text-foreground/60">{section.description}</span>
-                      </span>
-                      <span aria-hidden="true" className="text-foreground/40">
-                        →
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-                {group.upcoming?.map((name) => (
-                  <li key={name} className="mx-3 mt-1 rounded-xl border border-dashed border-black/15 p-3 dark:border-white/15">
-                    <span className="block text-sm font-semibold">{name}</span>
-                    <span className="block text-xs text-foreground/60">Coming in a later phase</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      </details>
     </AdminShell>
   );
 }
