@@ -14,6 +14,10 @@ export interface PublicProduct {
   stock: number;
   soldOut: boolean;
   photos: (ShopPhoto & { url: string })[];
+  /** Personalised item with a set price: the buyer pays straight away. */
+  fixedPrice: boolean;
+  /** Price for each option (e.g. Standard, VIP, VVIP), when set. */
+  optionPrices: Record<string, number>;
 }
 
 interface ProductRow {
@@ -27,9 +31,11 @@ interface ProductRow {
   colours: string[] | null;
   stock: number;
   photos: ShopPhoto[] | null;
+  fixed_price: boolean | null;
+  option_prices: Record<string, number | string> | null;
 }
 
-const COLUMNS = "id, section, kind, name, description, price_ghs, sizes, colours, stock, photos";
+const COLUMNS = "id, section, kind, name, description, price_ghs, sizes, colours, stock, photos, fixed_price, option_prices";
 
 function toProduct(row: ProductRow): PublicProduct {
   const photos = Array.isArray(row.photos) ? row.photos.filter((p) => p && typeof p.path === "string") : [];
@@ -44,7 +50,14 @@ function toProduct(row: ProductRow): PublicProduct {
     colours: row.colours ?? [],
     stock: row.stock,
     soldOut: row.kind === "ready" && row.stock <= 0,
-    photos: photos.map((p) => ({ ...p, url: mediaPublicUrl(p.path) })),
+    // Our own bundled photos live on the website itself ("/branding/..."); uploads are in Supabase.
+    photos: photos.map((p) => ({ ...p, url: p.path.startsWith("/branding/") ? p.path : mediaPublicUrl(p.path) })),
+    fixedPrice: Boolean(row.fixed_price),
+    optionPrices: Object.fromEntries(
+      Object.entries(row.option_prices ?? {})
+        .map(([k, v]) => [k, Number(v)] as const)
+        .filter(([, v]) => Number.isFinite(v) && v >= 1),
+    ),
   };
 }
 

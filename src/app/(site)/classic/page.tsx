@@ -13,7 +13,7 @@ import { getPageText, textReader } from "@/db/pageContent";
 import { SharePage } from "@/components/ui/SharePage";
 import { whatsappLink } from "@/config/forms";
 import { getShopLook, getShopProducts } from "@/db/shop";
-import { CLASSIC_NAME, SHOP_SECTIONS } from "@/config/shop";
+import { CLASSIC_NAME, SHOP_SECTIONS, formatCedis } from "@/config/shop";
 import { BasketButton } from "@/features/shop/BasketCheckout";
 import { ClassicHeading, Eyebrow, ImageSlot, ProductCard, TrustRow, shopButton, shopButtonGold } from "@/features/shop/ui";
 
@@ -33,7 +33,11 @@ export const metadata: Metadata = {
 export default async function ClassicPage() {
   const [text, products, look] = await Promise.all([getPageText(wearPage), getShopProducts(), getShopLook()]);
   const t = textReader(text);
-  const sections = SHOP_SECTIONS.map((s) => ({ ...s, products: products.filter((p) => p.section === s.id) }));
+  // Gift packages show only when there is one (e.g. the Christmas package).
+  const sections = SHOP_SECTIONS.map((s) => ({ ...s, products: products.filter((p) => p.section === s.id) })).filter(
+    (s) => s.id !== "gift_packages" || s.products.length > 0,
+  );
+  const gifts = products.filter((p) => p.section === "gift_packages" && !p.soldOut);
   const newest = [...products].filter((p) => !p.soldOut).slice(-8).reverse();
   const heroTitle = look.heroTitle || "Classic, custom and made with care";
   const heroText = look.heroSubtitle || t.text("heroTagline");
@@ -96,6 +100,40 @@ export default async function ClassicPage() {
           <TrustRow />
         </div>
       </Container>
+
+      {/* Gift packages (e.g. Christmas promo) */}
+      {gifts.length > 0 && (
+        <section className="pt-10">
+          <Container>
+            {gifts.slice(0, 2).map((g) => (
+              <div key={g.id} className="mb-4 grid overflow-hidden rounded-3xl border-2 border-[#d4a017] bg-gradient-to-br from-[#5a0f0f] via-[#3a0808] to-[#111111] text-[#f5e6b8] shadow-[0_12px_30px_rgba(90,15,15,0.35)] sm:grid-cols-2">
+                <Link href={`/classic/p/${g.id}`} className="block aspect-[4/3.6] sm:aspect-auto">
+                  <ImageSlot src={g.photos[0]?.url} alt={g.name} label="Package photo" rounded="rounded-none" priority />
+                </Link>
+                <div className="flex flex-col justify-center gap-4 p-6 sm:p-8">
+                  <Eyebrow light>🎄 Special offer</Eyebrow>
+                  <h2 className="font-classic text-center text-3xl font-semibold text-white sm:text-left sm:text-4xl">{g.name}</h2>
+                  {g.description && <p className="text-sm leading-6 text-[#f5e6b8]/90">{g.description.split("\n")[0]}</p>}
+                  {Object.keys(g.optionPrices).length > 0 && (
+                    <ul className="grid grid-cols-3 gap-2">
+                      {Object.entries(g.optionPrices).map(([label, price]) => (
+                        <li key={label} className="rounded-2xl border border-[#d4a017]/70 bg-black/30 p-2 text-center">
+                          <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#f3c64b]">{label}</span>
+                          <span className="font-classic block text-lg font-semibold text-white">{formatCedis(price)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <Link href={`/classic/p/${g.id}`} className={`${shopButtonGold} self-center sm:self-start`}>
+                    Choose your package
+                  </Link>
+                  <p className="text-center text-[11px] text-[#f5e6b8]/70 sm:text-left">Pay online with MoMo or card. Delivered anywhere in Ghana.</p>
+                </div>
+              </div>
+            ))}
+          </Container>
+        </section>
+      )}
 
       {/* Shop by category */}
       <section id="categories" className="scroll-mt-20 py-14">
@@ -207,7 +245,7 @@ export default async function ClassicPage() {
             <div key={s.id} id={s.id} className="scroll-mt-20 border-t border-[#ebe2c9] pt-10 pb-4 first:border-t-0">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#8a6410]">{s.products[0]?.kind === "custom" || ["cups_flasks", "tshirts", "key_holders", "poly_bags"].includes(s.id) ? "Made for you" : "Ready to buy"}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#8a6410]">{s.products[0]?.kind === "custom" || ["gift_packages", "cups_flasks", "tshirts", "key_holders", "poly_bags"].includes(s.id) ? "Made for you" : "Ready to buy"}</p>
                   <h2 className="font-classic text-2xl font-semibold text-[#111111] sm:text-3xl">{s.label}</h2>
                   <p className="mt-1 text-sm text-[#5c5546]">{s.blurb}</p>
                 </div>

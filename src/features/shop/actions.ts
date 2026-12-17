@@ -95,7 +95,13 @@ export async function sendCustomRequest(input: {
   if (!placed.ok) return placed;
   const requestId = placed.orderId;
   after(() => notifyOwner(requestId, "new"));
-  return { ok: true, next: orderLink(placed.reference, placed.key) };
+  const page = orderLink(placed.reference, placed.key);
+  // Fixed-price items (e.g. gift packages): go straight to payment.
+  if (placed.payNow && shopPaymentsEnabled()) {
+    const pay = await startShopPayment(placed.reference, placed.key);
+    return { ok: true, next: pay.ok ? pay.url : `${page}&pay=retry` };
+  }
+  return { ok: true, next: page };
 }
 
 export async function getUploadSlot() {

@@ -54,7 +54,7 @@ export async function saveShopProduct(_prev: CmsFormState, formData: FormData): 
   try {
     const parsed = JSON.parse(String(formData.get("photos") ?? "[]"));
     photos = (Array.isArray(parsed) ? parsed : [])
-      .filter((p) => p && typeof p.path === "string" && /^shop\/[0-9a-f-]{36}\.webp$/.test(p.path))
+      .filter((p) => p && typeof p.path === "string" && (/^shop\/[0-9a-f-]{36}\.webp$/.test(p.path) || /^\/branding\/classic\/works\/[a-z0-9-]+\.webp$/.test(p.path)))
       .map((p) => ({ path: p.path, width: Number(p.width) || 0, height: Number(p.height) || 0 }))
       .slice(0, 8);
   } catch {
@@ -70,13 +70,31 @@ export async function saveShopProduct(_prev: CmsFormState, formData: FormData): 
   if (price != null && price < 1) return { status: "error", message: "The price must be at least GH₵ 1, or empty." };
   if (!Number.isFinite(stock) || stock < 0 || stock > 100000) return { status: "error", message: "Stock must be a whole number, 0 or more." };
 
+  // "Standard=225, VIP=352" → prices per option; the option names join the options list.
+  const fixedPrice = kind === "custom" && formData.get("fixedPrice") === "on";
+  const optionPrices: Record<string, number> = {};
+  for (const part of String(formData.get("optionPrices") ?? "").split(/[,\n]/)) {
+    const [label, value] = part.split("=").map((x) => x.trim());
+    if (!label) continue;
+    const n = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+    if (!Number.isFinite(n) || n < 1 || n > 100000) return { status: "error", message: `Give a price for "${label}", e.g. ${label}=225.` };
+    optionPrices[label.slice(0, 40)] = Math.round(n * 100) / 100;
+  }
+  if (fixedPrice && !Object.keys(optionPrices).length && (price == null || price < 1)) {
+    return { status: "error", message: "A fixed-price item needs a price, or prices for each option." };
+  }
+  const sizes = list(formData.get("sizes"));
+  for (const label of Object.keys(optionPrices)) if (!sizes.includes(label)) sizes.push(label);
+
   const row = {
     section,
     kind,
     name,
     description,
     price_ghs: price,
-    sizes: list(formData.get("sizes")),
+    sizes: sizes.slice(0, 30),
+    fixed_price: fixedPrice,
+    option_prices: fixedPrice ? optionPrices : {},
     colours: list(formData.get("colours")),
     stock: kind === "ready" ? stock : 0,
     photos,

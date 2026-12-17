@@ -51,7 +51,7 @@ export default async function ShopProductsPage({ searchParams }: PageProps<"/adm
                       <Link href={`/admin/shop/products/${p.id}`} className="flex items-center gap-3 px-3 py-2 hover:bg-black/[0.03] dark:hover:bg-white/5">
                         {photo ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${photo}`} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                          <img src={String(photo).startsWith("/") ? String(photo) : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${photo}`} alt="" className="h-12 w-12 rounded-lg object-cover" />
                         ) : (
                           <span className="h-12 w-12 rounded-lg bg-black/5 dark:bg-white/10" />
                         )}

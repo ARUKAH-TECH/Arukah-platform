@@ -49,6 +49,10 @@ export default async function EditShopProductPage({ params, searchParams }: Page
             photos: Array.isArray(p.photos) ? p.photos : [],
             visible: p.visible,
             sortOrder: p.sort_order,
+            fixedPrice: Boolean(p.fixed_price),
+            optionPrices: Object.entries((p.option_prices ?? {}) as Record<string, number>)
+              .map(([k, v]) => `${k}=${v}`)
+              .join(", "),
           }}
         />
         <form action={setShopProductArchived} className="mt-10 border-t border-black/10 pt-6 dark:border-white/10">

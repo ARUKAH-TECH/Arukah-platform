@@ -54,7 +54,7 @@ export default async function ProductPage({ params }: PageProps<"/classic/p/[id]
                 <span className="rounded-full bg-[#e8f3e4] px-3 py-1 text-xs font-semibold text-[#2f6b2a]">In stock</span>
               )}
               {p.soldOut && <span className="rounded-full bg-[#111111] px-3 py-1 text-xs font-semibold text-white">Sold out</span>}
-              {p.kind === "custom" && <span className="rounded-full bg-[#f5e6b8] px-3 py-1 text-xs font-semibold text-[#8a6410]">Made for you</span>}
+              {p.kind === "custom" && <span className="rounded-full bg-[#f5e6b8] px-3 py-1 text-xs font-semibold text-[#8a6410]">{p.fixedPrice ? "Personalised" : "Made for you"}</span>}
             </div>
             {p.description && <p className="mt-4 whitespace-pre-line text-sm leading-7 text-[#3f3a30]">{p.description}</p>}
 
@@ -65,6 +65,8 @@ export default async function ProductPage({ params }: PageProps<"/classic/p/[id]
                   kind: p.kind,
                   name: p.name,
                   priceGhs: p.priceGhs,
+                  fixedPrice: p.fixedPrice,
+                  optionPrices: p.optionPrices,
                   sizes: p.sizes,
                   colours: p.colours,
                   stock: p.stock,

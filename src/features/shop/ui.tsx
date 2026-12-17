@@ -62,8 +62,14 @@ export function ClassicHeading({ eyebrow, title, text }: { eyebrow?: string; tit
   );
 }
 
-export function priceLabel(p: Pick<PublicProduct, "kind" | "priceGhs">) {
+export function priceLabel(p: Pick<PublicProduct, "kind" | "priceGhs" | "fixedPrice" | "optionPrices">) {
   if (p.kind === "ready" && p.priceGhs != null) return formatCedis(p.priceGhs);
+  const options = Object.values(p.optionPrices ?? {});
+  if (p.fixedPrice && options.length) {
+    const low = Math.min(...options);
+    return options.every((v) => v === low) ? formatCedis(low) : `From ${formatCedis(low)}`;
+  }
+  if (p.fixedPrice && p.priceGhs != null) return formatCedis(p.priceGhs);
   if (p.priceGhs != null) return `From ${formatCedis(p.priceGhs)}`;
   return "Price on request";
 }
@@ -93,7 +99,7 @@ export function ProductCard({ p }: { p: PublicProduct }) {
           <div className="mt-auto flex items-end justify-between gap-2 pt-2">
             <p className={`text-sm font-bold ${p.soldOut ? "text-[#a39d8f] line-through decoration-1" : "text-[#8a6410]"}`}>{priceLabel(p)}</p>
             <span className="rounded-full border border-[#111111] px-2.5 py-1 text-[11px] font-semibold text-[#8a6410] transition group-hover:bg-[#111111] group-hover:text-[#f3c64b]">
-              {p.kind === "custom" ? "Request" : p.soldOut ? "View" : "Shop"}
+              {p.kind === "custom" ? (p.fixedPrice ? "Order" : "Request") : p.soldOut ? "View" : "Shop"}
             </span>
           </div>
         </div>
