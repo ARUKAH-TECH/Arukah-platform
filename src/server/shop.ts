@@ -17,7 +17,7 @@ export const CLASSIC_MAIL: MailBrand = {
   link: "zivarukah.com/classic",
   button: "Open the order",
   footer: "Sent by the ARUKAH CLASSIC shop on zivarukah.com.",
-  icon: "https://zivarukah.com/branding/footwear/arukah-wear-logo.jpg",
+  icon: "https://zivarukah.com/branding/classic/arukah-classic-logo.png",
 };
 
 export function siteUrl() {
@@ -95,7 +95,7 @@ export async function placeReadyOrder(
 export async function placeCustomRequest(
   contact: Contact,
   input: { productId: string; quantity: number; size: string; colour: string; printText: string; uploadPath: string | null },
-): Promise<ShopResult<{ orderId: string; reference: string; key: string }>> {
+): Promise<ShopResult<{ orderId: string; reference: string; key: string; payNow: boolean }>> {
   const supabase = createServiceClient();
   if (input.uploadPath) {
     // The photo must really have been uploaded through our one-time link.
@@ -122,7 +122,7 @@ export async function placeCustomRequest(
     return { ok: false, message: friendly(error, "Your request couldn't be sent. Please try again.") };
   }
   refreshShop();
-  return { ok: true, orderId: row.order_id, reference: row.reference, key: row.access_key };
+  return { ok: true, orderId: row.order_id, reference: row.reference, key: row.access_key, payNow: row.status === "price_set" };
 }
 
 /** A one-time link the buyer's browser uses to upload one photo or logo (private bucket, images only, 3 MB). */
@@ -373,8 +373,10 @@ export async function notifyOwner(orderId: string, event: "new" | "paid") {
     const what =
       event === "paid"
         ? `Payment received for order ${o.reference}: ${formatCedis(Number(o.amount_paid_ghs ?? 0))}.`
-        : o.kind === "custom"
-          ? `New custom order request ${o.reference}. Agree the price with the buyer on WhatsApp, then set it in the admin.`
+        : o.kind === "custom" && o.status === "price_set"
+          ? `New order ${o.reference} for a fixed-price personalised item. The buyer is paying online; start work once it shows Paid.`
+          : o.kind === "custom"
+            ? `New custom order request ${o.reference}. Agree the price with the buyer on WhatsApp, then set it in the admin.`
           : o.payment_method === "delivery"
             ? `New order ${o.reference}: pay on delivery.`
             : `New order ${o.reference}: the buyer chose to pay online now.`;

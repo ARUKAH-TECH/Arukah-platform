@@ -29,6 +29,8 @@ export default async function NewShopProductPage() {
             photos: [],
             visible: true,
             sortOrder: 0,
+            fixedPrice: false,
+            optionPrices: "",
           }}
         />
       </div>

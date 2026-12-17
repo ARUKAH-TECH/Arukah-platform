@@ -110,6 +110,8 @@ export const wearPage: PageDef = {
             "Custom T-shirts",
             "Custom key holders",
             "Picture frames",
+            "Packaging boxes",
+            "Customised poly bags",
           ],
         },
         { key: "productsNote", label: "Small note", kind: "text", max: 200, default: "Ready items show their price. Custom items are priced on WhatsApp." },

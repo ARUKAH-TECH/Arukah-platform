@@ -4,16 +4,19 @@ export const CLASSIC_NAME = "ARUKAH CLASSIC";
 export const CLASSIC_PATH = "/classic";
 export const CLASSIC_TAGLINE = "Home of classic, custom and quality products.";
 
-export type ShopSection = "slippers" | "boutique" | "cups_flasks" | "tshirts" | "key_holders" | "frames";
+export type ShopSection = "gift_packages" | "slippers" | "boutique" | "cups_flasks" | "tshirts" | "key_holders" | "frames" | "packaging_boxes" | "poly_bags";
 export type ShopKind = "ready" | "custom";
 
 export const SHOP_SECTIONS: { id: ShopSection; label: string; icon: string; blurb: string }[] = [
+  { id: "gift_packages", label: "Gift packages", icon: "🎁", blurb: "Personalised gift boxes with your photo and name, ready to give." },
   { id: "slippers", label: "Ghana-made slippers", icon: "🩴", blurb: "Strong, comfortable slippers made in Ghana." },
   { id: "boutique", label: "Boutique", icon: "👗", blurb: "Clothes for men, women and children." },
   { id: "cups_flasks", label: "Custom cups and flasks", icon: "☕", blurb: "Your name, photo or logo on a cup or flask." },
   { id: "tshirts", label: "Custom T-shirts", icon: "👕", blurb: "T-shirts printed for you, your church, school or event." },
   { id: "key_holders", label: "Custom key holders", icon: "🔑", blurb: "Key holders with a name, photo or logo." },
   { id: "frames", label: "Picture frames", icon: "🖼️", blurb: "Plain frames, or frames with your own photo." },
+  { id: "packaging_boxes", label: "Packaging boxes", icon: "📦", blurb: "Boxes for gifts, shops and events, plain or with your logo." },
+  { id: "poly_bags", label: "Customised poly bags", icon: "🛍️", blurb: "Poly bags printed with your name or logo." },
 ];
 
 export function sectionLabel(id: string) {
@@ -68,4 +71,14 @@ export interface ShopPhoto {
   path: string;
   width: number;
   height: number;
+}
+
+// ARUKAH CLASSIC shop contact (owner asked for it on the shop, 17 Dec 2026).
+export const CLASSIC_PHONE_DISPLAY = "059 757 3842";
+export const CLASSIC_PHONE_TEL = "tel:+233597573842";
+export const CLASSIC_WHATSAPP = "https://wa.me/233597573842";
+
+/** Opens a WhatsApp chat with the ARUKAH CLASSIC number, message started. */
+export function classicWhatsApp(text: string) {
+  return `${CLASSIC_WHATSAPP}?text=${encodeURIComponent(text)}`;
 }

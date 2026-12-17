@@ -54,7 +54,7 @@ export async function saveShopProduct(_prev: CmsFormState, formData: FormData): 
   try {
     const parsed = JSON.parse(String(formData.get("photos") ?? "[]"));
     photos = (Array.isArray(parsed) ? parsed : [])
-      .filter((p) => p && typeof p.path === "string" && /^shop\/[0-9a-f-]{36}\.webp$/.test(p.path))
+      .filter((p) => p && typeof p.path === "string" && (/^shop\/[0-9a-f-]{36}\.webp$/.test(p.path) || /^\/branding\/classic\/works\/[a-z0-9-]+\.webp$/.test(p.path)))
       .map((p) => ({ path: p.path, width: Number(p.width) || 0, height: Number(p.height) || 0 }))
       .slice(0, 8);
   } catch {
@@ -70,13 +70,31 @@ export async function saveShopProduct(_prev: CmsFormState, formData: FormData): 
   if (price != null && price < 1) return { status: "error", message: "The price must be at least GH₵ 1, or empty." };
   if (!Number.isFinite(stock) || stock < 0 || stock > 100000) return { status: "error", message: "Stock must be a whole number, 0 or more." };
 
+  // "Standard=225, VIP=352" → prices per option; the option names join the options list.
+  const fixedPrice = kind === "custom" && formData.get("fixedPrice") === "on";
+  const optionPrices: Record<string, number> = {};
+  for (const part of String(formData.get("optionPrices") ?? "").split(/[,\n]/)) {
+    const [label, value] = part.split("=").map((x) => x.trim());
+    if (!label) continue;
+    const n = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+    if (!Number.isFinite(n) || n < 1 || n > 100000) return { status: "error", message: `Give a price for "${label}", e.g. ${label}=225.` };
+    optionPrices[label.slice(0, 40)] = Math.round(n * 100) / 100;
+  }
+  if (fixedPrice && !Object.keys(optionPrices).length && (price == null || price < 1)) {
+    return { status: "error", message: "A fixed-price item needs a price, or prices for each option." };
+  }
+  const sizes = list(formData.get("sizes"));
+  for (const label of Object.keys(optionPrices)) if (!sizes.includes(label)) sizes.push(label);
+
   const row = {
     section,
     kind,
     name,
     description,
     price_ghs: price,
-    sizes: list(formData.get("sizes")),
+    sizes: sizes.slice(0, 30),
+    fixed_price: fixedPrice,
+    option_prices: fixedPrice ? optionPrices : {},
     colours: list(formData.get("colours")),
     stock: kind === "ready" ? stock : 0,
     photos,
@@ -253,4 +271,43 @@ export async function cancelShopOrder(_prev: CmsFormState, formData: FormData): 
     status: "saved",
     message: order.paid ? "Cancelled and stock returned. This order was paid: refund the buyer by MoMo yourself." : "Cancelled and stock returned.",
   };
+}
+
+// ---------------------------------------------------------------------------
+// Shop look: banner, collection photos and the custom-orders photo
+// ---------------------------------------------------------------------------
+
+function lookPhoto(raw: unknown): { path: string; width: number; height: number } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as { path?: unknown; width?: unknown; height?: unknown };
+  if (typeof r.path !== "string" || !/^shop\/[0-9a-f-]{36}\.webp$/.test(r.path)) return null;
+  return { path: r.path, width: Number(r.width) || 0, height: Number(r.height) || 0 };
+}
+
+export async function saveShopLook(_prev: CmsFormState, formData: FormData): Promise<CmsFormState> {
+  await requireAdmin();
+  let parsed: { hero?: unknown; sections?: Record<string, unknown>; custom?: unknown };
+  try {
+    parsed = JSON.parse(String(formData.get("look") ?? "{}"));
+  } catch {
+    return { status: "error", message: "Something went wrong. Reload the page and try again." };
+  }
+  const title = String(formData.get("heroTitle") ?? "").trim().slice(0, 80);
+  const subtitle = String(formData.get("heroSubtitle") ?? "").trim().slice(0, 200);
+  const sectionImages: Record<string, { path: string; width: number; height: number }> = {};
+  for (const s of SHOP_SECTIONS) {
+    const img = lookPhoto(parsed.sections?.[s.id]);
+    if (img) sectionImages[s.id] = img;
+  }
+  const hero = { ...(lookPhoto(parsed.hero) ?? {}), title, subtitle };
+  const { error } = await createServiceClient()
+    .from("shop_settings")
+    .upsert({ id: 1, hero, section_images: sectionImages, custom_banner: lookPhoto(parsed.custom) ?? {}, updated_at: new Date().toISOString() });
+  if (error) {
+    console.error("[admin] shop look", error.message);
+    return { status: "error", message: "Couldn't save. Please try again." };
+  }
+  await audit("shop_look.update", { sections: Object.keys(sectionImages) });
+  refresh();
+  return { status: "saved", message: "Saved. The shop shows the new photos within a minute." };
 }

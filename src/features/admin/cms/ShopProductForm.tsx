@@ -21,14 +21,17 @@ export interface ShopProductValues {
   photos: { path: string; width: number; height: number }[];
   visible: boolean;
   sortOrder: number;
+  fixedPrice: boolean;
+  optionPrices: string;
 }
 
 function photoUrl(path: string) {
+  if (path.startsWith("/")) return path;
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${path}`;
 }
 
 /** Custom sections default to custom items; the owner can still choose. */
-const CUSTOM_SECTIONS = ["cups_flasks", "tshirts", "key_holders"];
+const CUSTOM_SECTIONS = ["gift_packages", "cups_flasks", "tshirts", "key_holders", "poly_bags"];
 
 export function ShopProductForm({ product, justSaved }: { product: ShopProductValues; justSaved?: boolean }) {
   const [state, formAction, pending] = useActionState(saveShopProduct, initialCmsFormState);
@@ -139,6 +142,22 @@ export function ShopProductForm({ product, justSaved }: { product: ShopProductVa
           </label>
         )}
       </div>
+
+      {kind === "custom" && (
+        <div className="rounded-xl border border-black/10 p-3 dark:border-white/10">
+          <label className="flex items-start gap-2 text-sm font-medium">
+            <input type="checkbox" name="fixedPrice" defaultChecked={product.fixedPrice} className="mt-1" />
+            <span>
+              Fixed price: the buyer pays straight away
+              <span className="block text-xs font-normal text-foreground/60">For packages like the Christmas Gift Package. Leave unticked when you agree the price on WhatsApp.</span>
+            </span>
+          </label>
+          <label className="mt-3 block text-sm font-medium">
+            Package prices <span className="font-normal text-foreground/60">(optional, e.g. Standard=225, VIP=352, VVIP=402)</span>
+            <input name="optionPrices" defaultValue={product.optionPrices} className={fieldClasses} />
+          </label>
+        </div>
+      )}
 
       <label className="block text-sm font-medium">
         Sizes <span className="font-normal text-foreground/60">(optional, separate with commas, e.g. 38, 39, 40 or S, M, L)</span>
