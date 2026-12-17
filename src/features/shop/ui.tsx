@@ -6,6 +6,7 @@ import type { PublicProduct } from "@/db/shop";
 // Shared pieces of the ARUKAH CLASSIC look: espresso brown, gold and cream.
 
 export const GOLD = "#d4a017";
+export const CROWN = "/branding/classic/crown.webp";
 
 /** A picture, or an elegant "photo coming soon" frame until the owner adds one. */
 export function ImageSlot({
