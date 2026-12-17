@@ -175,7 +175,7 @@ export function ShopContact({ compact = false }: { compact?: boolean }) {
 export function PackageWhatsAppList({ name, prices, light = false }: { name: string; prices: Record<string, number>; light?: boolean }) {
   return (
     <ul className="grid grid-cols-3 gap-2">
-      {Object.entries(prices).map(([label, price]) => (
+      {Object.entries(prices).sort((x, y) => x[1] - y[1]).map(([label, price]) => (
         <li key={label}>
           <a
             href={classicWhatsApp(`Hello ARUKAH CLASSIC, I would like the ${name}: ${label} (${formatCedis(price)}). Please deliver it to me.`)}
