@@ -164,6 +164,42 @@ export default async function ClassicPage() {
         </Container>
       </section>
 
+      {/* Recent work */}
+      <section className="bg-[#0b0b0b] py-14 text-[#f5e6b8]">
+        <Container>
+          <div className="text-center">
+            <Eyebrow light>From our workshop</Eyebrow>
+            <h2 className="font-classic mt-2 text-3xl font-semibold text-white sm:text-4xl">Our recent work</h2>
+            <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#f5e6b8]/80">Customised poly bags and packaging boxes, printed for our customers.</p>
+          </div>
+          <div className="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-5">
+            <figure className="overflow-hidden rounded-3xl border border-[#d4a017]/50 sm:col-span-2">
+              <video
+                src="/branding/classic/works/poly-bags.mp4"
+                poster="/branding/classic/works/poly-bags.webp"
+                muted
+                loop
+                autoPlay
+                playsInline
+                controls
+                preload="metadata"
+                className="aspect-[9/16] w-full bg-black object-cover"
+              />
+              <figcaption className="bg-[#111111] px-4 py-3 text-sm">Customised poly bags for a smoothie business</figcaption>
+            </figure>
+            <figure className="flex flex-col overflow-hidden rounded-3xl border border-[#d4a017]/50 sm:col-span-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/branding/classic/works/packaging-box.webp" alt="ARUKAH CLASSIC packaging box" loading="lazy" className="w-full flex-1 bg-white object-cover" />
+              <figcaption className="bg-[#111111] px-4 py-3 text-sm">Branded packaging box</figcaption>
+              <div className="flex flex-wrap gap-3 bg-[#111111] px-4 pb-4">
+                <a href="#packaging_boxes" className={shopButtonGold}>Order boxes</a>
+                <a href="#poly_bags" className="inline-flex items-center justify-center rounded-full border border-[#f3c64b] px-6 py-3 text-sm font-semibold text-[#f3c64b]">Order poly bags</a>
+              </div>
+            </figure>
+          </div>
+        </Container>
+      </section>
+
       {/* Every collection */}
       <section className="pb-14">
         <Container>

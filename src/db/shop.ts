@@ -116,6 +116,9 @@ export async function getShopLook(): Promise<ShopLook> {
       const img = lookImage(value);
       if (img) sections[key as ShopSection] = img;
     }
+    // Our own work photos fill these tiles until the owner chooses others in Admin.
+    sections.packaging_boxes ??= { url: "/branding/classic/works/packaging-box.webp", width: 1056, height: 510 };
+    sections.poly_bags ??= { url: "/branding/classic/works/poly-bags.webp", width: 478, height: 850 };
     return {
       hero: heroImage ? { ...heroImage, title: String(hero?.title ?? ""), subtitle: String(hero?.subtitle ?? "") } : null,
       heroTitle: String(hero?.title ?? "").slice(0, 80),
