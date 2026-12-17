@@ -43,7 +43,9 @@ function friendly(error: { message?: string; code?: string } | null | undefined,
 }
 
 function refreshShop() {
-  revalidatePath(CLASSIC_PATH, "layout");
+  // The shop list and each product page show stock, so refresh them straight away.
+  revalidatePath("/classic");
+  revalidatePath("/classic/p/[id]", "page");
   revalidatePath("/admin/shop", "layout");
 }
 

@@ -14,7 +14,9 @@ import type { CmsFormState } from "@/features/admin/cms/shared";
 const UUID = /^[0-9a-f-]{36}$/;
 
 function refresh(orderId?: string) {
-  revalidatePath("/classic", "layout");
+  // The shop list and each product page show stock, so refresh them straight away.
+  revalidatePath("/classic");
+  revalidatePath("/classic/p/[id]", "page");
   revalidatePath("/admin/shop", "layout");
   if (orderId) revalidatePath(`/admin/shop/orders/${orderId}`);
 }
