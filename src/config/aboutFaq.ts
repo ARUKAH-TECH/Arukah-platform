@@ -13,7 +13,7 @@ export const ABOUT_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What does ARUKAH mean?",
-    a: "ARUKAH (אֲרוּכָה) is the Hebrew word for healing and restoration, used in Jeremiah 30:17: “I will restore health unto thee.” In ZIVARUKAH it stands for total restoration. ARUKAH is also the name of ZIVARUKAH's branches ARUKAH TECH and ARUKAH WEAR, founded by Shepherd Justice Sarpong Oduro.",
+    a: "ARUKAH (אֲרוּכָה) is the Hebrew word for healing and restoration, used in Jeremiah 30:17: “I will restore health unto thee.” In ZIVARUKAH it stands for total restoration. ARUKAH is also the name of ZIVARUKAH's branches ARUKAH TECH and ARUKAH CLASSIC, founded by Shepherd Justice Sarpong Oduro.",
   },
   {
     q: "Is ZIVARUKAH a real word?",
@@ -25,10 +25,10 @@ export const ABOUT_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Is ZIVARUKAH a registered business?",
-    a: "Yes. ZIVARUKAH VENTURES is a business name registered with the Office of the Registrar of Companies (ORC), Kumasi, Ghana. ARUKAH TECH, ARUKAH WEAR, ZIVA Special Classes, the ZIVA Learning app and ZIVARUKAH BOOKS are its divisions and brands.",
+    a: "Yes. ZIVARUKAH VENTURES is a business name registered with the Office of the Registrar of Companies (ORC), Kumasi, Ghana. ARUKAH TECH, ARUKAH CLASSIC, ZIVA Special Classes, the ZIVA Learning app and ZIVARUKAH BOOKS are its divisions and brands.",
   },
   {
     q: "What does ZIVARUKAH do?",
-    a: "ZIVARUKAH is a Ghanaian brand with several branches: ARUKAH TECH (software and management systems), ARUKAH WEAR (Ghana-made footwear, clothing and branded wear), ZIVA Special Classes and the free ZIVA Learning app, ZIVARUKAH BOOKS, online programmes and Repent Online Ministries.",
+    a: "ZIVARUKAH is a Ghanaian brand with several branches: ARUKAH TECH (software and management systems), ARUKAH CLASSIC (Ghana-made slippers, boutique clothes and custom gifts), ZIVA Special Classes and the free ZIVA Learning app, ZIVARUKAH BOOKS, online programmes and Repent Online Ministries.",
   },
 ];

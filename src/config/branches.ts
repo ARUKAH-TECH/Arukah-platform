@@ -3,7 +3,7 @@
 export const BRANCHES = [
   { id: "home", label: "Homepage", path: "/" },
   { id: "tech", label: "ARUKAH TECH", path: "/tech" },
-  { id: "wear", label: "ARUKAH WEAR", path: "/footwear" },
+  { id: "wear", label: "ARUKAH CLASSIC", path: "/classic" },
   { id: "ziva", label: "ZIVA Special Classes", path: "/ziva" },
   { id: "media", label: "ARUKAH MEDIA", path: "/media" },
   { id: "books", label: "ZIVARUKAH BOOKS", path: "/books" },

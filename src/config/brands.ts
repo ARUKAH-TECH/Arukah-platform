@@ -23,7 +23,8 @@ export const brands: Record<BrandId, Brand> = {
   },
   footwear: {
     id: "footwear",
-    name: "ARUKAH WEAR",
+    name: "ARUKAH CLASSIC",
+    // Still the old "AW / ARUKAH WEAR" logo until the owner sends the new AC logo.
     logo: { src: "/branding/footwear/arukah-wear-logo.jpg", width: 1080, height: 1080 },
   },
   ziva: {

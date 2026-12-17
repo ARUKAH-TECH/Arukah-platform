@@ -19,7 +19,7 @@ export const homePage: PageDef = {
       fields: [
         { key: "businessesTitle", label: "Heading", kind: "text", max: 100, default: "What ZIVARUKAH does" },
         { key: "techCard", label: "ARUKAH TECH card", kind: "text", max: 120, default: "Websites, software and management systems for churches, schools and businesses." },
-        { key: "wearCard", label: "ARUKAH WEAR card", kind: "text", max: 120, default: "Creative, Ghana-made wear: footwear, clothing and custom branded wear. Wholesale welcome." },
+        { key: "wearCard", label: "ARUKAH CLASSIC card", kind: "text", max: 120, default: "Shop online: Ghana-made slippers, boutique clothes, custom cups, T-shirts, key holders and frames." },
         { key: "zivaCard", label: "ZIVA Special Classes card", kind: "text", max: 120, default: "Admissions open: special teaching from Primary 1 to SHS 3, at home or online." },
         { key: "literacyCard", label: "ZIVA Learning app card", kind: "text", max: 120, default: "A free app for reading, phonics, spelling and handwriting, KG to JHS. Works offline." },
         { key: "booksCard", label: "ZIVARUKAH BOOKS card", kind: "text", max: 120, default: "Books by Shepherd Justice Sarpong Oduro: read online, download or order in print." },
@@ -80,7 +80,7 @@ export const homePage: PageDef = {
           label: "Text",
           kind: "textarea",
           max: 300,
-          default: "A website, a management system, footwear or branded wear, classes for your child or a book: send an enquiry or message us on WhatsApp.",
+          default: "A website, a management system, slippers, clothes or custom gifts, classes for your child or a book: send an enquiry or message us on WhatsApp.",
         },
       ],
     },

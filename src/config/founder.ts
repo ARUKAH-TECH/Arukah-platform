@@ -19,12 +19,12 @@ export const NAME_MEANING_SHORT = "ZIVARUKAH means “God's light brings total r
 
 export const ORG_DESCRIPTION =
   "ZIVARUKAH, from the Hebrew ZIVA (light of God) and ARUKAH (total restoration), is a Ghanaian brand founded and led by Shepherd Justice Sarpong Oduro. " +
-  "It brings God's light and restoration to people spiritually and physically through ARUKAH TECH, ARUKAH WEAR, ZIVA Special Classes, the ZIVA Learning app, ZIVARUKAH BOOKS and Repent Online Ministries, with its free R.O.M Bible Guide.";
+  "It brings God's light and restoration to people spiritually and physically through ARUKAH TECH, ARUKAH CLASSIC, ZIVA Special Classes, the ZIVA Learning app, ZIVARUKAH BOOKS and Repent Online Ministries, with its free R.O.M Bible Guide.";
 
 /** The ZIVA… and ARUKAH… branches, each tied to ZIVARUKAH in search data. */
 export const BRANCHES = [
   { name: "ARUKAH TECH", alt: "Arukah Tech by ZIVARUKAH", path: "/tech", type: "Organization", description: "ARUKAH TECH, the technology branch of ZIVARUKAH: websites, software and management systems in Ghana." },
-  { name: "ARUKAH WEAR", alt: "Arukah Wear by ZIVARUKAH", path: "/footwear", type: "Organization", description: "ARUKAH WEAR, the creative wear branch of ZIVARUKAH: Ghana-made footwear, clothing and branded wear." },
+  { name: "ARUKAH CLASSIC", alt: "Arukah Classic by ZIVARUKAH (formerly ARUKAH WEAR)", path: "/classic", type: "Organization", description: "ARUKAH CLASSIC, the shop of ZIVARUKAH: Ghana-made slippers, boutique clothes, custom cups and flasks, T-shirts, key holders and picture frames." },
   { name: "ZIVA Special Classes", alt: "ZIVA Classes by ZIVARUKAH", path: "/ziva", type: "EducationalOrganization", description: "ZIVA Special Classes, the education branch of ZIVARUKAH: extra classes from Primary 1 to SHS 3, at home or online." },
   { name: "ZIVA Learning", alt: "ZIVA Literacy (old name)", path: "/literacy", type: "EducationalOrganization", description: "ZIVA Learning (formerly ZIVA Literacy), the free learning app by ZIVARUKAH for KG to JHS learners in Ghana (learn.zivarukah.com)." },
   { name: "ZIVARUKAH BOOKS", alt: "Zivarukah Books", path: "/books", type: "Organization", description: "ZIVARUKAH BOOKS: books by Shepherd Justice Sarpong Oduro, to read online, download or order in print." },
@@ -57,7 +57,7 @@ export function founderLd(site: string) {
         addressCountry: FOUNDER.location.country,
       },
     },
-    knowsAbout: ["Christian ministry", "Bible teaching", "Bible study", "Daily devotionals", "Evangelism", "Teaching", "Literacy", "Software", "Footwear making", "Writing"],
+    knowsAbout: ["Christian ministry", "Bible teaching", "Bible study", "Daily devotionals", "Evangelism", "Teaching", "Literacy", "Software", "Slipper making", "Writing"],
     // Only real profile pages (search-result and chat links are left out).
     sameAs: socialLinks.map((link) => link.href).filter((href) => !href.includes("/search/") && !href.includes("wa.me")),
   };

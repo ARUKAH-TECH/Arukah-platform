@@ -186,7 +186,7 @@ export const advertisePage: PageDef = {
           kind: "textarea",
           max: 600,
           default:
-            "Reach people who visit ZIVARUKAH's technology, education, footwear, books and ministry pages. Tell us what your advert is about. We review every request before anything goes live.",
+            "Reach people who visit ZIVARUKAH's technology, education, shop, books and ministry pages. Tell us what your advert is about. We review every request before anything goes live.",
         },
       ],
     },

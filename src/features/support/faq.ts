@@ -41,9 +41,9 @@ const rules: FaqRule[] = [
       "Yes: ARUKAH TECH builds websites, custom software, and management systems. See /tech, or message us on WhatsApp to discuss your project.",
   },
   {
-    keywords: ["shoe", "shoes", "footwear", "slipper", "sandal", "wear", "retail", "wholesale", "t-shirt", "clothing", "clothes", "branded", "uniform"],
+    keywords: ["shoe", "shoes", "footwear", "slipper", "sandal", "wear", "retail", "wholesale", "t-shirt", "clothing", "clothes", "branded", "uniform", "cup", "flask", "key holder", "frame", "shop", "classic", "boutique"],
     answer:
-      "Yes: ARUKAH WEAR sells Ghana-made footwear, clothing and custom branded wear, at retail and wholesale. See /footwear for details.",
+      "Yes: the ARUKAH CLASSIC shop sells Ghana-made slippers, boutique clothes, custom cups and flasks, custom T-shirts, key holders and picture frames. Order online at /classic, with delivery anywhere in Ghana by bus or courier.",
   },
   {
     keywords: ["ziva", "special classes", "tuition", "school", "learn", "study", "class for my child"],

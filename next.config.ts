@@ -74,6 +74,9 @@ const nextConfig: NextConfig = {
   // unaffected.
   async redirects() {
     return [
+      // ARUKAH WEAR is now ARUKAH CLASSIC (Dec 2026): old links keep working.
+      { source: "/footwear", destination: "/classic", permanent: true },
+      { source: "/footwear/:path*", destination: "/classic", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "arukah-platform.vercel.app" }],

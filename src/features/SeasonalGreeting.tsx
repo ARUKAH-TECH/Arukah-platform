@@ -6,7 +6,7 @@ import { FOUNDER } from "@/config/founder";
 
 // Seasonal welcome (owner, 14 Dec 2026): Christmas motion and greetings until 31 December,
 // New Year motion from 1 to 15 January, then nothing. Shown across every app (website, ZEC, Bible,
-// Literacy, ZIVA classes, Footwear, Tech, Ministry, admin), each greeting in that app's own name.
+// Literacy, ZIVA classes, ARUKAH CLASSIC, Tech, Ministry, admin), each greeting in that app's own name.
 // It never appears inside an examination, never blocks taps, and respects "reduce motion".
 
 type Season = "christmas" | "newyear" | null;
@@ -25,7 +25,7 @@ function nameFor(path: string): string {
   if (path.startsWith("/bible")) return "the ZIVARUKAH Bible family";
   if (path.startsWith("/literacy")) return "ZIVA Literacy";
   if (path.startsWith("/ziva")) return "ZIVA Online and Special Classes";
-  if (path.startsWith("/footwear")) return "ZIVARUKAH Footwear";
+  if (path.startsWith("/classic")) return "ARUKAH CLASSIC";
   if (path.startsWith("/tech")) return "ARUKAH TECH";
   if (path.startsWith("/ministry")) return "the ZIVARUKAH Ministry";
   return "ZIVARUKAH";

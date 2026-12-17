@@ -153,7 +153,7 @@ export default async function Home() {
               badge="New"
             />
             <BusinessCard brand="tech" name="ARUKAH TECH" description={t.text("techCard")} href="/tech" logo={brands.tech.logo} />
-            <BusinessCard brand="footwear" name="ARUKAH WEAR" description={t.text("wearCard")} href="/footwear" logo={brands.footwear.logo} />
+            <BusinessCard brand="footwear" name="ARUKAH CLASSIC" description={t.text("wearCard")} href="/classic" logo={brands.footwear.logo} />
             <BusinessCard brand="ziva" name="ZIVA Special Classes" description={t.text("zivaCard")} href="/ziva" logo={brands.ziva.logo} />
             <BusinessCard
               brand="literacy"

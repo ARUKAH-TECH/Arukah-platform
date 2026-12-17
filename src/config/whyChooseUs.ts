@@ -16,7 +16,7 @@ export const WHY_CHOOSE_US: { icon: string; title: string; text: string }[] = [
   {
     icon: "🎨",
     title: "Creativity and quality",
-    text: "Careful design and good materials, from software and banners to footwear and branded wear.",
+    text: "Careful design and good materials, from software and banners to slippers, clothes and custom gifts.",
   },
   {
     icon: "🤝",

@@ -16,7 +16,7 @@ export const mainNav: NavLink[] = [
 
 export const businessNav: NavLink[] = [
   { label: "ARUKAH TECH", href: "/tech" },
-  { label: "ARUKAH WEAR", href: "/footwear" },
+  { label: "ARUKAH CLASSIC", href: "/classic" },
   { label: "ZIVA Special Classes", href: "/ziva" },
   { label: "ZIVA Learning app", href: "/literacy" },
   { label: "ZIVA Examination Consult (ZEC) 🆕", href: "/zec" },

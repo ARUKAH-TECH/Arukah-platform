@@ -78,8 +78,8 @@ export const techPage: PageDef = {
 
 export const wearPage: PageDef = {
   id: "wear",
-  label: "ARUKAH WEAR",
-  path: "/footwear",
+  label: "ARUKAH CLASSIC",
+  path: "/classic",
   groups: [
     {
       title: "Top of the page",
@@ -89,14 +89,14 @@ export const wearPage: PageDef = {
           label: "Tagline",
           kind: "textarea",
           max: 300,
-          default: "Home of creative, quality wears. Ghana-made footwear, clothing and custom branded wear, made with care.",
+          default: "Home of classic, custom and quality products. Ghana-made slippers, boutique clothes and custom gifts, delivered anywhere in Ghana.",
         },
       ],
     },
     {
       title: "Products",
       fields: [
-        { key: "productsTitle", label: "Heading", kind: "text", max: 100, default: "Products" },
+        { key: "productsTitle", label: "Heading", kind: "text", max: 100, default: "Shop our products" },
         {
           key: "products",
           label: "Products (one per line)",
@@ -104,19 +104,15 @@ export const wearPage: PageDef = {
           max: 60,
           maxItems: 12,
           default: [
-            "Slippers",
-            "Sandals",
-            "Men's footwear",
-            "Women's footwear",
-            "Children's footwear",
-            "Custom footwear",
-            "T-shirts and clothing",
-            "Branded wear for churches, schools and events",
-            "Custom designs",
-            "Wholesale orders",
+            "Ghana-made slippers",
+            "Boutique",
+            "Custom cups and flasks",
+            "Custom T-shirts",
+            "Custom key holders",
+            "Picture frames",
           ],
         },
-        { key: "productsNote", label: "Small note", kind: "text", max: 200, default: "Prices change with materials, style, size and quantity, so we give you the current price when you ask on WhatsApp." },
+        { key: "productsNote", label: "Small note", kind: "text", max: 200, default: "Ready items show their price. Custom items are priced on WhatsApp." },
       ],
     },
     {
@@ -129,7 +125,7 @@ export const wearPage: PageDef = {
           kind: "textarea",
           max: 400,
           default:
-            "Every item is made with attention to material, design and quality, not shortcuts: wears built to last, with style that holds up.",
+            "Every item is made with attention to material, design and quality, not shortcuts: products built to last, with style that holds up.",
         },
       ],
     },
