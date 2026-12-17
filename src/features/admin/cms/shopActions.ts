@@ -6,6 +6,7 @@ import { audit, requireAdmin } from "@/server/auth";
 import { createServiceClient } from "@/lib/supabase/service";
 import { SHOP_SECTIONS, type OrderStatus } from "@/config/shop";
 import type { CmsFormState } from "@/features/admin/cms/shared";
+import { parseVideoLink } from "@/lib/video";
 
 // ARUKAH CLASSIC admin. Every action checks the admin first, then writes with
 // the server key (stock changes go through the row-locked database functions)
@@ -286,7 +287,7 @@ function lookPhoto(raw: unknown): { path: string; width: number; height: number 
 
 export async function saveShopLook(_prev: CmsFormState, formData: FormData): Promise<CmsFormState> {
   await requireAdmin();
-  let parsed: { hero?: unknown; sections?: Record<string, unknown>; custom?: unknown };
+  let parsed: { hero?: unknown; sections?: Record<string, unknown>; custom?: unknown; video?: { path?: unknown } | null };
   try {
     parsed = JSON.parse(String(formData.get("look") ?? "{}"));
   } catch {
@@ -300,9 +301,14 @@ export async function saveShopLook(_prev: CmsFormState, formData: FormData): Pro
     if (img) sectionImages[s.id] = img;
   }
   const hero = { ...(lookPhoto(parsed.hero) ?? {}), title, subtitle };
+  // Packaging video: an uploaded file, or a YouTube/TikTok link.
+  const link = String(formData.get("videoLink") ?? "").trim().slice(0, 500);
+  const videoPath = typeof parsed.video?.path === "string" && /^packaging\/[0-9a-f-]{36}\.(mp4|webm|mov)$/.test(parsed.video.path) ? parsed.video.path : null;
+  if (link && !videoPath && !parseVideoLink(link)) return { status: "error", message: "The video link must be a YouTube or TikTok link." };
+  const packagingVideoValue = videoPath ? { path: videoPath } : link ? { link } : {};
   const { error } = await createServiceClient()
     .from("shop_settings")
-    .upsert({ id: 1, hero, section_images: sectionImages, custom_banner: lookPhoto(parsed.custom) ?? {}, updated_at: new Date().toISOString() });
+    .upsert({ id: 1, hero, section_images: sectionImages, custom_banner: lookPhoto(parsed.custom) ?? {}, packaging_video: packagingVideoValue, updated_at: new Date().toISOString() });
   if (error) {
     console.error("[admin] shop look", error.message);
     return { status: "error", message: "Couldn't save. Please try again." };

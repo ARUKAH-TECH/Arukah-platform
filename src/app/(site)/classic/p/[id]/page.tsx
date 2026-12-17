@@ -5,7 +5,6 @@ import { Container } from "@/components/ui/Container";
 import { getShopProduct, getShopProducts } from "@/db/shop";
 import { DELIVERY_NOTE, SHOP_SECTIONS, sectionLabel } from "@/config/shop";
 import { ProductBuy } from "@/features/shop/ProductBuy";
-import { BasketButton } from "@/features/shop/BasketCheckout";
 import { ProductGallery } from "@/features/shop/ProductGallery";
 import { PackageWhatsAppList, ProductCard, ShopContact, priceLabel } from "@/features/shop/ui";
 
@@ -106,7 +105,6 @@ export default async function ProductPage({ params }: PageProps<"/classic/p/[id]
           </section>
         )}
       </Container>
-      <BasketButton />
     </div>
   );
 }
