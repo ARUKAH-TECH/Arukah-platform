@@ -3,9 +3,9 @@ import { LegalPage } from "@/components/ui/LegalPage";
 
 export const metadata: Metadata = {
   title: "Refund Policy",
-  description: "How refunds work at ZIVARUKAH for books, online programmes, footwear, adverts and gifts.",
+  description: "How refunds work at ZIVARUKAH for books, online programmes, ARUKAH CLASSIC shop items, adverts and gifts.",
   alternates: { canonical: "/refunds" },
-  openGraph: { title: "Refund Policy | ZIVARUKAH", description: "How refunds work for books, online programmes, footwear, adverts and gifts." },
+  openGraph: { title: "Refund Policy | ZIVARUKAH", description: "How refunds work for books, online programmes, ARUKAH CLASSIC shop items, adverts and gifts." },
 };
 
 export default function RefundsPage() {
@@ -46,9 +46,9 @@ export default function RefundsPage() {
       </section>
 
       <section>
-        <h2>ARUKAH WEAR footwear</h2>
+        <h2>ARUKAH CLASSIC shop</h2>
         <ul>
-          <li>Ready-made footwear can be exchanged for another size within 7 days if it is unworn and in its original condition.</li>
+          <li>Ready items (slippers, boutique clothes, plain frames) can be exchanged for another size within 7 days if unused and in their original condition.</li>
           <li>Custom-made orders cannot be refunded once production has started, because they are made for you.</li>
           <li>If there is a fault in how we made it, tell us within 7 days and we will repair, replace or refund it.</li>
         </ul>

@@ -26,7 +26,7 @@
   --brand-primary-text: #856925;
 }
 
-/* ARUKAH WEAR (footwear) — leather brown / cream */
+/* ARUKAH CLASSIC (was ARUKAH WEAR; theme id "footwear") — leather brown / cream */
 [data-brand="footwear"] {
   --brand-primary: #6b3016;
   --brand-primary-hover: #401000;

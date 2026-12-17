@@ -2,8 +2,8 @@
 export const ASSISTANT_LINKS: Record<string, string> = {
   "/tech": "ARUKAH TECH",
   "/tech#quote": "Request a quotation",
-  "/footwear": "ARUKAH WEAR",
-  "/footwear#order": "Ask for today's price",
+  "/classic": "ARUKAH CLASSIC shop",
+  "/classic/order": "Track my order",
   "/ziva": "ZIVA Special Classes",
   "/ziva#admissions": "Apply for admission",
   "/literacy": "ZIVA Learning app",

@@ -5,7 +5,7 @@ import { whatsappLink } from "@/config/forms";
 // the website (online forms stay off until the data-protection work is done).
 const DIVISIONS: { icon: string; name: string; about: string }[] = [
   { icon: "💻", name: "ARUKAH TECH", about: "a website, software or a management system" },
-  { icon: "👟", name: "ARUKAH WEAR", about: "footwear, clothing or branded wear" },
+  { icon: "🛍️", name: "ARUKAH CLASSIC", about: "slippers, boutique clothes or custom cups, T-shirts, key holders and frames" },
   { icon: "🎓", name: "ZIVA Special Classes", about: "classes for my child" },
   { icon: "📱", name: "ZIVA Learning app", about: "the ZIVA Learning app" },
   { icon: "📚", name: "ZIVARUKAH BOOKS", about: "a book" },

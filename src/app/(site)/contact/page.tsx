@@ -11,9 +11,9 @@ import { getPageText, textReader } from "@/db/pageContent";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Contact ZIVARUKAH about software, websites, footwear and creative wear, special classes, books, programmes or the ministry.",
+  description: "Contact ZIVARUKAH about software, websites, the ARUKAH CLASSIC shop, special classes, books, programmes or the ministry.",
   alternates: { canonical: "/contact" },
-  openGraph: { title: "Contact | ZIVARUKAH", description: "Contact ZIVARUKAH about software, websites, footwear and creative wear, special classes, books, programmes or the ministry." },
+  openGraph: { title: "Contact | ZIVARUKAH", description: "Contact ZIVARUKAH about software, websites, the ARUKAH CLASSIC shop, special classes, books, programmes or the ministry." },
 };
 
 // Refreshed at most every minute, and immediately after an admin edit.
@@ -41,7 +41,7 @@ export default async function ContactPage() {
               <div className="mt-8">
                 <WhatsAppContact
                   message="Hello ZIVARUKAH, I would like to ask about "
-                  note="Or message us directly about anything: software, websites, footwear or branded wear, ZIVA classes, books or programmes."
+                  note="Or message us directly about anything: software, websites, slippers, clothes or custom gifts, ZIVA classes, books or programmes."
                 />
               </div>
             </>

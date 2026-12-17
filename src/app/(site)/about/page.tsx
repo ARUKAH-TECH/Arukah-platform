@@ -106,7 +106,7 @@ export default async function AboutPage() {
               <p className="mt-3 leading-7 text-foreground/75">{t.text("arukahText")}</p>
               <p className="mt-3 text-sm text-foreground/75">
                 Our ARUKAH branches: <Link href="/tech" className="font-semibold underline">ARUKAH TECH</Link> and{" "}
-                <Link href="/footwear" className="font-semibold underline">ARUKAH WEAR</Link>.
+                <Link href="/classic" className="font-semibold underline">ARUKAH CLASSIC</Link>.
               </p>
             </div>
           </div>
@@ -139,7 +139,7 @@ export default async function AboutPage() {
             <div className="sm:col-span-2">
               <dt className="text-xs font-semibold uppercase tracking-wider text-foreground/60">Divisions</dt>
               <dd className="mt-1 leading-7 text-foreground/80">
-                ARUKAH TECH, ARUKAH WEAR, ZIVA Special Classes, the ZIVA Learning app, ZIVARUKAH BOOKS and online programmes are divisions and brands of ZIVARUKAH VENTURES, not separately registered companies. Repent Online Ministries is the founder&apos;s online ministry, supported by ZIVARUKAH.
+                ARUKAH TECH, ARUKAH CLASSIC, ZIVA Special Classes, the ZIVA Learning app, ZIVARUKAH BOOKS and online programmes are divisions and brands of ZIVARUKAH VENTURES, not separately registered companies. Repent Online Ministries is the founder&apos;s online ministry, supported by ZIVARUKAH.
               </dd>
             </div>
             <div className="sm:col-span-2">

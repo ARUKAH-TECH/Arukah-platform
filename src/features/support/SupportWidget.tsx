@@ -15,10 +15,10 @@ interface ChatMessage {
 
 const GREETING: ChatMessage = {
   role: "bot",
-  text: "Hello, you are welcome to ZIVARUKAH VENTURES! 👋 I'm the AI assistant. Ask me about websites and systems (ARUKAH TECH), footwear and branded wear (ARUKAH WEAR), ZIVA classes, the free ZIVA Learning app, books, programmes or the ministry.",
+  text: "Hello, you are welcome to ZIVARUKAH VENTURES! 👋 I'm the AI assistant. Ask me about websites and systems (ARUKAH TECH), slippers, clothes and custom gifts (ARUKAH CLASSIC shop), ZIVA classes, the free ZIVA Learning app, books, programmes or the ministry.",
 };
 
-const SUGGESTIONS = ["I need a website", "Price of footwear?", "Classes for my child", "What is ZIVARUKAH?"];
+const SUGGESTIONS = ["I need a website", "Shop ARUKAH CLASSIC", "Classes for my child", "What is ZIVARUKAH?"];
 
 // The assistant uses Google Gemini, whose terms exclude services aimed at
 // under-18s, so it is not shown on the pages children use.

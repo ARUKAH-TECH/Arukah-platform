@@ -5,7 +5,7 @@ export interface ContactFormState {
 
 export const SERVICE_OPTIONS = [
   "ARUKAH TECH",
-  "ARUKAH WEAR",
+  "ARUKAH CLASSIC",
   "ZIVA Special Classes",
   "Other",
 ] as const;

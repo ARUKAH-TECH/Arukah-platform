@@ -20,7 +20,7 @@ export default function TermsPage() {
         <h2>Who we are</h2>
         <p>
           ZIVARUKAH VENTURES is founded and led by Shepherd Justice Sarpong Oduro and is based in the Ashanti Region of Ghana. It includes ARUKAH TECH,
-          ARUKAH WEAR, ZIVA Online and Special Classes, the ZIVA Learning app, ZIVARUKAH BOOKS and Repent Online Ministries.
+          ARUKAH CLASSIC, ZIVA Online and Special Classes, the ZIVA Learning app, ZIVARUKAH BOOKS and Repent Online Ministries.
         </p>
       </section>
 

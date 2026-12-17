@@ -8,8 +8,8 @@ import { CONTACT_DISPLAY } from "@/config/forms";
 export const LOGO_STAMPS: Record<string, { src: string; label: string; lines: string[] }> = {
   wear: {
     src: "/branding/footwear/watermark.png",
-    label: "ARUKAH WEAR logo, WhatsApp and website",
-    lines: [CONTACT_DISPLAY, "zivarukah.com/footwear"],
+    label: "ARUKAH CLASSIC logo, WhatsApp and website",
+    lines: [CONTACT_DISPLAY, "zivarukah.com/classic"],
   },
 };
 

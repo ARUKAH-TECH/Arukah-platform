@@ -5,7 +5,7 @@
 The public umbrella brand is **ZIVARUKAH** (site name, header, footer,
 metadata, share image), served at https://zivarukah.com. By founder
 decision it uses the **ARUKAH logo** — no separate ZIVARUKAH logo exists.
-Divisions keep their own names: ARUKAH TECH, ARUKAH WEAR, ZIVA Special
+Divisions keep their own names: ARUKAH TECH, ARUKAH CLASSIC (formerly ARUKAH WEAR), ZIVA Special
 Classes, ARUKAH MEDIA, ZIVARUKAH BOOKS, REPENT ONLINE MINISTRIES. The
 footer names the legal entity, ZIVARUKAH VENTURES; don't add registration
 claims for any brand that haven't been verified. ZIVARUKAH BOOKS has no

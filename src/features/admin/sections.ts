@@ -18,6 +18,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     sections: [
       { title: "Inbox", description: "Messages from the Contact page and the Ministry response form.", href: "/admin/inbox" },
       { title: "Literacy comments", description: "Comments and suggestions from learn.zivarukah.com, to approve and reply to.", href: "/admin/literacy-comments" },
+      { title: "ARUKAH CLASSIC shop", description: "Shop orders, custom requests, products, stock and monthly sales.", href: "/admin/shop" },
       { title: "Book orders", description: "Orders from the books basket: payment, printing and delivery.", href: "/admin/book-orders" },
       { title: "Payments", description: "Gifts and payments received through Paystack.", href: "/admin/payments" },
       { title: "Adverts", description: "Approve or reject advert requests, set their dates, and record payment.", href: "/admin/adverts" },
