@@ -78,3 +78,53 @@ export async function getShopProduct(id: string): Promise<PublicProduct | null> 
     .maybeSingle();
   return data ? toProduct(data as ProductRow) : null;
 }
+
+// ---------------------------------------------------------------------------
+// Shop look: the pictures the owner chose in Admin → ARUKAH CLASSIC → Shop look.
+// ---------------------------------------------------------------------------
+
+export interface LookImage {
+  url: string;
+  width: number;
+  height: number;
+}
+
+export interface ShopLook {
+  hero: (LookImage & { title: string; subtitle: string }) | null;
+  heroTitle: string;
+  heroSubtitle: string;
+  sections: Partial<Record<ShopSection, LookImage>>;
+  customBanner: LookImage | null;
+}
+
+type Raw = { path?: string; width?: number; height?: number; title?: string; subtitle?: string } | null | undefined;
+
+function lookImage(raw: Raw): LookImage | null {
+  if (!raw || typeof raw.path !== "string" || !/^shop\/[0-9a-f-]{36}\.webp$/.test(raw.path)) return null;
+  return { url: mediaPublicUrl(raw.path), width: Number(raw.width) || 1600, height: Number(raw.height) || 900 };
+}
+
+export async function getShopLook(): Promise<ShopLook> {
+  const empty: ShopLook = { hero: null, heroTitle: "", heroSubtitle: "", sections: {}, customBanner: null };
+  try {
+    const { data } = await createPublicClient().from("shop_settings").select("hero, section_images, custom_banner").eq("id", 1).maybeSingle();
+    if (!data) return empty;
+    const hero = (data.hero ?? {}) as Raw & { title?: string; subtitle?: string };
+    const heroImage = lookImage(hero);
+    const sections: ShopLook["sections"] = {};
+    for (const [key, value] of Object.entries((data.section_images ?? {}) as Record<string, Raw>)) {
+      const img = lookImage(value);
+      if (img) sections[key as ShopSection] = img;
+    }
+    return {
+      hero: heroImage ? { ...heroImage, title: String(hero?.title ?? ""), subtitle: String(hero?.subtitle ?? "") } : null,
+      heroTitle: String(hero?.title ?? "").slice(0, 80),
+      heroSubtitle: String(hero?.subtitle ?? "").slice(0, 200),
+      sections,
+      customBanner: lookImage(data.custom_banner as Raw),
+    };
+  } catch (error) {
+    console.error("[shop] look", error instanceof Error ? error.message : error);
+    return empty;
+  }
+}

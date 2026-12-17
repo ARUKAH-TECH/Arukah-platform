@@ -470,3 +470,24 @@ summary:focus-visible {
     --brand-primary-text: #8a5c00;
   }
 }
+
+/* ARUKAH CLASSIC shop: a classic shop look that stays light on every phone. */
+.classic-shop {
+  --foreground: #2b1a12;
+  --background: #f7f1e6;
+  --brand-primary: #6b3016;
+  --brand-primary-hover: #4a1f0d;
+  --brand-on-primary: #ffffff;
+  --brand-primary-text: #6b3016;
+  color-scheme: light;
+}
+.font-classic {
+  font-family: var(--font-classic), Georgia, "Times New Roman", serif;
+  letter-spacing: 0.01em;
+}
+.classic-placeholder {
+  background-color: #efe6d6;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(107, 48, 22, 0.05) 0 12px, transparent 12px 24px),
+    radial-gradient(circle at 50% 40%, rgba(184, 137, 59, 0.18), transparent 60%);
+}

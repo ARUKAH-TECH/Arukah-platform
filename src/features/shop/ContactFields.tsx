@@ -1,7 +1,7 @@
 "use client";
 
 export const inputClasses =
-  "mt-1 w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-primary-text dark:border-white/15 dark:bg-zinc-900";
+  "mt-1 w-full rounded-lg border border-[#d9c9b0] bg-[#fffdf8] px-3 py-2.5 text-base outline-none focus:border-brand-primary-text";
 
 /** Name, WhatsApp number, town, bus station or courier, note. Nothing more is asked. */
 export function ContactFields() {

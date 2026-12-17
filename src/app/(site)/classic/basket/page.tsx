@@ -15,7 +15,7 @@ export default function ClassicBasketPage() {
           <Link href="/classic" className="text-sm font-semibold underline">
             ← Keep shopping
           </Link>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight">Your basket</h1>
+          <h1 className="mt-3 font-classic text-3xl font-semibold">Your basket</h1>
           <div className="mt-5">
             <BasketCheckout onlineEnabled={shopPaymentsEnabled()} />
           </div>

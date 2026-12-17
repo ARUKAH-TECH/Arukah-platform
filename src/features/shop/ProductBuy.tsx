@@ -69,7 +69,7 @@ export function ProductBuy({ product }: Props) {
   if (product.kind === "custom") return <CustomRequest product={product} />;
 
   if (product.soldOut) {
-    return <p className="rounded-xl bg-black/5 p-4 text-center font-semibold dark:bg-white/10">Sold out</p>;
+    return <p className="rounded-xl bg-[#efe6d6] p-4 text-center font-semibold">Sold out</p>;
   }
 
   const max = Math.min(50, product.stock);
@@ -103,9 +103,9 @@ export function ProductBuy({ product }: Props) {
           ))}
         </select>
       </label>
-      {product.stock <= 5 && <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Only {product.stock} left.</p>}
+      {product.stock <= 5 && <p className="text-xs font-medium text-amber-700">Only {product.stock} left.</p>}
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm font-medium text-red-700">
           {error}
         </p>
       )}
@@ -113,7 +113,7 @@ export function ProductBuy({ product }: Props) {
         Add to basket
       </button>
       {added && (
-        <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-900 dark:bg-green-950 dark:text-green-100">
+        <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-900">
           Added to your basket.{" "}
           <Link href="/classic/basket" className="font-semibold underline">
             Go to basket and checkout
@@ -180,7 +180,7 @@ function CustomRequest({ product }: Props) {
 
   return (
     <form action={submit} className="flex flex-col gap-3">
-      <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+      <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
         This item is made for you. Send your request, then we agree the price with you on WhatsApp. You pay online after that, and we start work once payment is confirmed. No pay on delivery for custom items.
       </p>
       <Choices sizes={product.sizes} colours={product.colours} size={size} colour={colour} setSize={setSize} setColour={setColour} />
@@ -210,7 +210,7 @@ function CustomRequest({ product }: Props) {
             type="button"
             onClick={() => fileInput.current?.click()}
             disabled={Boolean(uploadStep)}
-            className="mt-2 rounded-full border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/15"
+            className="mt-2 rounded-full border border-[#d9c9b0] px-4 py-2 text-sm font-medium"
           >
             {uploadStep || "Choose a photo"}
           </button>
@@ -219,7 +219,7 @@ function CustomRequest({ product }: Props) {
       <ContactFields />
       <p className="text-xs text-foreground/70">{DELIVERY_NOTE}</p>
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm font-medium text-red-700">
           {error}
         </p>
       )}

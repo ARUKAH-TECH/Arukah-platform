@@ -18,7 +18,7 @@ export default async function ClassicPaidPage({ searchParams }: PageProps<"/clas
   return (
     <div className="py-16">
       <Container>
-        <div className="mx-auto max-w-xl rounded-2xl border border-black/10 p-6 dark:border-white/10">
+        <div className="mx-auto max-w-xl rounded-2xl border border-[#e7dccb] bg-[#fffdf8] p-6">
           {result.state === "pending" ? (
             <>
               <h1 className="text-2xl font-bold">Payment is still being confirmed</h1>

@@ -254,3 +254,42 @@ export async function cancelShopOrder(_prev: CmsFormState, formData: FormData): 
     message: order.paid ? "Cancelled and stock returned. This order was paid: refund the buyer by MoMo yourself." : "Cancelled and stock returned.",
   };
 }
+
+// ---------------------------------------------------------------------------
+// Shop look: banner, collection photos and the custom-orders photo
+// ---------------------------------------------------------------------------
+
+function lookPhoto(raw: unknown): { path: string; width: number; height: number } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as { path?: unknown; width?: unknown; height?: unknown };
+  if (typeof r.path !== "string" || !/^shop\/[0-9a-f-]{36}\.webp$/.test(r.path)) return null;
+  return { path: r.path, width: Number(r.width) || 0, height: Number(r.height) || 0 };
+}
+
+export async function saveShopLook(_prev: CmsFormState, formData: FormData): Promise<CmsFormState> {
+  await requireAdmin();
+  let parsed: { hero?: unknown; sections?: Record<string, unknown>; custom?: unknown };
+  try {
+    parsed = JSON.parse(String(formData.get("look") ?? "{}"));
+  } catch {
+    return { status: "error", message: "Something went wrong. Reload the page and try again." };
+  }
+  const title = String(formData.get("heroTitle") ?? "").trim().slice(0, 80);
+  const subtitle = String(formData.get("heroSubtitle") ?? "").trim().slice(0, 200);
+  const sectionImages: Record<string, { path: string; width: number; height: number }> = {};
+  for (const s of SHOP_SECTIONS) {
+    const img = lookPhoto(parsed.sections?.[s.id]);
+    if (img) sectionImages[s.id] = img;
+  }
+  const hero = { ...(lookPhoto(parsed.hero) ?? {}), title, subtitle };
+  const { error } = await createServiceClient()
+    .from("shop_settings")
+    .upsert({ id: 1, hero, section_images: sectionImages, custom_banner: lookPhoto(parsed.custom) ?? {}, updated_at: new Date().toISOString() });
+  if (error) {
+    console.error("[admin] shop look", error.message);
+    return { status: "error", message: "Couldn't save. Please try again." };
+  }
+  await audit("shop_look.update", { sections: Object.keys(sectionImages) });
+  refresh();
+  return { status: "saved", message: "Saved. The shop shows the new photos within a minute." };
+}

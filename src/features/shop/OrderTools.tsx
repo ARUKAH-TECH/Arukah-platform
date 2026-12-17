@@ -25,7 +25,7 @@ export function PayOrderButton({ reference, accessKey, label }: { reference: str
         {pending ? "Opening secure payment…" : label}
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" className="mt-2 text-sm font-medium text-red-700">
           {error}
         </p>
       )}
@@ -58,7 +58,7 @@ export function OrderLookup() {
         <input name="phone" required type="tel" inputMode="tel" maxLength={40} className={inputClasses} />
       </label>
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm font-medium text-red-700">
           {error}
         </p>
       )}

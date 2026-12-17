@@ -13,7 +13,7 @@ export default function ClassicOrderLookupPage() {
           <Link href="/classic" className="text-sm font-semibold underline">
             ← ARUKAH CLASSIC
           </Link>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight">Track my order</h1>
+          <h1 className="mt-3 font-classic text-3xl font-semibold">Track my order</h1>
           <p className="mt-2 text-sm text-foreground/70">Type your order number (it starts with AC) and the phone number you used.</p>
           <div className="mt-5">
             <OrderLookup />

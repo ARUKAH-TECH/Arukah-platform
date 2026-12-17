@@ -22,7 +22,7 @@ export function BasketCheckout({ onlineEnabled }: { onlineEnabled: boolean }) {
   if (items === null) return <p className="text-sm text-foreground/60">Loading your basket…</p>;
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-black/10 p-6 text-center dark:border-white/10">
+      <div className="rounded-2xl border border-[#e7dccb] bg-[#fffdf8] p-6 text-center">
         <p className="font-semibold">Your basket is empty.</p>
         <Link href="/classic" className="mt-3 inline-flex rounded-full bg-brand-primary px-5 py-2 text-sm font-semibold text-brand-on-primary">
           Shop ARUKAH CLASSIC
@@ -58,14 +58,14 @@ export function BasketCheckout({ onlineEnabled }: { onlineEnabled: boolean }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <ul className="flex flex-col divide-y divide-black/10 rounded-2xl border border-black/10 dark:divide-white/10 dark:border-white/10">
+      <ul className="flex flex-col divide-y divide-[#e7dccb] rounded-2xl border border-[#e7dccb] bg-[#fffdf8]">
         {items.map((item, index) => (
           <li key={`${item.productId}-${item.size}-${item.colour}`} className="flex gap-3 p-3">
             {item.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={item.photo} alt="" className="h-16 w-16 flex-none rounded-lg object-cover" />
             ) : (
-              <div className="h-16 w-16 flex-none rounded-lg bg-black/5 dark:bg-white/10" />
+              <div className="classic-placeholder h-16 w-16 flex-none rounded-lg" />
             )}
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{item.name}</p>
@@ -75,11 +75,11 @@ export function BasketCheckout({ onlineEnabled }: { onlineEnabled: boolean }) {
                 {formatCedis(item.unitPrice)} each
               </p>
               <div className="mt-2 flex items-center gap-2">
-                <button type="button" onClick={() => setQty(index, item.quantity - 1)} aria-label="One less" className="h-8 w-8 rounded-full border border-black/15 dark:border-white/15">
+                <button type="button" onClick={() => setQty(index, item.quantity - 1)} aria-label="One less" className="h-8 w-8 rounded-full border border-[#d9c9b0]">
                   −
                 </button>
                 <span className="w-6 text-center text-sm font-semibold">{item.quantity}</span>
-                <button type="button" onClick={() => setQty(index, item.quantity + 1)} aria-label="One more" className="h-8 w-8 rounded-full border border-black/15 dark:border-white/15">
+                <button type="button" onClick={() => setQty(index, item.quantity + 1)} aria-label="One more" className="h-8 w-8 rounded-full border border-[#d9c9b0]">
                   +
                 </button>
                 <button type="button" onClick={() => setQty(index, 0)} className="ml-auto text-xs font-semibold underline">
@@ -95,7 +95,7 @@ export function BasketCheckout({ onlineEnabled }: { onlineEnabled: boolean }) {
         </li>
       </ul>
 
-      <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-950 dark:bg-blue-950 dark:text-blue-100">
+      <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-950">
         <strong>Delivery:</strong> {DELIVERY_NOTE}
       </p>
 
@@ -105,7 +105,7 @@ export function BasketCheckout({ onlineEnabled }: { onlineEnabled: boolean }) {
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium">How do you want to pay?</legend>
           {onlineEnabled && (
-            <label className={`flex items-start gap-3 rounded-xl border p-3 ${method === "online" ? "border-brand-primary-text" : "border-black/15 dark:border-white/15"}`}>
+            <label className={`flex items-start gap-3 rounded-xl border p-3 ${method === "online" ? "border-brand-primary-text" : "border-[#d9c9b0]"}`}>
               <input type="radio" name="method" checked={method === "online"} onChange={() => setMethod("online")} className="mt-1" />
               <span>
                 <span className="block font-semibold">Pay online now</span>
@@ -113,7 +113,7 @@ export function BasketCheckout({ onlineEnabled }: { onlineEnabled: boolean }) {
               </span>
             </label>
           )}
-          <label className={`flex items-start gap-3 rounded-xl border p-3 ${method === "delivery" ? "border-brand-primary-text" : "border-black/15 dark:border-white/15"}`}>
+          <label className={`flex items-start gap-3 rounded-xl border p-3 ${method === "delivery" ? "border-brand-primary-text" : "border-[#d9c9b0]"}`}>
             <input type="radio" name="method" checked={method === "delivery"} onChange={() => setMethod("delivery")} className="mt-1" />
             <span>
               <span className="block font-semibold">Pay on delivery</span>
@@ -123,7 +123,7 @@ export function BasketCheckout({ onlineEnabled }: { onlineEnabled: boolean }) {
         </fieldset>
 
         {error && (
-          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+          <p role="alert" className="text-sm font-medium text-red-700">
             {error}
           </p>
         )}
