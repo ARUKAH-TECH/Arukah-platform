@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { getBuyerOrder, shopPaymentsEnabled } from "@/server/shop";
-import { CUSTOM_STEPS, DELIVERY_NOTE, formatCedis, READY_DELIVERY_STEPS, READY_STEPS, STATUS_LABELS } from "@/config/shop";
+import { classicWhatsApp, CUSTOM_STEPS, DELIVERY_NOTE, formatCedis, READY_DELIVERY_STEPS, READY_STEPS, STATUS_LABELS } from "@/config/shop";
 import { PayOrderButton } from "@/features/shop/OrderTools";
-import { whatsappLink } from "@/config/forms";
 
 export const metadata: Metadata = { title: "My order | ARUKAH CLASSIC", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -39,7 +38,7 @@ export default async function ClassicOrderPage({ params, searchParams }: PagePro
     order.total != null &&
     ((order.kind === "ready" && order.status === "new") || (order.kind === "custom" && order.status === "price_set"));
   const justPaid = query.paid === "1";
-  const whatsapp = whatsappLink(`Hello ARUKAH CLASSIC, this is about my order ${order.reference}.`);
+  const whatsapp = classicWhatsApp(`Hello ARUKAH CLASSIC, this is about my order ${order.reference}.`);
 
   return (
     <div data-brand="footwear" className="py-8">

@@ -7,7 +7,7 @@ import { DELIVERY_NOTE, SHOP_SECTIONS, sectionLabel } from "@/config/shop";
 import { ProductBuy } from "@/features/shop/ProductBuy";
 import { BasketButton } from "@/features/shop/BasketCheckout";
 import { ProductGallery } from "@/features/shop/ProductGallery";
-import { ProductCard, priceLabel } from "@/features/shop/ui";
+import { PackageWhatsAppList, ProductCard, ShopContact, priceLabel } from "@/features/shop/ui";
 
 export const revalidate = 60;
 
@@ -58,6 +58,13 @@ export default async function ProductPage({ params }: PageProps<"/classic/p/[id]
             </div>
             {p.description && <p className="mt-4 whitespace-pre-line text-sm leading-7 text-[#3f3a30]">{p.description}</p>}
 
+            {Object.keys(p.optionPrices).length > 0 && (
+              <div className="mt-5">
+                <p className="mb-2 text-sm font-semibold text-[#111111]">Tap a package to order on WhatsApp</p>
+                <PackageWhatsAppList name={p.name} prices={p.optionPrices} />
+                <p className="mt-4 text-center text-xs font-semibold uppercase tracking-[0.2em] text-[#7a7366]">or order and pay online here</p>
+              </div>
+            )}
             <div className="mt-6 rounded-3xl border border-[#ebe2c9] bg-[#ffffff] p-4 shadow-[0_1px_2px_rgba(17,17,17,0.06)] sm:p-6">
               <ProductBuy
                 product={{
@@ -82,6 +89,10 @@ export default async function ProductPage({ params }: PageProps<"/classic/p/[id]
               <li className="flex gap-3"><span aria-hidden="true">💬</span><span>Questions? Chat with us on WhatsApp from your order page.</span></li>
             </ul>
           </div>
+        </div>
+
+        <div className="mt-10">
+          <ShopContact compact />
         </div>
 
         {related.length > 0 && (

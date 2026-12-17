@@ -11,11 +11,10 @@ import { AdBanner } from "@/features/ads/AdBanner";
 import { wearPage } from "@/config/pages";
 import { getPageText, textReader } from "@/db/pageContent";
 import { SharePage } from "@/components/ui/SharePage";
-import { whatsappLink } from "@/config/forms";
 import { getShopLook, getShopProducts } from "@/db/shop";
-import { CLASSIC_NAME, SHOP_SECTIONS, formatCedis } from "@/config/shop";
+import { CLASSIC_NAME, SHOP_SECTIONS, classicWhatsApp } from "@/config/shop";
 import { BasketButton } from "@/features/shop/BasketCheckout";
-import { ClassicHeading, Eyebrow, ImageSlot, ProductCard, TrustRow, shopButton, shopButtonGold } from "@/features/shop/ui";
+import { ClassicHeading, Eyebrow, ImageSlot, PackageWhatsAppList, ProductCard, ShopContact, TrustRow, shopButton, shopButtonGold } from "@/features/shop/ui";
 
 // Refreshed at most every minute, and immediately after an order or an admin edit.
 export const revalidate = 60;
@@ -54,6 +53,8 @@ export default async function ClassicPage() {
             <span>Delivery anywhere in Ghana</span>
             <span className="text-[#d4a017]" aria-hidden="true">◆</span>
             <span>Pay with MoMo, card or on delivery</span>
+            <span className="text-[#d4a017]" aria-hidden="true">◆</span>
+            <a href="tel:+233597573842" className="text-[#f3c64b] underline-offset-2 hover:underline">Call 059 757 3842</a>
           </p>
         </Container>
       </div>
@@ -115,19 +116,15 @@ export default async function ClassicPage() {
                   <h2 className="font-classic text-center text-3xl font-semibold text-white sm:text-left sm:text-4xl">{g.name}</h2>
                   {g.description && <p className="text-sm leading-6 text-[#f5e6b8]/90">{g.description.split("\n")[0]}</p>}
                   {Object.keys(g.optionPrices).length > 0 && (
-                    <ul className="grid grid-cols-3 gap-2">
-                      {Object.entries(g.optionPrices).map(([label, price]) => (
-                        <li key={label} className="rounded-2xl border border-[#d4a017]/70 bg-black/30 p-2 text-center">
-                          <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#f3c64b]">{label}</span>
-                          <span className="font-classic block text-lg font-semibold text-white">{formatCedis(price)}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <>
+                      <p className="text-center text-xs font-semibold text-[#f3c64b] sm:text-left">Tap a package to order on WhatsApp:</p>
+                      <PackageWhatsAppList name={g.name} prices={g.optionPrices} light />
+                    </>
                   )}
                   <Link href={`/classic/p/${g.id}`} className={`${shopButtonGold} self-center sm:self-start`}>
-                    Choose your package
+                    Or order and pay online
                   </Link>
-                  <p className="text-center text-[11px] text-[#f5e6b8]/70 sm:text-left">Pay online with MoMo or card. Delivered anywhere in Ghana.</p>
+                  <p className="text-center text-[11px] text-[#f5e6b8]/70 sm:text-left">Delivered anywhere in Ghana. Call or WhatsApp 059 757 3842.</p>
                 </div>
               </div>
             ))}
@@ -264,7 +261,7 @@ export default async function ClassicPage() {
                     </div>
                   ))}
                   <a
-                    href={whatsappLink(`Hello ARUKAH CLASSIC, I would like to ask about ${s.label.toLowerCase()}.`)}
+                    href={classicWhatsApp(`Hello ARUKAH CLASSIC, I would like to ask about ${s.label.toLowerCase()}.`)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#ebe2c9] bg-[#ffffff] p-5 text-center"
@@ -280,6 +277,8 @@ export default async function ClassicPage() {
         </Container>
       </section>
 
+      <ShopContact />
+
       {/* Promise */}
       <section className="bg-[#ffffff] py-14">
         <Container>
@@ -288,7 +287,7 @@ export default async function ClassicPage() {
             <Link href="/classic/order" className={shopButton}>
               Track my order
             </Link>
-            <a href={whatsappLink("Hello ARUKAH CLASSIC, I have a question.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-black">
+            <a href={classicWhatsApp("Hello ARUKAH CLASSIC, I have a question.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-black">
               Chat on WhatsApp
             </a>
           </div>

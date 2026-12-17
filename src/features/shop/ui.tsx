@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatCedis, SHOP_SECTIONS } from "@/config/shop";
+import { CLASSIC_PHONE_DISPLAY, CLASSIC_PHONE_TEL, classicWhatsApp, formatCedis, SHOP_SECTIONS } from "@/config/shop";
 import type { PublicProduct } from "@/db/shop";
 
 // Shared pieces of the ARUKAH CLASSIC look: espresso brown, gold and cream.
@@ -139,3 +139,58 @@ export const shopButtonGold =
 export const shopButtonOutline =
   "inline-flex items-center justify-center rounded-full border border-current px-6 py-3 text-sm font-semibold tracking-wide transition";
 export const shopCard = "rounded-2xl border border-[#ebe2c9] bg-[#ffffff] shadow-[0_1px_2px_rgba(17,17,17,0.06)]";
+
+/** Contact us: tap Call to open the dial pad, or WhatsApp to open a chat with the same number. */
+export function ShopContact({ compact = false }: { compact?: boolean }) {
+  return (
+    <section id="contact" className={`scroll-mt-20 ${compact ? "" : "bg-[#0b0b0b] py-14"}`}>
+      <div className={compact ? "rounded-3xl bg-[#0b0b0b] p-5" : "mx-auto max-w-3xl px-4"}>
+        <div className="text-center">
+          <Eyebrow light>Contact us</Eyebrow>
+          <h2 className={`font-classic mt-2 font-semibold text-white ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`}>Call or chat with ARUKAH CLASSIC</h2>
+          <a href={CLASSIC_PHONE_TEL} className="font-classic mt-3 inline-block text-3xl font-semibold tracking-wide text-[#f3c64b]">
+            {CLASSIC_PHONE_DISPLAY}
+          </a>
+          <p className="mt-1 text-sm text-[#f5e6b8]/80">Orders, bulk purchase and questions.</p>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <a href={CLASSIC_PHONE_TEL} className={`${shopButtonGold} gap-2`}>
+            <span aria-hidden="true">📞</span> Call us
+          </a>
+          <a
+            href={classicWhatsApp("Hello ARUKAH CLASSIC, I would like to order.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-bold text-black"
+          >
+            <span aria-hidden="true">💬</span> WhatsApp
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Each package opens WhatsApp with the package already named. */
+export function PackageWhatsAppList({ name, prices, light = false }: { name: string; prices: Record<string, number>; light?: boolean }) {
+  return (
+    <ul className="grid grid-cols-3 gap-2">
+      {Object.entries(prices).map(([label, price]) => (
+        <li key={label}>
+          <a
+            href={classicWhatsApp(`Hello ARUKAH CLASSIC, I would like the ${name}: ${label} (${formatCedis(price)}). Please deliver it to me.`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`block rounded-2xl border p-2 text-center transition hover:-translate-y-0.5 ${
+              light ? "border-[#d4a017]/70 bg-black/30" : "border-[#e2c977] bg-[#fffaf0]"
+            }`}
+          >
+            <span className={`block text-[10px] font-bold uppercase tracking-[0.18em] ${light ? "text-[#f3c64b]" : "text-[#8a6410]"}`}>{label}</span>
+            <span className={`font-classic block text-lg font-semibold ${light ? "text-white" : "text-[#111111]"}`}>{formatCedis(price)}</span>
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#25D366] px-2 py-0.5 text-[10px] font-bold text-black">💬 Order</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
