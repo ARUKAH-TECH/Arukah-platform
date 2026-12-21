@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentPerson, db, niceDate } from "@/server/portal/core";
 import type { Question } from "@/server/portal/data";
 import { TaskForm } from "@/features/portal/TaskForm";
-import { TopBar } from "@/features/portal/TopBar";
+import { PortalShell } from "@/features/portal/PortalShell";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Online task" };
@@ -26,12 +26,11 @@ export default async function TaskPage({ params }: PageProps<"/students/task/[id
   const questions = ((task.questions ?? []) as Question[]).map((q) => ({ q: q.q, kind: q.kind, options: q.options ?? [], marks: q.marks > 0 ? q.marks : 1 }));
 
   return (
-    <section className="px-4 py-6">
-      <div className="mx-auto flex max-w-2xl flex-col gap-5">
-        <TopBar name={student.full_name} back={{ href: "/students/home?view=tasks", label: "My portal" }} />
+    <PortalShell name={student.full_name} base="/students/home" active="tasks" viewer="student" title="Online Tasks">
+      <div className="flex flex-col gap-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d4a017]">{task.subject || "Online task"}</p>
-          <h1 className="mt-1 text-3xl font-semibold text-[#0b4f9c]">{task.title}</h1>
+          <h1 className="mt-1 text-lg font-bold uppercase text-[#06306b]">{task.title}</h1>
           {task.due_on && <p className="mt-1 text-sm text-[#5a6b82]">Due {niceDate(task.due_on)}</p>}
           {task.instructions && <p className="mt-3 whitespace-pre-line rounded-2xl bg-white p-4 text-sm leading-6">{task.instructions}</p>}
         </div>
@@ -51,6 +50,6 @@ export default async function TaskPage({ params }: PageProps<"/students/task/[id
           <TaskForm taskId={task.id} questions={questions} />
         )}
       </div>
-    </section>
+    </PortalShell>
   );
 }
