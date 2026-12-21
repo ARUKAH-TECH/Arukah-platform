@@ -3,12 +3,12 @@ import { cedis, gradeFor, GRADES, niceDate, type PortalStudent } from "@/server/
 import type { Report } from "@/server/portal/data";
 
 // The classic terminal report (owner approved the classic design, 21 Dec 2026):
-// cream paper, navy frame with gold lines and corner flourishes, the ZIVA crest,
+// ZIVA logo colours (owner, 21 Dec 2026): white paper with a light blue tint, navy frame with gold lines and corner flourishes, the ZIVA crest,
 // a maroon motto ribbon, a gold seal and a script signature. Always 794px wide (A4).
 
-const NAVY = "#0d2a5c";
-const GOLD = "#b08a2e";
-const MAROON = "#6b1d24";
+const NAVY = "#06306b";
+const GOLD = "#d4a017";
+const MAROON = "#0b4f9c"; // royal blue from the ZIVA logo (was maroon)
 const LOGO = "/branding/ziva/ziva-logo.jpg";
 const serif: CSSProperties = { fontFamily: 'var(--font-classic), "TeX Gyre Pagella", Georgia, "Times New Roman", serif' };
 
@@ -62,11 +62,11 @@ function Seal() {
 function Ribbon() {
   return (
     <svg viewBox="0 0 360 40" width="300" height="34" aria-hidden="true" style={{ display: "block", margin: "4px auto 0" }}>
-      <path d="M0 10 H30 L22 22 L30 34 H0 L8 22Z" fill="#7a1f27" />
-      <path d="M360 10 H330 L338 22 L330 34 H360 L352 22Z" fill="#7a1f27" />
+      <path d="M0 10 H30 L22 22 L30 34 H0 L8 22Z" fill="#073a7a" />
+      <path d="M360 10 H330 L338 22 L330 34 H360 L352 22Z" fill="#073a7a" />
       <path d="M24 6 H336 V30 H24Z" fill={MAROON} />
       <rect x="24" y="8" width="312" height="20" fill="none" stroke={GOLD} strokeWidth=".8" />
-      <text x="180" y="22.5" textAnchor="middle" fontFamily="Georgia, serif" fontStyle="italic" fontSize="12.5" fill="#f5e6bf" letterSpacing="1.5">
+      <text x="180" y="22.5" textAnchor="middle" fontFamily="Georgia, serif" fontStyle="italic" fontSize="12.5" fill="#fdf3d7" letterSpacing="1.5">
         Excellence our Hallmark
       </text>
     </svg>
@@ -74,8 +74,8 @@ function Ribbon() {
 }
 
 const th: CSSProperties = { ...serif, background: NAVY, color: "#fdf6e3", fontSize: 10, letterSpacing: 1, textTransform: "uppercase", padding: "6px 4px", borderRight: "1px solid #2c4a80", lineHeight: 1.25, fontWeight: 600 };
-const td: CSSProperties = { padding: "6px 5px", textAlign: "center", borderBottom: "0.7px solid #cdbf9f", borderRight: "0.7px solid #e2d6b8", fontSize: 12.5 };
-const legend: CSSProperties = { ...serif, position: "absolute", top: -9, left: 10, background: "#faf3e2", padding: "0 6px", fontSize: 10.5, letterSpacing: 1.6, color: MAROON, textTransform: "uppercase", fontWeight: 700 };
+const td: CSSProperties = { padding: "6px 5px", textAlign: "center", borderBottom: "0.7px solid #c9d8ee", borderRight: "0.7px solid #dbe6f5", fontSize: 12.5 };
+const legend: CSSProperties = { ...serif, position: "absolute", top: -9, left: 10, background: "#f4f8fd", padding: "0 6px", fontSize: 10.5, letterSpacing: 1.6, color: MAROON, textTransform: "uppercase", fontWeight: 700 };
 
 export function ReportCard({ report, student, balance }: { report: Report; student: PortalStudent; balance: number }) {
   const rows = (report.subjects ?? []).filter((s) => s.subject);
@@ -92,7 +92,7 @@ export function ReportCard({ report, student, balance }: { report: Report; stude
         position: "relative",
         color: "#1d1a16",
         fontFamily: 'Cardo, "Crimson Text", Georgia, serif',
-        background: "radial-gradient(ellipse at 30% 20%, #fffdf6 0, #fbf5e6 45%, #f3e9d0 100%)",
+        background: "radial-gradient(ellipse at 30% 20%, #ffffff 0, #f7faff 45%, #e8f0fb 100%)",
       }}
     >
       <div style={{ position: "absolute", inset: 14, border: `6px solid ${NAVY}` }} />
@@ -107,7 +107,7 @@ export function ReportCard({ report, student, balance }: { report: Report; stude
 
       <div style={{ position: "relative", padding: "58px 62px 56px" }}>
         <div style={{ textAlign: "center" }}>
-          <div style={{ width: 88, height: 88, borderRadius: "50%", border: `2.5px solid ${GOLD}`, padding: 3, background: "#fff", boxShadow: `0 0 0 4px #fbf5e6, 0 0 0 5px ${NAVY}`, margin: "0 auto" }}>
+          <div style={{ width: 88, height: 88, borderRadius: "50%", border: `2.5px solid ${GOLD}`, padding: 3, background: "#fff", boxShadow: `0 0 0 4px #f7faff, 0 0 0 5px ${NAVY}`, margin: "0 auto" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={LOGO} alt="ZIVA Special Classes crest" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
           </div>
@@ -134,7 +134,7 @@ export function ReportCard({ report, student, balance }: { report: Report; stude
           ].map(([k, v]) => (
             <div key={k} style={{ display: "flex", alignItems: "baseline", gap: 6, whiteSpace: "nowrap" }}>
               <em style={{ ...serif, fontStyle: "normal", fontSize: 10, letterSpacing: 1.2, color: "#6b5e4c", textTransform: "uppercase" }}>{k}</em>
-              <b style={{ flex: 1, borderBottom: "1px dotted #8a7a62", color: NAVY, fontSize: 14, paddingLeft: 3, overflow: "hidden", textOverflow: "ellipsis" }}>{v}</b>
+              <b style={{ flex: 1, borderBottom: "1px dotted #7a8aa3", color: NAVY, fontSize: 14, paddingLeft: 3, overflow: "hidden", textOverflow: "ellipsis" }}>{v}</b>
             </div>
           ))}
         </div>
@@ -167,7 +167,7 @@ export function ReportCard({ report, student, balance }: { report: Report; stude
           <tbody>
             {rows.map((s, i) => {
               const g = gradeFor(totals[i]);
-              const bg = i % 2 ? "rgba(176,138,46,.06)" : undefined;
+              const bg = i % 2 ? "rgba(11,79,156,.05)" : undefined;
               return (
                 <tr key={i}>
                   <td style={{ ...td, color: "#7a6c57", width: 22, background: bg }}>{i + 1}</td>
@@ -184,14 +184,14 @@ export function ReportCard({ report, student, balance }: { report: Report; stude
           </tbody>
           <tfoot>
             <tr style={{ ...serif, fontWeight: 700, color: NAVY }}>
-              <td style={{ ...td, background: "rgba(176,138,46,.16)", borderTop: `1.5px solid ${GOLD}` }} />
-              <td style={{ ...td, textAlign: "left", background: "rgba(176,138,46,.16)", borderTop: `1.5px solid ${GOLD}` }}>Overall Total</td>
-              <td style={{ ...td, background: "rgba(176,138,46,.16)", borderTop: `1.5px solid ${GOLD}` }} />
-              <td style={{ ...td, background: "rgba(176,138,46,.16)", borderTop: `1.5px solid ${GOLD}` }} />
-              <td style={{ ...td, background: "rgba(176,138,46,.16)", borderTop: `1.5px solid ${GOLD}` }}>
+              <td style={{ ...td, background: "rgba(212,160,23,.16)", borderTop: `1.5px solid ${GOLD}` }} />
+              <td style={{ ...td, textAlign: "left", background: "rgba(212,160,23,.16)", borderTop: `1.5px solid ${GOLD}` }}>Overall Total</td>
+              <td style={{ ...td, background: "rgba(212,160,23,.16)", borderTop: `1.5px solid ${GOLD}` }} />
+              <td style={{ ...td, background: "rgba(212,160,23,.16)", borderTop: `1.5px solid ${GOLD}` }} />
+              <td style={{ ...td, background: "rgba(212,160,23,.16)", borderTop: `1.5px solid ${GOLD}` }}>
                 {overall} / {rows.length * 100}
               </td>
-              <td colSpan={3} style={{ ...td, textAlign: "left", borderRight: "none", background: "rgba(176,138,46,.16)", borderTop: `1.5px solid ${GOLD}` }}>
+              <td colSpan={3} style={{ ...td, textAlign: "left", borderRight: "none", background: "rgba(212,160,23,.16)", borderTop: `1.5px solid ${GOLD}` }}>
                 Average Score: {average.toFixed(1)}% · {gradeFor(average).level}
               </td>
             </tr>
@@ -228,7 +228,7 @@ export function ReportCard({ report, student, balance }: { report: Report; stude
 
         <div style={{ marginTop: 22, border: `1px solid ${GOLD}`, padding: "10px 12px 8px", position: "relative", background: "rgba(255,255,255,.35)" }}>
           <h4 style={legend}>Class Teacher&apos;s Remarks</h4>
-          <p style={{ margin: 0, fontStyle: "italic", fontSize: 13.5, lineHeight: 1.55, borderBottom: "1px dotted #8a7a62", minHeight: 42 }}>{report.teacher_remark}</p>
+          <p style={{ margin: 0, fontStyle: "italic", fontSize: 13.5, lineHeight: 1.55, borderBottom: "1px dotted #7a8aa3", minHeight: 42 }}>{report.teacher_remark}</p>
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginTop: 14 }}>
@@ -242,7 +242,7 @@ export function ReportCard({ report, student, balance }: { report: Report; stude
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 10 }}>
           <div style={{ width: 210, textAlign: "center", fontSize: 11.5 }}>
-            <div style={{ fontFamily: '"TeX Gyre Chorus", "Brush Script MT", cursive', fontStyle: "italic", fontSize: 28, color: "#1b3a7a", height: 36, lineHeight: "36px" }}>J. S. Oduro</div>
+            <div style={{ fontFamily: '"TeX Gyre Chorus", "Brush Script MT", cursive', fontStyle: "italic", fontSize: 28, color: "#0b4f9c", height: 36, lineHeight: "36px" }}>J. S. Oduro</div>
             <div style={{ ...serif, borderTop: "1px solid #3d342a", paddingTop: 2, letterSpacing: 0.8 }}>Shepherd Justice Sarpong Oduro</div>
             <small style={{ color: "#6b5e4c", fontStyle: "italic" }}>Founder &amp; Class Teacher</small>
           </div>
