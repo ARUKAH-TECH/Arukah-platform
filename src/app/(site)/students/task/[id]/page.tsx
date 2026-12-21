@@ -28,7 +28,7 @@ export default async function TaskPage({ params }: PageProps<"/students/task/[id
   return (
     <section className="px-4 py-6">
       <div className="mx-auto flex max-w-2xl flex-col gap-5">
-        <TopBar name={student.full_name} back={{ href: "/students/home#tasks", label: "My portal" }} />
+        <TopBar name={student.full_name} back={{ href: "/students/home?view=tasks", label: "My portal" }} />
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d4a017]">{task.subject || "Online task"}</p>
           <h1 className="mt-1 text-3xl font-semibold text-[#0b4f9c]">{task.title}</h1>
@@ -43,7 +43,7 @@ export default async function TaskPage({ params }: PageProps<"/students/task/[id
             </p>
             <p className="mt-1 text-sm text-[#5a6b82]">{answer.status === "marked" ? "Marked" : "Waiting for your teacher to mark the written answers."}</p>
             {answer.teacher_comment && <p className="mt-3 italic">“{answer.teacher_comment}”</p>}
-            <Link href="/students/home#tasks" className="mt-4 inline-block text-sm font-semibold text-[#0b4f9c] underline">
+            <Link href="/students/home?view=tasks" className="mt-4 inline-block text-sm font-semibold text-[#0b4f9c] underline">
               Back to my portal
             </Link>
           </div>

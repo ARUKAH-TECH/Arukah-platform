@@ -25,7 +25,7 @@ export default async function ReportPage({ params }: PageProps<"/students/report
   const view = await viewableStudent(report.student_id);
   if (!view) notFound();
   const { balance } = await billsFor(view.student.id);
-  const back = view.person.kind === "parent" ? `/students/child/${view.student.id}#reports` : "/students/home#reports";
+  const back = view.person.kind === "parent" ? `/students/child/${view.student.id}?view=reports` : "/students/home?view=reports";
 
   return (
     <section className="px-3 py-6">

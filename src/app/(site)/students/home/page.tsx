@@ -7,7 +7,9 @@ import { TopBar } from "@/features/portal/TopBar";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My portal" };
 
-export default async function PortalHomePage() {
+export default async function PortalHomePage({ searchParams }: PageProps<"/students/home">) {
+  const v = (await searchParams).view;
+  const view = typeof v === "string" ? v : undefined;
   const person = await requirePerson();
 
   if (person.kind === "student") {
@@ -15,7 +17,7 @@ export default async function PortalHomePage() {
       <section className="px-4 py-6">
         <div className="mx-auto flex max-w-2xl flex-col gap-5">
           <TopBar name={person.student.full_name} />
-          <Dashboard student={person.student} viewer="student" />
+          <Dashboard student={person.student} viewer="student" view={view} />
         </div>
       </section>
     );

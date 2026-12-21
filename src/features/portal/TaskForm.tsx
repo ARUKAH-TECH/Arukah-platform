@@ -27,7 +27,7 @@ export function TaskForm({ taskId, questions }: { taskId: string; questions: Pub
           Score so far: {done.score}/{done.outOf}
         </p>
         {done.waiting && <p className="mt-2 text-sm text-[#475569]">Your written answers will be marked by your teacher, then your final score shows in the portal.</p>}
-        <Link href="/students/home#tasks" className="mt-5 inline-block rounded-full bg-[#0b4f9c] px-6 py-3 font-bold text-white">
+        <Link href="/students/home?view=tasks" className="mt-5 inline-block rounded-full bg-[#0b4f9c] px-6 py-3 font-bold text-white">
           Back to my portal
         </Link>
       </div>

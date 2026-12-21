@@ -38,7 +38,7 @@ export default async function PortalPaidPage({ searchParams }: PageProps<"/stude
         ) : (
           <h1 className="text-2xl font-semibold text-[#0b4f9c]">This payment link is not complete.</h1>
         )}
-        <Link href="/students/home#bills" className="mt-5 inline-block rounded-full bg-[#0b4f9c] px-6 py-3 font-bold text-white">
+        <Link href="/students/home?view=fees" className="mt-5 inline-block rounded-full bg-[#0b4f9c] px-6 py-3 font-bold text-white">
           Back to the portal
         </Link>
       </div>

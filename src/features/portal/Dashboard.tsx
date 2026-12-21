@@ -4,28 +4,28 @@ import { cedis, gradeFor, niceDate, type PortalStudent } from "@/server/portal/c
 import { overview } from "@/server/portal/data";
 import { portalPaymentsEnabled } from "@/server/portal/payments";
 import { PayButton } from "@/features/portal/PayButton";
+import { PortalMenu } from "@/features/portal/PortalMenu";
+
+export type PortalView = "reports" | "fees" | "results" | "notices" | "tasks";
 
 // ZIVA logo colours: royal blue, deep navy and gold on white (owner's choice, 21 Dec 2026).
 // Each part of the portal is a drop-down, closed at first, so the page stays short.
 
 const SHOW = 5; // items shown before "Show all"
 
-function Drop({ id, icon, title, badge, badgeTone = "blue", children }: { id: string; icon: string; title: string; badge?: string; badgeTone?: "blue" | "gold" | "green"; children: ReactNode }) {
+function Drop({ icon, title, badge, badgeTone = "blue", children }: { id?: string; icon: string; title: string; badge?: string; badgeTone?: "blue" | "gold" | "green"; children: ReactNode }) {
   const tone = badgeTone === "gold" ? "bg-[#fdf3d7] text-[#8a6410]" : badgeTone === "green" ? "bg-emerald-100 text-emerald-800" : "bg-[#e3ecf8] text-[#0b4f9c]";
   return (
-    <details id={id} className="group scroll-mt-24 overflow-hidden rounded-2xl border border-[#d6e2f2] bg-white shadow-[0_1px_3px_rgba(6,48,107,0.08)]">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 [&::-webkit-details-marker]:hidden">
+    <section className="overflow-hidden rounded-2xl border border-[#d6e2f2] bg-white shadow-[0_1px_3px_rgba(6,48,107,0.08)]">
+      <div className="flex items-center gap-3 px-4 py-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0b4f9c] text-lg text-white" aria-hidden="true">
           {icon}
         </span>
-        <span className="min-w-0 flex-1 text-base font-semibold text-[#06306b]">{title}</span>
+        <h2 className="min-w-0 flex-1 text-base font-semibold text-[#06306b]">{title}</h2>
         {badge && <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{badge}</span>}
-        <span className="shrink-0 text-[#d4a017] transition-transform group-open:rotate-180" aria-hidden="true">
-          ▼
-        </span>
-      </summary>
+      </div>
       <div className="border-t border-[#e3ecf8] bg-[#f8fbff] p-3">{children}</div>
-    </details>
+    </section>
   );
 }
 
@@ -47,11 +47,19 @@ const card = "rounded-xl border border-[#d6e2f2] bg-white p-3";
 const empty = (t: string) => <p className="p-2 text-sm text-[#5a6b82]">{t}</p>;
 
 /** Everything about one learner. Students also get online tasks; parents don't see tasks (owner's choice). */
-export async function Dashboard({ student, viewer }: { student: PortalStudent; viewer: "student" | "parent" }) {
+export async function Dashboard({ student, viewer, view: wanted }: { student: PortalStudent; viewer: "student" | "parent"; view?: string }) {
   const o = await overview(student);
   const openTasks = o.tasks.filter((t) => !t.answer);
   const canPay = portalPaymentsEnabled();
   const paidPayments = o.payments.filter((p) => p.status === "paid");
+  const options: { value: PortalView; label: string }[] = [
+    { value: "reports", label: `📄 Terminal reports${o.reports.length ? ` (${o.reports.length})` : ""}` },
+    { value: "fees", label: `💳 Fees and payments${o.balance > 0 ? ` (owes ${cedis(o.balance)})` : ""}` },
+    { value: "results", label: `📊 Results${o.scores.length ? ` (${o.scores.length})` : ""}` },
+    { value: "notices", label: `🔔 Notices${o.notices.length ? ` (${o.notices.length})` : ""}` },
+    ...(viewer === "student" ? [{ value: "tasks" as const, label: `✏️ Online tasks${openTasks.length ? ` (${openTasks.length} new)` : ""}` }] : []),
+  ];
+  const view: PortalView = options.some((x) => x.value === wanted) ? (wanted as PortalView) : "reports";
 
   return (
     <div className="flex flex-col gap-4">
@@ -84,6 +92,9 @@ export async function Dashboard({ student, viewer }: { student: PortalStudent; v
         </div>
       </div>
 
+      <PortalMenu value={view} options={options} />
+
+      {view === "notices" && (
       <Drop id="notices" icon="🔔" title="Notices" badge={o.notices.length ? String(o.notices.length) : undefined}>
         {o.notices.length === 0
           ? empty("No notices yet.")
@@ -100,7 +111,9 @@ export async function Dashboard({ student, viewer }: { student: PortalStudent; v
               ),
             })}
       </Drop>
+      )}
 
+      {view === "results" && (
       <Drop id="results" icon="📊" title="Results" badge={o.average == null ? undefined : `${o.average}%`}>
         {o.scores.length === 0
           ? empty("No scores yet. Scores appear here after the teacher marks the work.")
@@ -130,7 +143,9 @@ export async function Dashboard({ student, viewer }: { student: PortalStudent; v
               },
             })}
       </Drop>
+      )}
 
+      {view === "reports" && (
       <Drop id="reports" icon="📄" title="Terminal reports" badge={o.reports.length ? String(o.reports.length) : undefined}>
         {o.reports.length === 0
           ? empty("No report yet. The report appears here at the end of the term.")
@@ -151,8 +166,9 @@ export async function Dashboard({ student, viewer }: { student: PortalStudent; v
               ),
             })}
       </Drop>
+      )}
 
-      {viewer === "student" && (
+      {view === "tasks" && viewer === "student" && (
         <Drop id="tasks" icon="✏️" title="Online tasks" badge={openTasks.length ? `${openTasks.length} new` : undefined} badgeTone="gold">
           {o.tasks.length === 0
             ? empty("No online tasks yet.")
@@ -184,7 +200,8 @@ export async function Dashboard({ student, viewer }: { student: PortalStudent; v
         </Drop>
       )}
 
-      <Drop id="bills" icon="💳" title="Bills and payments" badge={o.balance > 0 ? `Owes ${cedis(o.balance)}` : o.bills.length ? "Paid up" : undefined} badgeTone={o.balance > 0 ? "gold" : "green"}>
+      {view === "fees" && (
+      <Drop id="bills" icon="💳" title="Fees and payments" badge={o.balance > 0 ? `Owes ${cedis(o.balance)}` : o.bills.length ? "Paid up" : undefined} badgeTone={o.balance > 0 ? "gold" : "green"}>
         <div className="rounded-xl bg-[#06306b] p-4 text-white">
           <p className="text-xs uppercase tracking-wide text-white/70">Balance to pay</p>
           <p className="text-3xl font-bold text-[#f3d98a]">{cedis(o.balance)}</p>
@@ -234,6 +251,7 @@ export async function Dashboard({ student, viewer }: { student: PortalStudent; v
           </details>
         )}
       </Drop>
+      )}
     </div>
   );
 }

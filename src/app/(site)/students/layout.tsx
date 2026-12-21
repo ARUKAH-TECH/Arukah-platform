@@ -16,7 +16,9 @@ export const metadata: Metadata = {
 
 export default function StudentsLayout({ children }: LayoutProps<"/students">) {
   return (
-    <div data-brand="ziva" className={`${classicSerif.variable} flex flex-1 flex-col bg-[#f4f8fd] text-[#0f172a] [color-scheme:light]`}>
+    <div data-brand="ziva" data-portal className={`${classicSerif.variable} flex flex-1 flex-col bg-[#f4f8fd] text-[#0f172a] [color-scheme:light]`}>
+      {/* The portal shows only the learner's records: no website footer below (owner, 21 Dec 2026). */}
+      <style>{"body:has([data-portal]) footer{display:none}"}</style>
       {children}
     </div>
   );
