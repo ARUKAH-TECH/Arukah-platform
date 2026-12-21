@@ -8,6 +8,7 @@ import { BIBLE_BOOKS } from "@/config/bibleBooks";
 import { listDevotionals, listSeries } from "@/db/bible";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getVideos } from "@/server/videos";
+import { getShopProducts } from "@/db/shop";
 
 // SITE_URL must be set to the real production domain before deploying —
 // otherwise the sitemap ships localhost URLs. See docs/ENVIRONMENT.md.
@@ -45,6 +46,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const videoPages: MetadataRoute.Sitemap = (await getVideos().catch(() => []))
     .filter((v) => v.embedUrl)
     .map((v) => ({ url: `${baseUrl}/videos/${v.key}`, lastModified: v.published ? new Date(v.published) : new Date(), changeFrequency: "yearly" as const, priority: 0.5 }));
+
+  // ARUKAH CLASSIC products that are on show (each has its own page).
+  const shopPages: MetadataRoute.Sitemap = (await getShopProducts()).map((p) => ({
+    url: `${baseUrl}/classic/p/${p.id}`,
+    lastModified: new Date(),
+    changeFrequency: "weekly",
+    priority: 0.7,
+  }));
 
   const outreaches = await getPublicOutreaches(500);
   const outreachPages: MetadataRoute.Sitemap = outreaches.map((outreach) => ({
@@ -106,5 +115,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // the rest of the sitemap still works
   }
 
-  return [...pages, ...videoPages, ...projectPages, ...outreachPages, ...bookPages, ...articlePages, ...programmePages, ...biblePages, ...devotionalPages, ...studyPages, ...researched];
+  return [...pages, ...shopPages, ...videoPages, ...projectPages, ...outreachPages, ...bookPages, ...articlePages, ...programmePages, ...biblePages, ...devotionalPages, ...studyPages, ...researched];
 }
