@@ -98,7 +98,6 @@ export default async function ClassicPage() {
                 Track my order
               </Link>
             </div>
-            {!look.hero && <p className="text-[10px] uppercase tracking-[0.25em] text-[#d4a017]/80">Banner photo coming soon</p>}
           </div>
         </Container>
       </section>
