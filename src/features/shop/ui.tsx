@@ -213,8 +213,10 @@ const GIFT = (
 /** Packaging: ask on WhatsApp, the packing video, and packaging services that each open WhatsApp. */
 export function PackagingSection({
   video,
+  poster,
 }: {
   video: { kind: "file"; url: string } | { kind: "youtube"; embedUrl: string } | { kind: "tiktok"; url: string } | null;
+  poster?: string;
 }) {
   return (
     <section id="packaging" className="scroll-mt-20 py-14">
@@ -236,7 +238,7 @@ export function PackagingSection({
 
           <figure className="mt-6 overflow-hidden rounded-3xl border border-[#d4a017]/50 bg-[#111111]">
             {video?.kind === "file" ? (
-              <video src={video.url} controls playsInline preload="metadata" className="aspect-video w-full bg-black object-contain" />
+              <video src={video.url} poster={poster} controls playsInline preload="metadata" className="aspect-video w-full bg-black object-contain" />
             ) : video?.kind === "youtube" ? (
               <iframe
                 src={video.embedUrl}

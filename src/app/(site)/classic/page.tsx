@@ -15,6 +15,11 @@ import { getShopLook, getShopProducts } from "@/db/shop";
 import { CLASSIC_NAME, SHOP_SECTIONS, classicWhatsApp } from "@/config/shop";
 import { ClassicHeading, Eyebrow, ImageSlot, MovingProducts, PackageWhatsAppList, PackagingSection, ProductCard, ShopContact, TrustRow, shopButton, shopButtonGold } from "@/features/shop/ui";
 
+const LOGO_INTRO_VIDEO = "/branding/classic/works/logo-intro.mp4";
+const LOGO_INTRO_POSTER = "/branding/classic/works/logo-intro-poster.jpg";
+const PACKING_VIDEO = "/branding/classic/works/packing-video.mp4";
+const PACKING_VIDEO_POSTER = "/branding/classic/works/packing-video-poster.jpg";
+
 // Refreshed at most every minute, and immediately after an order or an admin edit.
 export const revalidate = 60;
 
@@ -71,13 +76,16 @@ export default async function ClassicPage() {
         </div>
         <Container>
           <div className="relative flex min-h-[460px] flex-col items-center justify-end gap-5 pb-12 pt-16 text-center sm:min-h-[520px]">
-            <Image
-              src="/branding/classic/arukah-classic-logo.webp"
-              alt={`${CLASSIC_NAME} logo`}
-              width={220}
-              height={220}
-              priority
-              className="h-auto w-44 drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)] sm:w-56"
+            {/* Logo intro video: plays once, muted, then rests on the logo (its last frame is the poster). */}
+            <video
+              src={LOGO_INTRO_VIDEO}
+              poster={LOGO_INTRO_POSTER}
+              autoPlay
+              muted
+              playsInline
+              preload="auto"
+              aria-label={`${CLASSIC_NAME} logo`}
+              className="aspect-video w-full max-w-md rounded-2xl border border-[#d4a017]/50 bg-black object-cover shadow-[0_10px_30px_rgba(0,0,0,0.6)] sm:max-w-lg"
             />
             <Eyebrow light>{CLASSIC_NAME}</Eyebrow>
             <h1 className="font-classic max-w-2xl text-4xl font-semibold leading-tight text-white sm:text-6xl">{heroTitle}</h1>
@@ -200,7 +208,8 @@ export default async function ClassicPage() {
         </Container>
       </section>
 
-      <PackagingSection video={look.packagingVideo} />
+      {/* The owner's gift box packing video until another is chosen in Admin → Shop look. */}
+      <PackagingSection video={look.packagingVideo ?? { kind: "file", url: PACKING_VIDEO }} poster={look.packagingVideo ? undefined : PACKING_VIDEO_POSTER} />
 
       {/* Recent work */}
       <section className="bg-[#0b0b0b] py-14 text-[#f5e6b8]">
