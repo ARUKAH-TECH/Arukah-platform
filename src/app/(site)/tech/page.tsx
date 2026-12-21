@@ -106,14 +106,10 @@ export default async function TechPage() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,#4a3a0e_0%,#1c1a14_45%,#0b0b0b_80%)]" />
         <Container>
           <div className="relative flex min-h-[440px] flex-col items-center justify-end gap-5 pb-12 pt-14 text-center sm:min-h-[500px]">
-            <Image
-              src={logo.src}
-              alt={`${TECH_NAME} logo`}
-              width={220}
-              height={220}
-              priority
-              className="h-auto w-40 drop-shadow-[0_10px_25px_rgba(0,0,0,0.6)] sm:w-52"
-            />
+            {/* The logo has dark lettering, so it sits on a cream badge with a gold ring. */}
+            <span className="flex h-44 w-44 items-center justify-center rounded-full bg-[radial-gradient(circle,#fffaf0_0%,#f5e6b8_70%)] p-3 shadow-[0_10px_30px_rgba(0,0,0,0.6)] ring-4 ring-[#d4a017] sm:h-52 sm:w-52">
+              <Image src={logo.src} alt={`${TECH_NAME} logo`} width={200} height={200} priority className="h-auto w-full" />
+            </span>
             <Eyebrow light>{TECH_NAME}</Eyebrow>
             <h1 className="font-classic max-w-2xl text-4xl font-semibold leading-tight text-white sm:text-6xl">Websites, apps and systems that work</h1>
             <p className="max-w-xl text-sm leading-6 text-[#f5e6b8] sm:text-base">{t.text("heroTagline")}</p>

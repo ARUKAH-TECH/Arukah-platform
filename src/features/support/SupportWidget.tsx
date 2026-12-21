@@ -69,7 +69,8 @@ export function SupportWidget() {
   if (HIDDEN_ON.test(pathname)) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50">
+    // On /tech the bubble sits above the ARUKAH TECH bottom menu.
+    <div className={`fixed right-4 z-50 ${/^\/tech(\/|$)/.test(pathname) ? "bottom-24" : "bottom-4"}`}>
       {open && (
         <div className="mb-3 flex h-[30rem] max-h-[75vh] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-xl dark:border-white/10 dark:bg-zinc-900">
           <div className="flex items-center justify-between border-b border-black/10 px-4 py-3 dark:border-white/10">
