@@ -27,7 +27,7 @@ export function PayButton({ billId, studentId, label }: { billId: string; studen
           }
           setBusy(false);
         }}
-        className="rounded-full bg-[#0d2a5c] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+        className="rounded-full bg-[#0b4f9c] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
       >
         {busy ? "Opening…" : label}
       </button>

@@ -32,7 +32,7 @@ export function FitToWidth({ width, children }: { width: number; children: React
 
 export function PrintButton() {
   return (
-    <button type="button" onClick={() => window.print()} className="rounded-full bg-[#0d2a5c] px-5 py-2.5 text-sm font-bold text-white">
+    <button type="button" onClick={() => window.print()} className="rounded-full bg-[#0b4f9c] px-5 py-2.5 text-sm font-bold text-white">
       🖨️ Print or save as PDF
     </button>
   );

@@ -8,15 +8,16 @@ export const dynamic = "force-dynamic";
 export default async function StudentsSignInPage() {
   if (await currentPerson()) redirect("/students/home");
   return (
-    <section className="px-4 py-10">
-      <div className="mx-auto max-w-md rounded-3xl border-2 border-[#b08a2e] bg-[#fffdf7] p-6 shadow-[0_10px_30px_rgba(13,42,92,0.12)] sm:p-8">
-        <div className="text-center">
-          <Image src="/branding/ziva/ziva-logo.jpg" alt="ZIVA Special Classes logo" width={96} height={98} priority className="mx-auto h-24 w-auto rounded-full ring-2 ring-[#b08a2e]" />
-          <h1 className="font-classic mt-3 text-3xl font-semibold text-[#0d2a5c]">Students Portal</h1>
-          <p className="mt-1 text-sm italic text-[#6b1d24]">ZIVA Online &amp; Special Classes · Excellence our Hallmark</p>
-          <p className="mt-3 text-sm text-[#5b5145]">Results, reports, online tasks, bills and notices for our learners and their parents.</p>
+    <section className="px-4 py-8 sm:py-12">
+      <div className="mx-auto max-w-md overflow-hidden rounded-3xl bg-white shadow-[0_12px_40px_rgba(6,48,107,0.18)] ring-1 ring-[#d6e2f2]">
+        <div className="relative bg-gradient-to-br from-[#06306b] via-[#0b4f9c] to-[#1565c0] px-6 pb-8 pt-7 text-center text-white">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#d4a017] via-[#f3d98a] to-[#d4a017]" aria-hidden="true" />
+          <Image src="/branding/ziva/ziva-logo.jpg" alt="ZIVA Special Classes logo" width={96} height={98} priority className="mx-auto h-24 w-24 rounded-full bg-white object-cover ring-4 ring-[#d4a017]" />
+          <h1 className="mt-3 text-2xl font-bold tracking-tight">Students Portal</h1>
+          <p className="mt-1 text-sm font-medium text-[#f3d98a]">ZIVA Online &amp; Special Classes</p>
+          <p className="mt-2 text-xs text-white/80">Results, reports, tasks, bills and notices</p>
         </div>
-        <div className="mt-6">
+        <div className="p-6">
           <SignInForm />
         </div>
       </div>

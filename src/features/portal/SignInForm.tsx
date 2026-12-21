@@ -45,7 +45,7 @@ export function SignInForm() {
         setWho("");
         setError("");
       }}
-      className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold ${kind === k ? "bg-white text-[#0d2a5c] shadow-sm" : "text-[#6b5e4c]"}`}
+      className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold ${kind === k ? "bg-white text-[#0b4f9c] shadow-sm" : "text-[#5a6b82]"}`}
       aria-pressed={kind === k}
     >
       {label}
@@ -54,11 +54,11 @@ export function SignInForm() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="flex gap-1 rounded-xl bg-[#ece3cc] p-1">
+      <div className="flex gap-1 rounded-xl bg-[#e3ecf8] p-1">
         {tab("student", "🎓 Student")}
         {tab("parent", "👨‍👩‍👧 Parent")}
       </div>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#0d2a5c]">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#0b4f9c]">
         {kind === "student" ? "Your full name" : "Your phone number"}
         <input
           value={who}
@@ -67,10 +67,10 @@ export function SignInForm() {
           autoComplete={kind === "student" ? "name" : "tel"}
           inputMode={kind === "student" ? "text" : "tel"}
           placeholder={kind === "student" ? "e.g. Kofi Asante" : "e.g. 024 000 0000"}
-          className="rounded-xl border border-[#cdbf9f] bg-white px-4 py-3 text-base font-normal text-[#1d1a16] outline-none focus:border-[#0d2a5c]"
+          className="rounded-xl border border-[#c9d8ee] bg-white px-4 py-3 text-base font-normal text-[#0f172a] outline-none focus:border-[#0b4f9c]"
         />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#0d2a5c]">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#0b4f9c]">
         Your 4-digit code
         <input
           value={pin}
@@ -81,16 +81,16 @@ export function SignInForm() {
           type="password"
           maxLength={4}
           placeholder="••••"
-          className="rounded-xl border border-[#cdbf9f] bg-white px-4 py-3 text-center text-2xl font-bold tracking-[0.6em] text-[#0d2a5c] outline-none focus:border-[#0d2a5c]"
+          className="rounded-xl border border-[#c9d8ee] bg-white px-4 py-3 text-center text-2xl font-bold tracking-[0.6em] text-[#0b4f9c] outline-none focus:border-[#0b4f9c]"
         />
       </label>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-      <button disabled={busy} className="rounded-full bg-[#0d2a5c] px-6 py-3.5 text-base font-bold text-white disabled:opacity-60">
+      <button disabled={busy} className="rounded-full bg-[#0b4f9c] px-6 py-3.5 text-base font-bold text-white disabled:opacity-60">
         {busy ? "Signing in…" : "Sign in"}
       </button>
-      <p className="text-center text-xs text-[#6b5e4c]">
+      <p className="text-center text-xs text-[#5a6b82]">
         Forgot your code?{" "}
-        <a href="https://wa.me/ShepherdJusticeSarpongOduro?text=Hello%20ZIVA%2C%20I%20need%20my%20Students%20Portal%20code." target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0d2a5c] underline">
+        <a href="https://wa.me/ShepherdJusticeSarpongOduro?text=Hello%20ZIVA%2C%20I%20need%20my%20Students%20Portal%20code." target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0b4f9c] underline">
           Ask on WhatsApp
         </a>
       </p>

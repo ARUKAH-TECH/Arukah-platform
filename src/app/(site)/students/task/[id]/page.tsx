@@ -30,20 +30,20 @@ export default async function TaskPage({ params }: PageProps<"/students/task/[id
       <div className="mx-auto flex max-w-2xl flex-col gap-5">
         <TopBar name={student.full_name} back={{ href: "/students/home#tasks", label: "My portal" }} />
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b08a2e]">{task.subject || "Online task"}</p>
-          <h1 className="font-classic mt-1 text-3xl font-semibold text-[#0d2a5c]">{task.title}</h1>
-          {task.due_on && <p className="mt-1 text-sm text-[#6b5e4c]">Due {niceDate(task.due_on)}</p>}
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d4a017]">{task.subject || "Online task"}</p>
+          <h1 className="mt-1 text-3xl font-semibold text-[#0b4f9c]">{task.title}</h1>
+          {task.due_on && <p className="mt-1 text-sm text-[#5a6b82]">Due {niceDate(task.due_on)}</p>}
           {task.instructions && <p className="mt-3 whitespace-pre-line rounded-2xl bg-white p-4 text-sm leading-6">{task.instructions}</p>}
         </div>
         {answer ? (
-          <div className="rounded-3xl border border-[#e6d9b8] bg-white p-6 text-center">
-            <p className="font-semibold text-[#0d2a5c]">You have handed in this task.</p>
+          <div className="rounded-3xl border border-[#d6e2f2] bg-white p-6 text-center">
+            <p className="font-semibold text-[#0b4f9c]">You have handed in this task.</p>
             <p className="mt-2 text-2xl font-bold">
               {Number(answer.score)}/{Number(answer.out_of)}
             </p>
-            <p className="mt-1 text-sm text-[#6b5e4c]">{answer.status === "marked" ? "Marked" : "Waiting for your teacher to mark the written answers."}</p>
+            <p className="mt-1 text-sm text-[#5a6b82]">{answer.status === "marked" ? "Marked" : "Waiting for your teacher to mark the written answers."}</p>
             {answer.teacher_comment && <p className="mt-3 italic">“{answer.teacher_comment}”</p>}
-            <Link href="/students/home#tasks" className="mt-4 inline-block text-sm font-semibold text-[#0d2a5c] underline">
+            <Link href="/students/home#tasks" className="mt-4 inline-block text-sm font-semibold text-[#0b4f9c] underline">
               Back to my portal
             </Link>
           </div>

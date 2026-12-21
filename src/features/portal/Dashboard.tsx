@@ -5,224 +5,235 @@ import { overview } from "@/server/portal/data";
 import { portalPaymentsEnabled } from "@/server/portal/payments";
 import { PayButton } from "@/features/portal/PayButton";
 
-function Section({ id, icon, title, children }: { id: string; icon: string; title: string; children: ReactNode }) {
+// ZIVA logo colours: royal blue, deep navy and gold on white (owner's choice, 21 Dec 2026).
+// Each part of the portal is a drop-down, closed at first, so the page stays short.
+
+const SHOW = 5; // items shown before "Show all"
+
+function Drop({ id, icon, title, badge, badgeTone = "blue", children }: { id: string; icon: string; title: string; badge?: string; badgeTone?: "blue" | "gold" | "green"; children: ReactNode }) {
+  const tone = badgeTone === "gold" ? "bg-[#fdf3d7] text-[#8a6410]" : badgeTone === "green" ? "bg-emerald-100 text-emerald-800" : "bg-[#e3ecf8] text-[#0b4f9c]";
   return (
-    <section id={id} className="scroll-mt-24">
-      <h2 className="font-classic flex items-center gap-2 border-b border-[#d9c79a] pb-1.5 text-xl font-semibold text-[#0d2a5c]">
-        <span aria-hidden="true">{icon}</span> {title}
-      </h2>
-      <div className="mt-3">{children}</div>
-    </section>
+    <details id={id} className="group scroll-mt-24 overflow-hidden rounded-2xl border border-[#d6e2f2] bg-white shadow-[0_1px_3px_rgba(6,48,107,0.08)]">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 [&::-webkit-details-marker]:hidden">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0b4f9c] text-lg text-white" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1 text-base font-semibold text-[#06306b]">{title}</span>
+        {badge && <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{badge}</span>}
+        <span className="shrink-0 text-[#d4a017] transition-transform group-open:rotate-180" aria-hidden="true">
+          ▼
+        </span>
+      </summary>
+      <div className="border-t border-[#e3ecf8] bg-[#f8fbff] p-3">{children}</div>
+    </details>
   );
 }
 
-const card = "rounded-2xl border border-[#e6d9b8] bg-white p-4 shadow-[0_1px_2px_rgba(13,42,92,0.06)]";
-const empty = (t: string) => <p className={`${card} text-sm text-[#6b5e4c]`}>{t}</p>;
+function More<T>({ items, render }: { items: T[]; render: (t: T) => ReactNode }) {
+  return (
+    <>
+      <ul className="flex flex-col gap-2">{items.slice(0, SHOW).map(render)}</ul>
+      {items.length > SHOW && (
+        <details className="mt-2">
+          <summary className="cursor-pointer list-none py-2 text-center text-sm font-semibold text-[#0b4f9c] [&::-webkit-details-marker]:hidden">Show all ({items.length})</summary>
+          <ul className="flex flex-col gap-2">{items.slice(SHOW).map(render)}</ul>
+        </details>
+      )}
+    </>
+  );
+}
 
-/** Everything about one learner. Students can answer tasks; parents only see them. */
+const card = "rounded-xl border border-[#d6e2f2] bg-white p-3";
+const empty = (t: string) => <p className="p-2 text-sm text-[#5a6b82]">{t}</p>;
+
+/** Everything about one learner. Students also get online tasks; parents don't see tasks (owner's choice). */
 export async function Dashboard({ student, viewer }: { student: PortalStudent; viewer: "student" | "parent" }) {
   const o = await overview(student);
   const openTasks = o.tasks.filter((t) => !t.answer);
   const canPay = portalPaymentsEnabled();
+  const paidPayments = o.payments.filter((p) => p.status === "paid");
 
   return (
-    <div className="flex flex-col gap-8">
-      {/* Summary */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#0d2a5c] to-[#1a4590] p-5 text-white shadow-md">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#f3d98a]">{student.student_no}</p>
-        <h1 className="font-classic mt-1 text-3xl font-semibold">{student.full_name}</h1>
-        <p className="mt-1 text-sm text-white/80">
-          {[student.class_level, student.service === "home" ? "Home service" : "Online", student.school].filter(Boolean).join(" · ")}
-        </p>
+    <div className="flex flex-col gap-4">
+      {/* Summary card */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#06306b] via-[#0b4f9c] to-[#1565c0] p-5 text-white shadow-lg">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#d4a017] via-[#f3d98a] to-[#d4a017]" aria-hidden="true" />
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#f3d98a]">{student.student_no}</p>
+        <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{student.full_name}</h1>
+        <p className="mt-1 text-sm text-white/80">{[student.class_level, student.service === "home" ? "Home service" : "Online", student.school].filter(Boolean).join(" · ")}</p>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          <a href="#results" className="rounded-2xl bg-white/10 p-3">
+          <div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/15">
             <span className="block text-[10px] uppercase tracking-wide text-white/70">Average</span>
             <span className="block text-xl font-bold">{o.average == null ? "–" : `${o.average}%`}</span>
-          </a>
-          <a href="#bills" className="rounded-2xl bg-white/10 p-3">
+          </div>
+          <div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/15">
             <span className="block text-[10px] uppercase tracking-wide text-white/70">To pay</span>
-            <span className="block text-lg font-bold">{cedis(o.balance)}</span>
-          </a>
-          <a href="#tasks" className="rounded-2xl bg-white/10 p-3">
-            <span className="block text-[10px] uppercase tracking-wide text-white/70">New tasks</span>
-            <span className="block text-xl font-bold">{openTasks.length}</span>
-          </a>
+            <span className="block text-lg font-bold text-[#f3d98a]">{cedis(o.balance)}</span>
+          </div>
+          {viewer === "student" ? (
+            <div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/15">
+              <span className="block text-[10px] uppercase tracking-wide text-white/70">New tasks</span>
+              <span className="block text-xl font-bold">{openTasks.length}</span>
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/15">
+              <span className="block text-[10px] uppercase tracking-wide text-white/70">Reports</span>
+              <span className="block text-xl font-bold">{o.reports.length}</span>
+            </div>
+          )}
         </div>
       </div>
 
-      <nav aria-label="Sections" className="sticky top-16 z-10 -mx-4 flex gap-2 overflow-x-auto bg-[#faf5e8]/95 px-4 py-2 text-sm font-semibold backdrop-blur">
-        {[
-          ["#notices", "🔔 Notices"],
-          ["#results", "📊 Results"],
-          ["#reports", "📄 Reports"],
-          ["#tasks", "✏️ Tasks"],
-          ["#bills", "💳 Bills"],
-        ].map(([href, label]) => (
-          <a key={href} href={href} className="shrink-0 rounded-full border border-[#d9c79a] bg-white px-3 py-1.5 text-[#0d2a5c]">
-            {label}
-          </a>
-        ))}
-      </nav>
+      <Drop id="notices" icon="🔔" title="Notices" badge={o.notices.length ? String(o.notices.length) : undefined}>
+        {o.notices.length === 0
+          ? empty("No notices yet.")
+          : More({
+              items: o.notices,
+              render: (n) => (
+                <li key={n.id} className={card}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="font-semibold text-[#06306b]">{n.title}</p>
+                    <span className="shrink-0 text-xs text-[#5a6b82]">{niceDate(n.created_at)}</span>
+                  </div>
+                  {n.body && <p className="mt-1 whitespace-pre-line text-sm leading-6 text-[#334155]">{n.body}</p>}
+                </li>
+              ),
+            })}
+      </Drop>
 
-      <Section id="notices" icon="🔔" title="Notices">
-        {o.notices.length === 0 ? (
-          empty("No notices yet.")
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {o.notices.map((n) => (
-              <li key={n.id} className={card}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-semibold text-[#0d2a5c]">{n.title}</p>
-                  <span className="shrink-0 text-xs text-[#6b5e4c]">{niceDate(n.created_at)}</span>
-                </div>
-                {n.body && <p className="mt-1 whitespace-pre-line text-sm leading-6 text-[#3d342a]">{n.body}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section id="results" icon="📊" title="Results">
-        {o.scores.length === 0 ? (
-          empty("No scores yet. Scores appear here after your teacher marks your work.")
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {o.scores.map((s) => {
-              const pct = Math.round((s.score / s.out_of) * 100);
-              return (
-                <li key={s.id} className={`${card} py-3`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold">{s.subject}</p>
-                      <p className="truncate text-xs text-[#6b5e4c]">{[s.title, niceDate(s.taken_on)].filter(Boolean).join(" · ")}</p>
-                    </div>
-                    <div className="w-24 shrink-0 text-right">
-                      <p className="font-bold text-[#0d2a5c]">
-                        {s.score}/{s.out_of} <span className="text-xs font-semibold text-[#6b1d24]">{gradeFor(pct).grade}</span>
-                      </p>
-                      <div className="mt-1 h-1.5 rounded-full bg-[#eee5cf]">
-                        <div className="h-full rounded-full bg-gradient-to-r from-[#0d2a5c] to-[#b08a2e]" style={{ width: `${Math.min(100, pct)}%` }} />
+      <Drop id="results" icon="📊" title="Results" badge={o.average == null ? undefined : `${o.average}%`}>
+        {o.scores.length === 0
+          ? empty("No scores yet. Scores appear here after the teacher marks the work.")
+          : More({
+              items: o.scores,
+              render: (s) => {
+                const pct = Math.round((s.score / s.out_of) * 100);
+                return (
+                  <li key={s.id} className={card}>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#0f172a]">{s.subject}</p>
+                        <p className="truncate text-xs text-[#5a6b82]">{[s.title, niceDate(s.taken_on)].filter(Boolean).join(" · ")}</p>
+                      </div>
+                      <div className="w-24 shrink-0 text-right">
+                        <p className="font-bold text-[#0b4f9c]">
+                          {s.score}/{s.out_of} <span className="text-xs font-bold text-[#b8860b]">{gradeFor(pct).grade}</span>
+                        </p>
+                        <div className="mt-1 h-1.5 rounded-full bg-[#e3ecf8]">
+                          <div className="h-full rounded-full bg-gradient-to-r from-[#0b4f9c] to-[#d4a017]" style={{ width: `${Math.min(100, pct)}%` }} />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  {s.comment && <p className="mt-1.5 text-xs italic text-[#3d342a]">“{s.comment}”</p>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Section>
-
-      <Section id="reports" icon="📄" title="Terminal reports">
-        {o.reports.length === 0 ? (
-          empty("No report yet. Your report appears here at the end of the term.")
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {o.reports.map((r) => (
-              <li key={r.id}>
-                <Link href={`/students/report/${r.id}`} className={`${card} flex items-center justify-between gap-3 border-[#d9c79a]`}>
-                  <span>
-                    <span className="block font-semibold text-[#0d2a5c]">
-                      {r.term}, {r.academic_year}
-                    </span>
-                    <span className="block text-xs text-[#6b5e4c]">Issued {niceDate(r.issued_on)}</span>
-                  </span>
-                  <span className="rounded-full border border-[#0d2a5c] px-3 py-1 text-xs font-bold text-[#0d2a5c]">Open report</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section id="tasks" icon="✏️" title="Online tasks">
-        {o.tasks.length === 0 ? (
-          empty("No online tasks yet.")
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {o.tasks.map((t) => (
-              <li key={t.id} className={`${card} flex items-center justify-between gap-3`}>
-                <div className="min-w-0">
-                  <p className="font-semibold">{t.title}</p>
-                  <p className="text-xs text-[#6b5e4c]">
-                    {[t.subject, `${t.questions.length} question${t.questions.length === 1 ? "" : "s"}`, t.due_on ? `Due ${niceDate(t.due_on)}` : ""].filter(Boolean).join(" · ")}
-                  </p>
-                </div>
-                {t.answer ? (
-                  <span className="shrink-0 text-right text-sm">
-                    <span className="block font-bold text-[#0d2a5c]">
-                      {t.answer.score}/{t.answer.out_of}
-                    </span>
-                    <span className="block text-[11px] text-[#6b5e4c]">{t.answer.status === "marked" ? "Marked" : "Waiting for teacher"}</span>
-                  </span>
-                ) : viewer === "student" ? (
-                  <Link href={`/students/task/${t.id}`} className="shrink-0 rounded-full bg-[#b08a2e] px-4 py-2 text-sm font-bold text-white">
-                    Start
-                  </Link>
-                ) : (
-                  <span className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Not done yet</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section id="bills" icon="💳" title="Bills and payments">
-        <div className="rounded-2xl bg-[#0d2a5c] p-4 text-white">
-          <p className="text-xs uppercase tracking-wide text-white/70">Balance to pay</p>
-          <p className="text-3xl font-bold">{cedis(o.balance)}</p>
-          {canPay ? (
-            <p className="mt-1 text-xs text-white/70">Pay any bill below with Mobile Money or card (Paystack).</p>
-          ) : (
-            <p className="mt-1 text-xs text-white/70">Please pay your teacher in person or by MoMo; online payment is coming soon.</p>
-          )}
-        </div>
-        {o.bills.length === 0 ? (
-          <div className="mt-3">{empty("No bills yet.")}</div>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-2">
-            {o.bills.map((b) => (
-              <li key={b.id} className={`${card} flex items-center justify-between gap-3`}>
-                <div className="min-w-0">
-                  <p className="font-semibold">{b.title}</p>
-                  <p className="text-xs text-[#6b5e4c]">
-                    {cedis(b.amount_ghs)}
-                    {b.paid > 0 && ` · paid ${cedis(b.paid)}`}
-                    {b.due_on && b.balance > 0 ? ` · due ${niceDate(b.due_on)}` : ""}
-                  </p>
-                </div>
-                {b.status === "cancelled" ? (
-                  <span className="text-xs text-[#6b5e4c]">Cancelled</span>
-                ) : b.balance <= 0 ? (
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Paid ✓</span>
-                ) : canPay ? (
-                  <PayButton billId={b.id} studentId={student.id} label={`Pay ${cedis(b.balance)}`} />
-                ) : (
-                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">Owing {cedis(b.balance)}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        {o.payments.filter((p) => p.status === "paid").length > 0 && (
-          <>
-            <h3 className="mt-5 text-sm font-bold text-[#0d2a5c]">Payments received</h3>
-            <ul className="mt-2 flex flex-col gap-1.5 text-sm">
-              {o.payments
-                .filter((p) => p.status === "paid")
-                .map((p) => (
-                  <li key={p.id} className="flex justify-between gap-3 rounded-xl bg-white px-3 py-2">
-                    <span>
-                      {cedis(p.amount_ghs)} · {p.method === "paystack" ? "Online" : p.method === "momo" ? "MoMo" : p.method === "cash" ? "Cash" : "Other"}
-                    </span>
-                    <span className="text-[#6b5e4c]">{niceDate(p.paid_at ?? p.created_at)}</span>
+                    {s.comment && <p className="mt-1.5 text-xs italic text-[#334155]">“{s.comment}”</p>}
                   </li>
-                ))}
+                );
+              },
+            })}
+      </Drop>
+
+      <Drop id="reports" icon="📄" title="Terminal reports" badge={o.reports.length ? String(o.reports.length) : undefined}>
+        {o.reports.length === 0
+          ? empty("No report yet. The report appears here at the end of the term.")
+          : More({
+              items: o.reports,
+              render: (r) => (
+                <li key={r.id}>
+                  <Link href={`/students/report/${r.id}`} className={`${card} flex items-center justify-between gap-3`}>
+                    <span>
+                      <span className="block font-semibold text-[#06306b]">
+                        {r.term}, {r.academic_year}
+                      </span>
+                      <span className="block text-xs text-[#5a6b82]">Issued {niceDate(r.issued_on)}</span>
+                    </span>
+                    <span className="rounded-full bg-[#0b4f9c] px-3 py-1.5 text-xs font-bold text-white">Open</span>
+                  </Link>
+                </li>
+              ),
+            })}
+      </Drop>
+
+      {viewer === "student" && (
+        <Drop id="tasks" icon="✏️" title="Online tasks" badge={openTasks.length ? `${openTasks.length} new` : undefined} badgeTone="gold">
+          {o.tasks.length === 0
+            ? empty("No online tasks yet.")
+            : More({
+                items: o.tasks,
+                render: (t) => (
+                  <li key={t.id} className={`${card} flex items-center justify-between gap-3`}>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#0f172a]">{t.title}</p>
+                      <p className="text-xs text-[#5a6b82]">
+                        {[t.subject, `${t.questions.length} question${t.questions.length === 1 ? "" : "s"}`, t.due_on ? `Due ${niceDate(t.due_on)}` : ""].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    {t.answer ? (
+                      <span className="shrink-0 text-right text-sm">
+                        <span className="block font-bold text-[#0b4f9c]">
+                          {t.answer.score}/{t.answer.out_of}
+                        </span>
+                        <span className="block text-[11px] text-[#5a6b82]">{t.answer.status === "marked" ? "Marked" : "Waiting for teacher"}</span>
+                      </span>
+                    ) : (
+                      <Link href={`/students/task/${t.id}`} className="shrink-0 rounded-full bg-[#d4a017] px-4 py-2 text-sm font-bold text-[#06306b]">
+                        Start
+                      </Link>
+                    )}
+                  </li>
+                ),
+              })}
+        </Drop>
+      )}
+
+      <Drop id="bills" icon="💳" title="Bills and payments" badge={o.balance > 0 ? `Owes ${cedis(o.balance)}` : o.bills.length ? "Paid up" : undefined} badgeTone={o.balance > 0 ? "gold" : "green"}>
+        <div className="rounded-xl bg-[#06306b] p-4 text-white">
+          <p className="text-xs uppercase tracking-wide text-white/70">Balance to pay</p>
+          <p className="text-3xl font-bold text-[#f3d98a]">{cedis(o.balance)}</p>
+          <p className="mt-1 text-xs text-white/70">{canPay ? "Pay any bill below with Mobile Money or card (Paystack)." : "Please pay the teacher in person or by MoMo."}</p>
+        </div>
+        <div className="mt-3">
+          {o.bills.length === 0
+            ? empty("No bills yet.")
+            : More({
+                items: o.bills,
+                render: (b) => (
+                  <li key={b.id} className={`${card} flex items-center justify-between gap-3`}>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#0f172a]">{b.title}</p>
+                      <p className="text-xs text-[#5a6b82]">
+                        {cedis(b.amount_ghs)}
+                        {b.paid > 0 && ` · paid ${cedis(b.paid)}`}
+                        {b.due_on && b.balance > 0 ? ` · due ${niceDate(b.due_on)}` : ""}
+                      </p>
+                    </div>
+                    {b.status === "cancelled" ? (
+                      <span className="text-xs text-[#5a6b82]">Cancelled</span>
+                    ) : b.balance <= 0 ? (
+                      <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Paid ✓</span>
+                    ) : canPay ? (
+                      <PayButton billId={b.id} studentId={student.id} label={`Pay ${cedis(b.balance)}`} />
+                    ) : (
+                      <span className="rounded-full bg-[#fdf3d7] px-3 py-1 text-xs font-bold text-[#8a6410]">Owing {cedis(b.balance)}</span>
+                    )}
+                  </li>
+                ),
+              })}
+        </div>
+        {paidPayments.length > 0 && (
+          <details className="mt-3">
+            <summary className="cursor-pointer list-none py-2 text-sm font-semibold text-[#0b4f9c] [&::-webkit-details-marker]:hidden">Payments received ({paidPayments.length}) ▾</summary>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {paidPayments.map((p) => (
+                <li key={p.id} className="flex justify-between gap-3 rounded-lg bg-white px-3 py-2">
+                  <span>
+                    {cedis(p.amount_ghs)} · {p.method === "paystack" ? "Online" : p.method === "momo" ? "MoMo" : p.method === "cash" ? "Cash" : "Other"}
+                  </span>
+                  <span className="text-[#5a6b82]">{niceDate(p.paid_at ?? p.created_at)}</span>
+                </li>
+              ))}
             </ul>
-          </>
+          </details>
         )}
-      </Section>
+      </Drop>
     </div>
   );
 }

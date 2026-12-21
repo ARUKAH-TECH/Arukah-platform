@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function StudentsLayout({ children }: LayoutProps<"/students">) {
   return (
-    <div data-brand="ziva" className={`${classicSerif.variable} flex flex-1 flex-col bg-[#faf5e8] text-[#1d1a16] [color-scheme:light]`}>
+    <div data-brand="ziva" className={`${classicSerif.variable} flex flex-1 flex-col bg-[#f4f8fd] text-[#0f172a] [color-scheme:light]`}>
       {children}
     </div>
   );

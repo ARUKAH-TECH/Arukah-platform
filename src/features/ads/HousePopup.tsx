@@ -21,6 +21,8 @@ export function HousePopup() {
     const preview = new URLSearchParams(window.location.search).get("works-popup") === "preview";
     // Never cover a shop checkout, order or payment page (ARUKAH CLASSIC).
     if (!preview && /^\/classic\/(basket|order|paid|p\/)/.test(window.location.pathname)) return;
+    // Nor the Students Portal (learners and parents are there for their records, not adverts).
+    if (!preview && /^\/students(\/|$)/.test(window.location.pathname)) return;
     try {
       if (!preview && sessionStorage.getItem("zv-works-popup")) return;
     } catch {
