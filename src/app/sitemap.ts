@@ -14,7 +14,7 @@ import { getShopProducts } from "@/db/shop";
 // otherwise the sitemap ships localhost URLs. See docs/ENVIRONMENT.md.
 const baseUrl = process.env.SITE_URL || "http://localhost:3000";
 
-const routes = ["", "/about", "/tech", "/classic", "/classic/order", "/ziva", "/books", "/projects", "/ministry", "/ministry/outreach", "/ministry/support", "/contact", "/advertise", "/articles", "/literacy", "/programmes", "/terms", "/refunds", "/bible", "/bible/books", "/bible/devotionals", "/bible/studies", "/bible/topics", "/videos",
+const routes = ["", "/about", "/tech", "/classic", "/ziva", "/books", "/projects", "/ministry", "/ministry/outreach", "/ministry/support", "/contact", "/advertise", "/articles", "/literacy", "/programmes", "/terms", "/refunds", "/bible", "/bible/books", "/bible/devotionals", "/bible/studies", "/bible/topics", "/videos",
   // ZEC public pages (learner dashboards, exams and admin stay hidden from search engines).
   "/zec", "/zec/signin", "/zec/register", "/zec/teacher", "/zec/teacher/apply", "/zec/teacher/policy", "/zec/policies",
   "/zec/policies/quality", "/zec/policies/terms", "/zec/policies/exam-rules", "/zec/verify", "/zec/join",
