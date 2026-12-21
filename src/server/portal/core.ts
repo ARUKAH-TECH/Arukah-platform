@@ -107,13 +107,19 @@ export type PortalStudent = {
   subjects: string[];
   service: "home" | "online";
   status: "active" | "stopped";
+  category: "basic" | "shs" | "university";
+  programme: string;
+  major: string;
+  level: string;
+  institution: string;
+  reg_number: string;
 };
 
 export type PortalParent = { id: string; full_name: string; phone: string; status: "active" | "stopped" };
 
 export type PortalPerson = { kind: "student"; student: PortalStudent } | { kind: "parent"; parent: PortalParent };
 
-export const STUDENT_COLUMNS = "id, student_no, full_name, class_level, school, subjects, service, status";
+export const STUDENT_COLUMNS = "id, student_no, full_name, class_level, school, subjects, service, status, category, programme, major, level, institution, reg_number";
 
 export const currentPerson = cache(async (): Promise<PortalPerson | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
@@ -184,4 +190,18 @@ export function niceDate(iso: string | null | undefined) {
   if (!iso) return "";
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Accra" });
+}
+
+// ---------- learner groups and academic years
+
+export const CATEGORIES = {
+  basic: { label: "Primary / JHS", item: "Subject", items: "Subjects" },
+  shs: { label: "SHS", item: "Subject", items: "Subjects" },
+  university: { label: "University (online)", item: "Course", items: "Courses" },
+} as const;
+
+/** Ghana's school year starts in September: Dec 2026 → "2026/2027", Mar 2027 → "2026/2027". */
+export function currentAcademicYear(d = new Date()) {
+  const y = d.getFullYear();
+  return d.getMonth() >= 8 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
 }

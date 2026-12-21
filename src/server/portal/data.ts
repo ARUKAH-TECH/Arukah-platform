@@ -83,3 +83,24 @@ export function taskOutOf(questions: Question[]) {
 export function looseAnswer(s: string) {
   return s.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").replace(/[.]+$/, "").trim();
 }
+
+export type Course = { id: string; category: string; code: string; title: string; active: boolean; sort: number };
+
+/** The subjects/courses a learner is registered for: the newest academic year that has any. */
+export async function registrationsFor(studentId: string): Promise<{ year: string | null; courses: Course[]; years: string[] }> {
+  const { data } = await db().from("sp_registrations").select("academic_year, sp_courses(id, category, code, title, active, sort)").eq("student_id", studentId);
+  const rows = ((data ?? []) as unknown as { academic_year: string; sp_courses: Course | null }[]).filter((r) => r.sp_courses);
+  const years = [...new Set(rows.map((r) => r.academic_year))].sort().reverse();
+  const year = years[0] ?? null;
+  const courses = rows
+    .filter((r) => r.academic_year === year)
+    .map((r) => r.sp_courses as Course)
+    .sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code) || a.title.localeCompare(b.title));
+  return { year, courses, years };
+}
+
+/** Names to suggest for scores and reports: registered titles, else the old free-text list. */
+export async function subjectNamesFor(student: PortalStudent) {
+  const { courses } = await registrationsFor(student.id);
+  return courses.length ? courses.map((c) => c.title) : student.subjects;
+}

@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { requireAdmin } from "@/server/auth";
 import { AdminShell } from "@/features/admin/AdminShell";
-import { cedis, db, niceDate, STUDENT_COLUMNS, type PortalStudent } from "@/server/portal/core";
-import { billsFor, type Score } from "@/server/portal/data";
-import { AddParentForm, ResetCodeButton } from "@/features/portal/AdminForms";
+import { CATEGORIES, cedis, currentAcademicYear, db, niceDate, STUDENT_COLUMNS, type PortalStudent } from "@/server/portal/core";
+import { billsFor, registrationsFor, subjectNamesFor, type Course, type Score } from "@/server/portal/data";
+import { AddParentForm, ResetCodeButton, UniversityFields } from "@/features/portal/AdminForms";
 import { field } from "@/features/portal/styles";
 import {
   addBill,
@@ -16,6 +16,7 @@ import {
   deleteScore,
   deleteStudent,
   recordPayment,
+  saveRegistrations,
   setStudentStatus,
   unlinkParent,
   updateStudent,
@@ -48,6 +49,13 @@ export default async function AdminStudentPage({ params }: PageProps<"/admin/stu
     db().from("sp_reports").select("id, term, academic_year, released, issued_on").eq("student_id", id).order("created_at", { ascending: false }),
     billsFor(id),
   ]);
+  const reg = await registrationsFor(id);
+  const regYear = reg.year ?? currentAcademicYear();
+  const { data: courseRows } = await db().from("sp_courses").select("id, category, code, title, active, sort").eq("category", st.category).order("sort").order("code").order("title");
+  const catalogue = ((courseRows ?? []) as Course[]).filter((c) => c.active || reg.courses.some((r) => r.id === c.id));
+  const registered = new Set(reg.courses.map((c) => c.id));
+  const cat = CATEGORIES[st.category] ?? CATEGORIES.basic;
+  const subjectNames = await subjectNamesFor(st);
   const parents = ((links ?? []) as unknown as { relationship: string; sp_parents: { id: string; full_name: string; phone: string } | null }[]).filter((l) => l.sp_parents);
   const scores = (scoreRows ?? []) as Score[];
   const today = new Date().toISOString().slice(0, 10);
@@ -96,12 +104,50 @@ export default async function AdminStudentPage({ params }: PageProps<"/admin/stu
           </div>
         </Box>
 
+        <Box title={`📚 Registered ${cat.items.toLowerCase()} (${reg.courses.length})`}>
+          <form action={saveRegistrations} className="flex flex-col gap-3">
+            <input type="hidden" name="student_id" value={st.id} />
+            <label className="text-sm">
+              Academic year
+              <input name="academic_year" defaultValue={regYear} pattern="\d{4}/\d{4}" className={`${field} max-w-[10rem]`} />
+            </label>
+            {catalogue.length === 0 ? (
+              <p className="text-sm text-foreground/60">
+                No {cat.items.toLowerCase()} in the list for {cat.label} yet.{" "}
+                <Link href="/admin/students/subjects" className="underline">
+                  Add them here
+                </Link>
+                .
+              </p>
+            ) : (
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {catalogue.map((c) => (
+                  <label key={c.id} className="flex items-start gap-2 rounded-lg border border-black/10 px-3 py-2 text-sm dark:border-white/10">
+                    <input type="checkbox" name="course_id" value={c.id} defaultChecked={registered.has(c.id)} className="mt-0.5 h-4 w-4" />
+                    <span>
+                      {c.code && <b className="mr-1">{c.code}</b>}
+                      {c.title}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-3">
+              <button className={go}>Save {cat.items.toLowerCase()}</button>
+              <Link href="/admin/students/subjects" className="text-sm underline">
+                Edit the {cat.items.toLowerCase()} list
+              </Link>
+            </div>
+            <p className="text-xs text-foreground/60">The ticked {cat.items.toLowerCase()} show on the learner&apos;s Personal Details page, with the number registered.</p>
+          </form>
+        </Box>
+
         <Box title="📊 Add a score">
           <form action={addScore} className="grid gap-2 sm:grid-cols-3">
             <input type="hidden" name="student_id" value={st.id} />
             <input name="subject" required list="subjects" placeholder="Subject" maxLength={80} className={field} />
             <datalist id="subjects">
-              {st.subjects.map((s) => (
+              {subjectNames.map((s) => (
                 <option key={s} value={s} />
               ))}
             </datalist>
@@ -238,6 +284,14 @@ export default async function AdminStudentPage({ params }: PageProps<"/admin/stu
               <input name="full_name" defaultValue={st.full_name} required maxLength={120} className={field} />
             </label>
             <label className="text-sm">
+              Learner group
+              <select name="category" defaultValue={st.category} className={field}>
+                <option value="basic">Primary / JHS</option>
+                <option value="shs">SHS</option>
+                <option value="university">University (online learner)</option>
+              </select>
+            </label>
+            <label className="text-sm">
               Class
               <input name="class_level" defaultValue={st.class_level} maxLength={40} className={field} />
             </label>
@@ -252,10 +306,13 @@ export default async function AdminStudentPage({ params }: PageProps<"/admin/stu
                 <option value="online">Online</option>
               </select>
             </label>
-            <label className="text-sm sm:col-span-2">
-              Subjects (commas)
-              <input name="subjects" defaultValue={st.subjects.join(", ")} maxLength={600} className={field} />
-            </label>
+            <input type="hidden" name="subjects" value={st.subjects.join(", ")} />
+            <details className="sm:col-span-2" open={st.category === "university"}>
+              <summary className="cursor-pointer text-sm font-semibold">University details (online learners)</summary>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <UniversityFields v={st} />
+              </div>
+            </details>
             <div className="sm:col-span-2">
               <button className={go}>Save details</button>
             </div>

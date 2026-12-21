@@ -23,6 +23,7 @@ function CodeBox({ label, value }: { label: string; value: string }) {
 /** Add a learner. The codes show here once (only scrambled copies are stored), with a WhatsApp send button. */
 export function AddStudentForm() {
   const router = useRouter();
+  const [category, setCategory] = useState("basic");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<NewCodes | null>(null);
@@ -83,18 +84,29 @@ export function AddStudentForm() {
         Learner&apos;s full name *
         <input name="full_name" required maxLength={120} className={field} placeholder="e.g. Kofi Asante" />
       </label>
-      <label className="text-sm font-semibold">
-        Class
-        <input name="class_level" maxLength={40} className={field} placeholder="e.g. JHS 2" />
-      </label>
-      <label className="text-sm font-semibold">
-        School
-        <input name="school" maxLength={120} className={field} placeholder="Optional" />
-      </label>
       <label className="text-sm font-semibold sm:col-span-2">
-        Subjects (separate with commas)
-        <input name="subjects" maxLength={600} className={field} placeholder="Mathematics, English Language, Science" />
+        Learner group
+        <select name="category" value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
+          <option value="basic">Primary / JHS</option>
+          <option value="shs">SHS</option>
+          <option value="university">University (online learner)</option>
+        </select>
       </label>
+      {category === "university" ? (
+        <UniversityFields />
+      ) : (
+        <>
+          <label className="text-sm font-semibold">
+            Class
+            <input name="class_level" maxLength={40} className={field} placeholder="e.g. Class 4, JHS 2, SHS 1" />
+          </label>
+          <label className="text-sm font-semibold">
+            School
+            <input name="school" maxLength={120} className={field} placeholder="Optional" />
+          </label>
+        </>
+      )}
+      <p className="text-xs text-black/60 sm:col-span-2 dark:text-white/60">After saving, open the learner and tick their {category === "university" ? "courses" : "subjects"} under “Registered subjects / courses”.</p>
       <label className="text-sm font-semibold">
         Lessons
         <select name="service" className={field} defaultValue="home">
@@ -304,5 +316,34 @@ export function CreateTaskForm({ students, classes }: { students: { id: string; 
         </button>
       </div>
     </form>
+  );
+}
+
+/** Extra boxes for an online university learner (shown like a university portal). */
+export function UniversityFields({ v }: { v?: { programme: string; major: string; level: string; institution: string; reg_number: string; class_level?: string } }) {
+  return (
+    <>
+      <label className="text-sm font-semibold">
+        Reg. / index number at the university
+        <input name="reg_number" defaultValue={v?.reg_number} maxLength={60} className={field} placeholder="e.g. BJHSE/ER/15/24/0032" />
+      </label>
+      <label className="text-sm font-semibold">
+        Level
+        <input name="level" defaultValue={v?.level} maxLength={40} className={field} placeholder="e.g. 300" />
+      </label>
+      <label className="text-sm font-semibold sm:col-span-2">
+        Programme
+        <input name="programme" defaultValue={v?.programme} maxLength={160} className={field} placeholder="e.g. Bachelor of Education (JHS Education)" />
+      </label>
+      <label className="text-sm font-semibold">
+        Major
+        <input name="major" defaultValue={v?.major} maxLength={160} className={field} placeholder="e.g. English and Social Studies" />
+      </label>
+      <label className="text-sm font-semibold">
+        University / centre
+        <input name="institution" defaultValue={v?.institution} maxLength={160} className={field} placeholder="e.g. University of Cape Coast" />
+      </label>
+      <input type="hidden" name="class_level" value={v?.class_level ?? ""} />
+    </>
   );
 }

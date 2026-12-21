@@ -60,6 +60,9 @@ export default async function AdminStudentsPage({ searchParams }: PageProps<"/ad
         <Link href="/admin/students/notices" className="rounded-full border border-black/15 px-4 py-2">
           🔔 Notices
         </Link>
+        <Link href="/admin/students/subjects" className="rounded-full border border-black/15 px-4 py-2">
+          📚 Subjects and courses
+        </Link>
       </div>
 
       <details className="mt-6 rounded-2xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900" open={(rows ?? []).length === 0}>

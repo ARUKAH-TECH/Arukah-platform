@@ -17,6 +17,15 @@ const n = (f: FormData, k: string) => {
   return Number.isFinite(x) ? x : null;
 };
 const date = (f: FormData, k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(s(f, k)) ? s(f, k) : null);
+const cat = (f: FormData) => (["basic", "shs", "university"].includes(s(f, "category")) ? s(f, "category") : "basic");
+const uniFields = (f: FormData) => ({
+  category: cat(f),
+  programme: s(f, "programme", 160),
+  major: s(f, "major", 160),
+  level: s(f, "level", 40),
+  institution: s(f, "institution", 160),
+  reg_number: s(f, "reg_number", 60),
+});
 const subjectsFrom = (raw: string) =>
   raw
     .split(/[,\n]+/)
@@ -86,6 +95,7 @@ export async function createStudent(form: FormData): Promise<NewCodes | ActionEr
         school: s(form, "school", 120),
         subjects: subjectsFrom(s(form, "subjects", 600)),
         service: s(form, "service") === "online" ? "online" : "home",
+        ...uniFields(form),
         code_hash: await hashSecret(studentPin),
       })
       .select("id")
@@ -132,6 +142,7 @@ export async function updateStudent(form: FormData) {
       school: s(form, "school", 120),
       subjects: subjectsFrom(s(form, "subjects", 600)),
       service: s(form, "service") === "online" ? "online" : "home",
+      ...uniFields(form),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
@@ -427,4 +438,37 @@ export async function markAnswer(form: FormData) {
     .eq("id", answerId);
   revalidatePath(`/admin/students/tasks/${taskId}`);
   refresh();
+}
+
+// ---------- subjects / courses list and registration
+
+/** Replaces the learner's registered subjects/courses for one academic year with the ticked ones. */
+export async function saveRegistrations(form: FormData) {
+  await requireAdmin();
+  const studentId = s(form, "student_id", 40);
+  const year = s(form, "academic_year", 20);
+  if (!ID.test(studentId) || !/^\d{4}\/\d{4}$/.test(year)) return;
+  const ids = form.getAll("course_id").map(String).filter((x) => ID.test(x)).slice(0, 40);
+  await db().from("sp_registrations").delete().eq("student_id", studentId).eq("academic_year", year);
+  if (ids.length) await db().from("sp_registrations").insert(ids.map((course_id) => ({ student_id: studentId, course_id, academic_year: year })));
+  await audit("portal.registrations_saved", { studentId, year, count: ids.length });
+  refresh(studentId);
+}
+
+export async function addCourse(form: FormData) {
+  await requireAdmin();
+  const title = s(form, "title", 160);
+  if (!title) return;
+  await db()
+    .from("sp_courses")
+    .upsert({ category: cat(form), code: s(form, "code", 20).toUpperCase(), title, sort: Number(s(form, "sort")) || 100, active: true }, { onConflict: "category,code,title" });
+  revalidatePath("/admin/students/subjects");
+}
+
+export async function setCourseActive(form: FormData) {
+  await requireAdmin();
+  const id = s(form, "id", 40);
+  if (!ID.test(id)) return;
+  await db().from("sp_courses").update({ active: s(form, "active") === "true" }).eq("id", id);
+  revalidatePath("/admin/students/subjects");
 }

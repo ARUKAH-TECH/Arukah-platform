@@ -1,6 +1,7 @@
+import type React from "react";
 import Link from "next/link";
-import { cedis, gradeFor, niceDate, type PortalStudent } from "@/server/portal/core";
-import { overview } from "@/server/portal/data";
+import { CATEGORIES, cedis, currentAcademicYear, gradeFor, niceDate, type PortalStudent } from "@/server/portal/core";
+import { overview, registrationsFor } from "@/server/portal/data";
 import { portalPaymentsEnabled } from "@/server/portal/payments";
 import { PayButton } from "@/features/portal/PayButton";
 import { DataTable, InfoTable, PanelHeading, type PortalView } from "@/features/portal/PortalShell";
@@ -15,26 +16,51 @@ const link = "font-semibold text-[#0b4f9c] underline";
 /** One part of the portal, shown in the right-hand panel as formal tables. */
 export async function Dashboard({ student, viewer, view }: { student: PortalStudent; viewer: "student" | "parent"; view: PortalView }) {
   const o = await overview(student);
-  const year = new Date().getFullYear();
 
   if (view === "details") {
+    const reg = await registrationsFor(student.id);
+    const cat = CATEGORIES[student.category] ?? CATEGORIES.basic;
+    const uni = student.category === "university";
+    // Registered subjects/courses; older learners may only have the free-text list.
+    const list = reg.courses.length ? reg.courses.map((c) => ({ code: c.code, title: c.title })) : student.subjects.map((t) => ({ code: "", title: t }));
+    const yearLabel = reg.year ?? currentAcademicYear();
+    const rows: [string, React.ReactNode][] = uni
+      ? [
+          ["Name", student.full_name],
+          ["Reg. number", student.reg_number || student.student_no],
+          ["Level", student.level || "–"],
+          ["Programme", student.programme || "–"],
+          ["Major", student.major || "–"],
+          ["Institution", student.institution || "–"],
+          ["Lessons", student.service === "home" ? "Home service" : "Online"],
+          [`${cat.items} registered`, String(list.length)],
+        ]
+      : [
+          ["Name", student.full_name],
+          ["Student ID", student.student_no],
+          ["Class", student.class_level || "–"],
+          ["School", student.school || "–"],
+          ["Lessons", student.service === "home" ? "Home service" : "Online"],
+          [`${cat.items} registered`, String(list.length)],
+          ["Average score", o.average == null ? "–" : `${o.average}%`],
+          ["Fees balance", cedis(o.balance)],
+        ];
     return (
       <>
-        <InfoTable
-          rows={[
-            ["Name", student.full_name],
-            ["Student ID", student.student_no],
-            ["Class", student.class_level || "–"],
-            ["School", student.school || "–"],
-            ["Lessons", student.service === "home" ? "Home service" : "Online"],
-            ["Average score", o.average == null ? "–" : `${o.average}%`],
-            ["Fees balance", cedis(o.balance)],
-          ]}
-        />
+        <InfoTable rows={rows} />
         <PanelHeading>
-          Subjects registered for {year}/{year + 1}
+          {cat.items} registered for {yearLabel}
         </PanelHeading>
-        <DataTable head={["No.", "Subject"]} rows={student.subjects.map((s, i) => [i + 1, <span key="s" className="uppercase">{s}</span>])} empty="No subjects yet." />
+        <DataTable
+          head={uni ? ["", "Code", "Title"] : ["No.", cat.item]}
+          rows={list.map((c, i) => (uni ? [i + 1, <b key="c" className="whitespace-nowrap text-[#06306b]">{c.code || "–"}</b>, <span key="t" className="uppercase">{c.title}</span>] : [i + 1, <span key="t" className="uppercase">{c.title}</span>]))}
+          empty={`No ${cat.items.toLowerCase()} registered yet.`}
+        />
+        {list.length > 0 && (
+          <p className="mt-2 text-right text-[11px] font-bold uppercase text-[#06306b] sm:text-xs">
+            Total {cat.items.toLowerCase()} registered: {list.length}
+          </p>
+        )}
       </>
     );
   }

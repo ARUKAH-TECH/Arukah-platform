@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/server/auth";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { db, STUDENT_COLUMNS, type PortalStudent } from "@/server/portal/core";
-import { billsFor, REPORT_COLUMNS, type Report, type ReportSubject } from "@/server/portal/data";
+import { billsFor, REPORT_COLUMNS, subjectNamesFor, type Report, type ReportSubject } from "@/server/portal/data";
 import { field } from "@/features/portal/styles";
 import { deleteReport, saveReport } from "@/features/portal/adminActions";
 import { ReportCard } from "@/features/portal/ReportCard";
@@ -27,9 +27,10 @@ export default async function AdminReportPage({ params, searchParams }: PageProp
     const { data: r } = await db().from("sp_reports").select(REPORT_COLUMNS).eq("id", rid).eq("student_id", id).maybeSingle();
     report = (r as Report) ?? null;
   }
+  const names = await subjectNamesFor(st);
   const subjects: ReportSubject[] = report?.subjects?.length
     ? report.subjects
-    : (st.subjects.length ? st.subjects : ["Mathematics", "English Language", "Science"]).map((subject) => ({ subject, class_score: null, test_score: null, remark: "" }));
+    : (names.length ? names : ["Mathematics", "English Language", "Science"]).map((subject) => ({ subject, class_score: null, test_score: null, remark: "" }));
   // A few empty rows so more subjects can be added.
   const rows = [...subjects, ...Array.from({ length: 3 }, () => ({ subject: "", class_score: null, test_score: null, remark: "" }))];
   const { balance } = await billsFor(id);
