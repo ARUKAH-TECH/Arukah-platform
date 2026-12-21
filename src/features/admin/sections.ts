@@ -25,6 +25,14 @@ export const ADMIN_AREAS: AdminArea[] = [
       ],
     },
     {
+      id: "students-portal",
+      icon: "🎓",
+      title: "ZIVA Special Classes",
+      sections: [
+        { title: "Students Portal", description: "Learners and parents: codes, scores, terminal reports, bills, online tasks and notices.", href: "/admin/students" },
+      ],
+    },
+    {
       id: "programmes",
       icon: "🎓",
       title: "Online programmes",

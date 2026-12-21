@@ -68,6 +68,19 @@ export default async function ZivaPage() {
         primaryCta={{ label: "Apply for admission", href: "#admissions" }}
         secondaryCta={{ label: "🩺 Free nursing class", href: nursingProgramme ? `/programmes/${nursingProgramme.slug}` : "#nursing" }}
       />
+      {/* Students Portal for current learners and their parents (21 Dec 2026). */}
+      <section className="pt-6">
+        <Container>
+          <a href="/students" className="mx-auto flex max-w-4xl items-center gap-4 rounded-3xl border-2 border-[#b08a2e] bg-[#0d2a5c] p-5 text-white shadow-md">
+            <span className="text-3xl" aria-hidden="true">🎓</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-bold uppercase tracking-wide text-[#f3d98a]">For our learners and parents</span>
+              <span className="block text-lg font-bold">Students Portal: results, reports, tasks and bills</span>
+            </span>
+            <span className="shrink-0 rounded-full bg-[#b08a2e] px-4 py-2 text-sm font-bold">Sign in</span>
+          </a>
+        </Container>
+      </section>
       <ProgrammesSection branch="ziva" />
 
       <section id="zec" className="scroll-mt-20 py-10">

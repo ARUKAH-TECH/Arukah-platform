@@ -23,7 +23,7 @@ const SUGGESTIONS = ["I need a website", "Shop ARUKAH CLASSIC", "Classes for my 
 // The assistant uses Google Gemini, whose terms exclude services aimed at
 // under-18s, so it is not shown on the pages children use.
 // The ARUKAH CLASSIC shop has its own bottom menu with Contact, so the bubble stays off there.
-const HIDDEN_ON = /^\/(ziva|literacy|zec|classic)(\/|$)/;
+const HIDDEN_ON = /^\/(ziva|literacy|zec|classic|students)(\/|$)/;
 
 export function SupportWidget() {
   const pathname = usePathname() ?? "";

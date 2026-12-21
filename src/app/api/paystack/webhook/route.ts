@@ -5,6 +5,7 @@ import { confirmSubscription } from "@/server/literacySubs";
 import { confirmProgrammePayment } from "@/server/programmePayments";
 import { confirmFee } from "@/server/zec/fees";
 import { confirmShopPayment } from "@/server/shop";
+import { confirmBillPayment } from "@/server/portal/payments";
 
 // Paystack calls this after a payment (set the URL in the Paystack dashboard:
 // Settings → API Keys & Webhooks → https://zivarukah.com/api/paystack/webhook).
@@ -25,7 +26,9 @@ export async function POST(request: Request) {
 
   const reference = event?.data?.reference;
   if (event?.event === "charge.success" && typeof reference === "string") {
-    const result = reference.startsWith("ZC-")
+    const result = reference.startsWith("ZB-")
+      ? await confirmBillPayment(reference)
+      : reference.startsWith("ZC-")
       ? await confirmShopPayment(reference)
       : reference.startsWith("ZF-")
       ? await confirmFee(reference)
