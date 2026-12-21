@@ -1,13 +1,13 @@
 import type React from "react";
 import Link from "next/link";
 import { CATEGORIES, cedis, currentAcademicYear, gradeFor, niceDate, type PortalStudent } from "@/server/portal/core";
-import { overview, registrationsFor } from "@/server/portal/data";
+import { clock, DAYS, meetingDays, meetingsFor, overview, registrationsFor } from "@/server/portal/data";
 import { portalPaymentsEnabled } from "@/server/portal/payments";
 import { PayButton } from "@/features/portal/PayButton";
 import { DataTable, InfoTable, PanelHeading, type PortalView } from "@/features/portal/PortalShell";
 
 export function resolveView(wanted: unknown, viewer: "student" | "parent"): PortalView {
-  const ok: string[] = ["details", "results", "reports", "fees", "notices", ...(viewer === "student" ? ["tasks"] : [])];
+  const ok: string[] = ["details", "timetable", "results", "reports", "fees", "notices", ...(viewer === "student" ? ["tasks"] : [])];
   return typeof wanted === "string" && ok.includes(wanted) ? (wanted as PortalView) : "details";
 }
 
@@ -19,6 +19,8 @@ export async function Dashboard({ student, viewer, view }: { student: PortalStud
 
   if (view === "details") {
     const reg = await registrationsFor(student.id);
+    const meets = await meetingsFor(student.id);
+    const daysRow: [string, React.ReactNode] = ["Lesson days", meets.length ? `${meetingDays(meets)} (${meets.length} a week)` : "–"];
     const cat = CATEGORIES[student.category] ?? CATEGORIES.basic;
     const uni = student.category === "university";
     // Registered subjects/courses; older learners may only have the free-text list.
@@ -33,6 +35,7 @@ export async function Dashboard({ student, viewer, view }: { student: PortalStud
           ["Major", student.major || "–"],
           ["Institution", student.institution || "–"],
           ["Lessons", student.service === "home" ? "Home service" : "Online"],
+          daysRow,
           [`${cat.items} registered`, String(list.length)],
         ]
       : [
@@ -41,6 +44,7 @@ export async function Dashboard({ student, viewer, view }: { student: PortalStud
           ["Class", student.class_level || "–"],
           ["School", student.school || "–"],
           ["Lessons", student.service === "home" ? "Home service" : "Online"],
+          daysRow,
           [`${cat.items} registered`, String(list.length)],
           ["Average score", o.average == null ? "–" : `${o.average}%`],
           ["Fees balance", cedis(o.balance)],
@@ -61,6 +65,35 @@ export async function Dashboard({ student, viewer, view }: { student: PortalStud
             Total {cat.items.toLowerCase()} registered: {list.length}
           </p>
         )}
+      </>
+    );
+  }
+
+  if (view === "timetable") {
+    const meets = await meetingsFor(student.id);
+    return (
+      <>
+        <InfoTable
+          rows={[
+            ["Name", student.full_name],
+            ["Lessons", student.service === "home" ? "Home service" : "Online"],
+            ["Days a week", meets.length ? `${new Set(meets.map((m) => m.day)).size} (${meetingDays(meets)})` : "–"],
+          ]}
+        />
+        <PanelHeading>Weekly lesson timetable</PanelHeading>
+        <DataTable
+          head={["Day", "Time", "Subject / course", "Note"]}
+          empty="Lesson days have not been set yet."
+          rows={meets.map((m) => [
+            <b key="d" className="uppercase text-[#06306b]">{DAYS[m.day]}</b>,
+            <span key="t" className="whitespace-nowrap">
+              {clock(m.starts)}
+              {m.ends ? ` – ${clock(m.ends)}` : ""}
+            </span>,
+            <span key="s" className="uppercase">{m.subject || "–"}</span>,
+            m.note || "",
+          ])}
+        />
       </>
     );
   }

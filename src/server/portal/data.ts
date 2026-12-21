@@ -104,3 +104,23 @@ export async function subjectNamesFor(student: PortalStudent) {
   const { courses } = await registrationsFor(student.id);
   return courses.length ? courses.map((c) => c.title) : student.subjects;
 }
+
+export const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+export type Meeting = { id: string; day: number; starts: string; ends: string | null; subject: string; note: string };
+
+/** "16:00:00" → "4:00 pm" */
+export function clock(t: string | null) {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+export async function meetingsFor(studentId: string): Promise<Meeting[]> {
+  const { data } = await db().from("sp_meetings").select("id, day, starts, ends, subject, note").eq("student_id", studentId).order("day").order("starts");
+  return (data ?? []) as Meeting[];
+}
+
+/** "Mon, Wed, Sat" */
+export function meetingDays(m: Meeting[]) {
+  return [...new Set(m.map((x) => x.day))].map((d) => DAYS[d].slice(0, 3)).join(", ");
+}

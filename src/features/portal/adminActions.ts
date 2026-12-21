@@ -472,3 +472,27 @@ export async function setCourseActive(form: FormData) {
   await db().from("sp_courses").update({ active: s(form, "active") === "true" }).eq("id", id);
   revalidatePath("/admin/students/subjects");
 }
+
+// ---------- lesson days
+
+export async function addMeeting(form: FormData) {
+  await requireAdmin();
+  const studentId = s(form, "student_id", 40);
+  const day = Number(s(form, "day"));
+  const starts = s(form, "starts", 8);
+  const ends = s(form, "ends", 8);
+  if (!ID.test(studentId) || !(day >= 1 && day <= 7) || !/^\d{2}:\d{2}$/.test(starts)) return;
+  await db()
+    .from("sp_meetings")
+    .insert({ student_id: studentId, day, starts, ends: /^\d{2}:\d{2}$/.test(ends) ? ends : null, subject: s(form, "subject", 160), note: s(form, "note", 160) });
+  refresh(studentId);
+}
+
+export async function deleteMeeting(form: FormData) {
+  await requireAdmin();
+  const id = s(form, "id", 40);
+  const studentId = s(form, "student_id", 40);
+  if (!ID.test(id)) return;
+  await db().from("sp_meetings").delete().eq("id", id);
+  refresh(studentId);
+}

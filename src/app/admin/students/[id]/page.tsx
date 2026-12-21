@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { requireAdmin } from "@/server/auth";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { CATEGORIES, cedis, currentAcademicYear, db, niceDate, STUDENT_COLUMNS, type PortalStudent } from "@/server/portal/core";
-import { billsFor, registrationsFor, subjectNamesFor, type Course, type Score } from "@/server/portal/data";
+import { billsFor, clock, DAYS, meetingsFor, registrationsFor, subjectNamesFor, type Course, type Score } from "@/server/portal/data";
 import { AddParentForm, ResetCodeButton, UniversityFields } from "@/features/portal/AdminForms";
 import { field } from "@/features/portal/styles";
 import {
@@ -16,6 +16,8 @@ import {
   deleteScore,
   deleteStudent,
   recordPayment,
+  addMeeting,
+  deleteMeeting,
   saveRegistrations,
   setStudentStatus,
   unlinkParent,
@@ -56,6 +58,7 @@ export default async function AdminStudentPage({ params }: PageProps<"/admin/stu
   const registered = new Set(reg.courses.map((c) => c.id));
   const cat = CATEGORIES[st.category] ?? CATEGORIES.basic;
   const subjectNames = await subjectNamesFor(st);
+  const meets = await meetingsFor(id);
   const parents = ((links ?? []) as unknown as { relationship: string; sp_parents: { id: string; full_name: string; phone: string } | null }[]).filter((l) => l.sp_parents);
   const scores = (scoreRows ?? []) as Score[];
   const today = new Date().toISOString().slice(0, 10);
@@ -140,6 +143,49 @@ export default async function AdminStudentPage({ params }: PageProps<"/admin/stu
             </div>
             <p className="text-xs text-foreground/60">The ticked {cat.items.toLowerCase()} show on the learner&apos;s Personal Details page, with the number registered.</p>
           </form>
+        </Box>
+
+        <Box title={`🗓️ Lesson days (${meets.length})`}>
+          <form action={addMeeting} className="grid gap-2 sm:grid-cols-5">
+            <input type="hidden" name="student_id" value={st.id} />
+            <select name="day" className={field} defaultValue="1">
+              {DAYS.slice(1).map((d, i) => (
+                <option key={d} value={i + 1}>
+                  {d}
+                </option>
+              ))}
+            </select>
+            <label className="text-xs">
+              From
+              <input name="starts" type="time" required defaultValue="16:00" className={field} />
+            </label>
+            <label className="text-xs">
+              To
+              <input name="ends" type="time" defaultValue="18:00" className={field} />
+            </label>
+            <input name="subject" list="subjects" placeholder="Subject (optional)" maxLength={160} className={field} />
+            <input name="note" placeholder="Note, e.g. at home" maxLength={160} className={field} />
+            <div className="sm:col-span-5">
+              <button className={go}>Add lesson day</button>
+            </div>
+          </form>
+          {meets.length > 0 && (
+            <ul className="mt-3 flex flex-col divide-y divide-black/10 text-sm dark:divide-white/10">
+              {meets.map((m) => (
+                <li key={m.id} className="flex items-center justify-between gap-2 py-2">
+                  <span>
+                    <b>{DAYS[m.day]}</b> · {clock(m.starts)}
+                    {m.ends ? ` – ${clock(m.ends)}` : ""} {m.subject && `· ${m.subject}`} {m.note && `· ${m.note}`}
+                  </span>
+                  <form action={deleteMeeting}>
+                    <input type="hidden" name="id" value={m.id} />
+                    <input type="hidden" name="student_id" value={st.id} />
+                    <button className="text-xs text-red-700 underline">Remove</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
         </Box>
 
         <Box title="📊 Add a score">

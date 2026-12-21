@@ -7,10 +7,11 @@ import { signOut } from "@/features/portal/actions";
 // the logo and Logout, a menu down the left with only what ZIVA uses, and a formal panel
 // on the right with the ZIVA heading and tables.
 
-export type PortalView = "details" | "results" | "reports" | "fees" | "notices" | "tasks";
+export type PortalView = "details" | "timetable" | "results" | "reports" | "fees" | "notices" | "tasks";
 
 export const VIEW_TITLES: Record<PortalView, string> = {
   details: "Student Information",
+  timetable: "Lesson Days and Times",
   results: "Statement of Results",
   reports: "Terminal Reports",
   fees: "Fees and Payments",
@@ -39,6 +40,7 @@ export function PortalShell({
     ...(viewer === "student" || base !== "/students/home"
       ? ([
           ["details", "Personal Details"],
+          ["timetable", "Lesson Days"],
           ["results", "Statement of Results"],
           ["reports", "Terminal Reports"],
           ["fees", "Fees"],
