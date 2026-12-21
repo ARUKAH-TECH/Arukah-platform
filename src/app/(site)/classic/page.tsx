@@ -76,11 +76,12 @@ export default async function ClassicPage() {
         </div>
         <Container>
           <div className="relative flex min-h-[460px] flex-col items-center justify-end gap-5 pb-12 pt-16 text-center sm:min-h-[520px]">
-            {/* Logo intro video: plays once, muted, then rests on the logo (its last frame is the poster). */}
+            {/* Logo intro video: muted, replays again and again (owner's choice, 21 Dec 2026). */}
             <video
               src={LOGO_INTRO_VIDEO}
               poster={LOGO_INTRO_POSTER}
               autoPlay
+              loop
               muted
               playsInline
               preload="auto"
