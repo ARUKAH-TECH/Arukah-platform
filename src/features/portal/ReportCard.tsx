@@ -77,7 +77,7 @@ const th: CSSProperties = { ...serif, background: NAVY, color: "#fdf6e3", fontSi
 const td: CSSProperties = { padding: "6px 5px", textAlign: "center", borderBottom: "0.7px solid #c9d8ee", borderRight: "0.7px solid #dbe6f5", fontSize: 12.5 };
 const legend: CSSProperties = { ...serif, position: "absolute", top: -9, left: 10, background: "#f4f8fd", padding: "0 6px", fontSize: 10.5, letterSpacing: 1.6, color: MAROON, textTransform: "uppercase", fontWeight: 700 };
 
-export function ReportCard({ report, student, balance }: { report: Report; student: PortalStudent; balance: number }) {
+export function ReportCard({ report, student, balance, materials = [] }: { report: Report; student: PortalStudent; balance: number; materials?: { item: string; quantity: string }[] }) {
   const rows = (report.subjects ?? []).filter((s) => s.subject);
   const totals = rows.map((s) => (s.class_score ?? 0) + (s.test_score ?? 0));
   const overall = totals.reduce((a, b) => a + b, 0);
@@ -230,6 +230,22 @@ export function ReportCard({ report, student, balance }: { report: Report; stude
           <h4 style={legend}>Class Teacher&apos;s Remarks</h4>
           <p style={{ margin: 0, fontStyle: "italic", fontSize: 13.5, lineHeight: 1.55, borderBottom: "1px dotted #7a8aa3", minHeight: 42 }}>{report.teacher_remark}</p>
         </div>
+
+        {materials.length > 0 && (
+          <div style={{ marginTop: 20, border: `1px solid ${GOLD}`, padding: "10px 12px 8px", position: "relative", background: "rgba(255,255,255,.35)" }}>
+            <h4 style={legend}>Materials Needed</h4>
+            <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6 }}>
+              {materials.map((m, i) => (
+                <span key={i}>
+                  {i > 0 && "  ·  "}
+                  <b style={{ color: NAVY }}>{m.item}</b>
+                  {m.quantity ? ` × ${m.quantity}` : ""}
+                </span>
+              ))}
+            </p>
+            <p style={{ margin: "4px 0 0", fontSize: 10.5, fontStyle: "italic", color: "#5a6b82" }}>Please provide these items for the learner&apos;s lessons.</p>
+          </div>
+        )}
 
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginTop: 14 }}>
           <span>

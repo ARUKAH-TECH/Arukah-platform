@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { currentPerson, db, viewableStudent } from "@/server/portal/core";
-import { billsFor, REPORT_COLUMNS, type Report } from "@/server/portal/data";
+import { billsFor, materialsFor, REPORT_COLUMNS, type Report } from "@/server/portal/data";
 import { ReportCard } from "@/features/portal/ReportCard";
 import { FitToWidth, PrintButton } from "@/features/portal/FitToWidth";
 import { TopBar } from "@/features/portal/TopBar";
@@ -25,6 +25,7 @@ export default async function ReportPage({ params }: PageProps<"/students/report
   const view = await viewableStudent(report.student_id);
   if (!view) notFound();
   const { balance } = await billsFor(view.student.id);
+  const materials = (await materialsFor(view.student.id)).filter((m) => m.status === "needed");
   const back = view.person.kind === "parent" ? `/students/child/${view.student.id}?view=reports` : "/students/home?view=reports";
 
   return (
@@ -36,7 +37,7 @@ export default async function ReportPage({ params }: PageProps<"/students/report
           <PrintButton />
         </div>
         <FitToWidth width={794}>
-          <ReportCard report={report} student={view.student} balance={balance} />
+          <ReportCard report={report} student={view.student} balance={balance} materials={materials} />
         </FitToWidth>
       </div>
     </section>

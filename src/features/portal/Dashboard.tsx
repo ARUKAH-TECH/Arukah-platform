@@ -1,13 +1,13 @@
 import type React from "react";
 import Link from "next/link";
 import { CATEGORIES, cedis, currentAcademicYear, gradeFor, niceDate, type PortalStudent } from "@/server/portal/core";
-import { clock, DAYS, meetingDays, meetingsFor, overview, registrationsFor } from "@/server/portal/data";
+import { clock, DAYS, materialsFor, meetingDays, meetingsFor, overview, registrationsFor } from "@/server/portal/data";
 import { portalPaymentsEnabled } from "@/server/portal/payments";
 import { PayButton } from "@/features/portal/PayButton";
 import { DataTable, InfoTable, PanelHeading, type PortalView } from "@/features/portal/PortalShell";
 
 export function resolveView(wanted: unknown, viewer: "student" | "parent"): PortalView {
-  const ok: string[] = ["details", "timetable", "results", "reports", "fees", "notices", ...(viewer === "student" ? ["tasks"] : [])];
+  const ok: string[] = ["details", "timetable", "materials", "results", "reports", "fees", "notices", ...(viewer === "student" ? ["tasks"] : [])];
   return typeof wanted === "string" && ok.includes(wanted) ? (wanted as PortalView) : "details";
 }
 
@@ -94,6 +94,31 @@ export async function Dashboard({ student, viewer, view }: { student: PortalStud
             m.note || "",
           ])}
         />
+      </>
+    );
+  }
+
+  if (view === "materials") {
+    const mats = await materialsFor(student.id);
+    const needed = mats.filter((m) => m.status === "needed");
+    return (
+      <>
+        <InfoTable rows={[["Name", student.full_name], ["Still needed", String(needed.length)], ["Already provided", String(mats.length - needed.length)]]} />
+        <PanelHeading>Materials the learner needs</PanelHeading>
+        <DataTable
+          head={["No.", "Item", "Quantity", "Status"]}
+          empty="No materials listed yet."
+          rows={mats.map((m, i) => [
+            i + 1,
+            <span key="i">
+              <span className="uppercase">{m.item}</span>
+              {m.note && <span className="block text-[11px] text-[#5a6b82]">{m.note}</span>}
+            </span>,
+            m.quantity || "–",
+            m.status === "needed" ? <b key="s" className="text-[#b45309]">Needed</b> : <span key="s" className="text-emerald-700">Provided ✓</span>,
+          ])}
+        />
+        <p className="mt-2 text-[11px] text-[#5a6b82]">Materials still needed are also printed on the terminal report.</p>
       </>
     );
   }

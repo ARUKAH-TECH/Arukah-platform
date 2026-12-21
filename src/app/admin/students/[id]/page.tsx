@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { requireAdmin } from "@/server/auth";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { CATEGORIES, cedis, currentAcademicYear, db, niceDate, STUDENT_COLUMNS, type PortalStudent } from "@/server/portal/core";
-import { billsFor, clock, DAYS, meetingsFor, registrationsFor, subjectNamesFor, type Course, type Score } from "@/server/portal/data";
+import { billsFor, clock, DAYS, materialsFor, meetingsFor, registrationsFor, subjectNamesFor, type Course, type Score } from "@/server/portal/data";
 import { AddParentForm, ResetCodeButton, UniversityFields } from "@/features/portal/AdminForms";
 import { field } from "@/features/portal/styles";
 import {
@@ -17,6 +17,8 @@ import {
   deleteStudent,
   recordPayment,
   addMeeting,
+  addMaterial,
+  setMaterialStatus,
   deleteMeeting,
   saveRegistrations,
   setStudentStatus,
@@ -59,6 +61,7 @@ export default async function AdminStudentPage({ params }: PageProps<"/admin/stu
   const cat = CATEGORIES[st.category] ?? CATEGORIES.basic;
   const subjectNames = await subjectNamesFor(st);
   const meets = await meetingsFor(id);
+  const mats = await materialsFor(id);
   const parents = ((links ?? []) as unknown as { relationship: string; sp_parents: { id: string; full_name: string; phone: string } | null }[]).filter((l) => l.sp_parents);
   const scores = (scoreRows ?? []) as Score[];
   const today = new Date().toISOString().slice(0, 10);
@@ -186,6 +189,44 @@ export default async function AdminStudentPage({ params }: PageProps<"/admin/stu
               ))}
             </ul>
           )}
+        </Box>
+
+        <Box title={`🎒 Materials needed (${mats.filter((m) => m.status === "needed").length} still needed)`}>
+          <form action={addMaterial} className="grid gap-2 sm:grid-cols-4">
+            <input type="hidden" name="student_id" value={st.id} />
+            <input name="item" required maxLength={160} placeholder="e.g. Mathematical set" className={`${field} sm:col-span-2`} />
+            <input name="quantity" maxLength={40} placeholder="Quantity, e.g. 2" className={field} />
+            <input name="note" maxLength={160} placeholder="Note (optional)" className={field} />
+            <div className="sm:col-span-4">
+              <button className={go}>Add material</button>
+            </div>
+          </form>
+          {mats.length > 0 && (
+            <ul className="mt-3 flex flex-col divide-y divide-black/10 text-sm dark:divide-white/10">
+              {mats.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className={m.status === "provided" ? "text-foreground/50 line-through" : ""}>
+                    <b>{m.item}</b> {m.quantity && `× ${m.quantity}`} {m.note && `· ${m.note}`}
+                  </span>
+                  <span className="flex gap-3">
+                    <form action={setMaterialStatus}>
+                      <input type="hidden" name="id" value={m.id} />
+                      <input type="hidden" name="student_id" value={st.id} />
+                      <input type="hidden" name="status" value={m.status === "needed" ? "provided" : "needed"} />
+                      <button className="text-xs underline">{m.status === "needed" ? "Mark provided" : "Mark needed"}</button>
+                    </form>
+                    <form action={setMaterialStatus}>
+                      <input type="hidden" name="id" value={m.id} />
+                      <input type="hidden" name="student_id" value={st.id} />
+                      <input type="hidden" name="status" value="delete" />
+                      <button className="text-xs text-red-700 underline">Remove</button>
+                    </form>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-xs text-foreground/60">Items still needed are printed on the terminal report, for parents who don&apos;t use the portal.</p>
         </Box>
 
         <Box title="📊 Add a score">

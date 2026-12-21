@@ -496,3 +496,24 @@ export async function deleteMeeting(form: FormData) {
   await db().from("sp_meetings").delete().eq("id", id);
   refresh(studentId);
 }
+
+// ---------- materials needed
+
+export async function addMaterial(form: FormData) {
+  await requireAdmin();
+  const studentId = s(form, "student_id", 40);
+  const item = s(form, "item", 160);
+  if (!ID.test(studentId) || !item) return;
+  await db().from("sp_materials").insert({ student_id: studentId, item, quantity: s(form, "quantity", 40), note: s(form, "note", 160) });
+  refresh(studentId);
+}
+
+export async function setMaterialStatus(form: FormData) {
+  await requireAdmin();
+  const id = s(form, "id", 40);
+  const studentId = s(form, "student_id", 40);
+  if (!ID.test(id)) return;
+  if (s(form, "status") === "delete") await db().from("sp_materials").delete().eq("id", id);
+  else await db().from("sp_materials").update({ status: s(form, "status") === "provided" ? "provided" : "needed" }).eq("id", id);
+  refresh(studentId);
+}

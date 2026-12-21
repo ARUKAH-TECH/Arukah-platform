@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/server/auth";
 import { AdminShell } from "@/features/admin/AdminShell";
 import { db, STUDENT_COLUMNS, type PortalStudent } from "@/server/portal/core";
-import { billsFor, REPORT_COLUMNS, subjectNamesFor, type Report, type ReportSubject } from "@/server/portal/data";
+import { billsFor, materialsFor, REPORT_COLUMNS, subjectNamesFor, type Report, type ReportSubject } from "@/server/portal/data";
 import { field } from "@/features/portal/styles";
 import { deleteReport, saveReport } from "@/features/portal/adminActions";
 import { ReportCard } from "@/features/portal/ReportCard";
@@ -34,6 +34,7 @@ export default async function AdminReportPage({ params, searchParams }: PageProp
   // A few empty rows so more subjects can be added.
   const rows = [...subjects, ...Array.from({ length: 3 }, () => ({ subject: "", class_score: null, test_score: null, remark: "" }))];
   const { balance } = await billsFor(id);
+  const materials = (await materialsFor(id)).filter((m) => m.status === "needed");
   const year = new Date().getFullYear();
 
   return (
@@ -143,7 +144,7 @@ export default async function AdminReportPage({ params, searchParams }: PageProp
           <p className="text-sm text-foreground/60">This is how the learner and parent see it (they can print or save it as a PDF).</p>
           <div className="mt-3">
             <FitToWidth width={794}>
-              <ReportCard report={report} student={st} balance={balance} />
+              <ReportCard report={report} student={st} balance={balance} materials={materials} />
             </FitToWidth>
           </div>
           <form action={deleteReport} className="mt-4">

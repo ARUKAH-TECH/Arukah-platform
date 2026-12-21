@@ -124,3 +124,10 @@ export async function meetingsFor(studentId: string): Promise<Meeting[]> {
 export function meetingDays(m: Meeting[]) {
   return [...new Set(m.map((x) => x.day))].map((d) => DAYS[d].slice(0, 3)).join(", ");
 }
+
+export type Material = { id: string; item: string; quantity: string; note: string; status: "needed" | "provided" };
+
+export async function materialsFor(studentId: string): Promise<Material[]> {
+  const { data } = await db().from("sp_materials").select("id, item, quantity, note, status").eq("student_id", studentId).order("status").order("created_at");
+  return (data ?? []) as Material[];
+}
