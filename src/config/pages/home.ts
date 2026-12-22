@@ -40,7 +40,7 @@ export const homePage: PageDef = {
           label: "Text",
           kind: "textarea",
           max: 300,
-          default: "A website and a church management system, both built for Bethel Inspiration Foundation. We build websites and management systems for churches, schools and businesses.",
+          default: "An online shop for Shirley's Goldware, plus a website and a church management system for Bethel Inspiration Foundation. We build websites and management systems for churches, schools and businesses.",
         },
       ],
     },

@@ -15,6 +15,20 @@ export interface PortfolioItem {
 
 export const PORTFOLIO: PortfolioItem[] = [
   {
+    id: "shirleys-goldware",
+    kind: "Online shop",
+    title: "Shirley's Goldware website",
+    client: "Shirley's Goldware",
+    text: "An elegant online shop for fine ceramics and tableware in Ghana. Customers browse plates, cups, tea sets and dinner sets, fill a cart and send the order to Shirley on WhatsApp, with customised pieces and a gift packaging service.",
+    points: [
+      "Cart that becomes a ready-made WhatsApp order",
+      "Customise and packaging pages, delivery across Ghana",
+      "Designed, built and hosted by ARUKAH TECH",
+    ],
+    image: { src: "/portfolio/shirleys-goldware-website.webp", width: 960, height: 540, alt: "Home page of the Shirley's Goldware website" },
+    link: { href: "https://shirleysgoldware.com", label: "Visit shirleysgoldware.com" },
+  },
+  {
     id: "bethel-website",
     kind: "Website",
     title: "Bethel Inspiration Foundation website",

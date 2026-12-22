@@ -62,14 +62,14 @@ export const techPage: PageDef = {
     {
       title: "Our work section",
       fields: [
-        { key: "projectsTitle", label: "Heading", kind: "text", max: 100, default: "Completed work: a website and a management system" },
+        { key: "projectsTitle", label: "Heading", kind: "text", max: 100, default: "Completed work by ARUKAH TECH" },
         {
           key: "projectsText",
           label: "Text",
           kind: "textarea",
           max: 400,
           default:
-            "Our first completed projects, both for Bethel Inspiration Foundation: their public website and their church management system. School, hospital and fuel station systems are next.",
+            "Websites, an online shop and a management system, built for real clients: Shirley's Goldware and Bethel Inspiration Foundation. School, hospital and fuel station systems are next.",
         },
       ],
     },
