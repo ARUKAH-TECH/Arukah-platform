@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { ProgrammesSection } from "@/features/programmes/ProgrammesSection";
 import { Container } from "@/components/ui/Container";
-import { brands } from "@/config/brands";
 import { ProjectsSection } from "@/features/projects/ProjectsSection";
 import { GallerySection } from "@/features/gallery/GallerySection";
 import { AnnouncementBar } from "@/features/announcements/AnnouncementBar";
@@ -79,7 +78,6 @@ function MovingServices() {
 export default async function TechPage() {
   // Admin-edited text over the original wording (Admin → Page text).
   const t = textReader(await getPageText(techPage));
-  const logo = brands.tech.logo;
 
   return (
     <>
@@ -101,18 +99,21 @@ export default async function TechPage() {
         </Container>
       </div>
 
-      {/* Hero banner */}
-      <section className="relative overflow-hidden bg-[#111111]">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,#4a3a0e_0%,#1c1a14_45%,#0b0b0b_80%)]" />
+      {/* Hero banner: the new ARUKAH-TECH logo (black and gold on white). */}
+      <section id="top" className="relative scroll-mt-20 overflow-hidden border-b-4 border-[#d4a017] bg-[radial-gradient(circle_at_50%_20%,#ffffff_0%,#ffffff_45%,#f6eccd_100%)]">
         <Container>
-          <div className="relative flex min-h-[440px] flex-col items-center justify-end gap-5 pb-12 pt-14 text-center sm:min-h-[500px]">
-            {/* The logo has dark lettering, so it sits on a cream badge with a gold ring. */}
-            <span className="flex h-44 w-44 items-center justify-center rounded-full bg-[radial-gradient(circle,#fffaf0_0%,#f5e6b8_70%)] p-3 shadow-[0_10px_30px_rgba(0,0,0,0.6)] ring-4 ring-[#d4a017] sm:h-52 sm:w-52">
-              <Image src={logo.src} alt={`${TECH_NAME} logo`} width={200} height={200} priority className="h-auto w-full" />
-            </span>
-            <Eyebrow light>{TECH_NAME}</Eyebrow>
-            <h1 className="font-classic max-w-2xl text-4xl font-semibold leading-tight text-white sm:text-6xl">Websites, apps and systems that work</h1>
-            <p className="max-w-xl text-sm leading-6 text-[#f5e6b8] sm:text-base">{t.text("heroTagline")}</p>
+          <div className="relative flex flex-col items-center gap-5 pb-12 pt-8 text-center sm:pt-12">
+            <Image
+              src="/branding/tech/arukah-tech-logo-full.webp"
+              alt={`${TECH_NAME} logo: Innovative Solutions for a Smarter Tomorrow`}
+              width={1536}
+              height={1024}
+              priority
+              sizes="(min-width: 768px) 640px, 100vw"
+              className="h-auto w-full max-w-2xl"
+            />
+            <h1 className="font-classic max-w-2xl text-4xl font-semibold leading-tight text-[#111111] sm:text-6xl">Websites, apps and systems that work</h1>
+            <p className="max-w-xl text-sm leading-6 text-[#3d3a33] sm:text-base">{t.text("heroTagline")}</p>
             <div className="flex flex-wrap justify-center gap-3">
               <a href="#services" className={shopButtonGold}>
                 See our services
@@ -121,7 +122,7 @@ export default async function TechPage() {
                 href={techWhatsApp("Hello ARUKAH TECH, I would like a quote. Here is what I need: ")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center rounded-full border border-[#f5e6b8] px-6 py-3 text-sm font-semibold tracking-wide text-[#f5e6b8] hover:bg-white/10"
+                className="inline-flex items-center justify-center rounded-full bg-[#111111] px-6 py-3 text-sm font-semibold tracking-wide text-[#f3c64b] hover:bg-black"
               >
                 Get a quote
               </a>
