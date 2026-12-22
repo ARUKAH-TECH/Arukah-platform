@@ -19,7 +19,7 @@ export const brands: Record<BrandId, Brand> = {
   tech: {
     id: "tech",
     name: "ARUKAH TECH",
-    logo: { src: "/branding/tech/arukah-tech-logo-transparent.png", width: 1080, height: 1080 },
+    logo: { src: "/branding/tech/arukah-tech-emblem.png", width: 800, height: 800 },
   },
   footwear: {
     id: "footwear",
