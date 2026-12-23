@@ -22,6 +22,7 @@ export const TECH_SERVICES: { icon: string; title: string; text: string }[] = [
   { icon: "📊", title: "Business management systems", text: "Sales, stock, staff and daily reports for your business." },
   { icon: "📱", title: "Web and phone apps", text: "Apps that install on any phone and work even on old phones." },
   { icon: "🛠️", title: "Fix or improve my website", text: "Repairs, new pages, faster loading and updates." },
+  { icon: "🖨️", title: "Printing works", text: "All kinds of printing: banners, stickers, flyers, posters and car branding, designed and printed for you." },
 ];
 
 /** Words that move across the top of /tech. */
@@ -34,4 +35,6 @@ export const TECH_MOVING_ITEMS = [
   "Web and phone apps",
   "Mobile Money payments",
   "Website repairs",
+  "Banners and stickers",
+  "Car branding",
 ];
