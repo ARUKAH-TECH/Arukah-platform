@@ -58,7 +58,7 @@ export default async function ClassicPage() {
             <span className="text-[#d4a017]" aria-hidden="true">◆</span>
             <span>Pay with MoMo, card or on delivery</span>
             <span className="text-[#d4a017]" aria-hidden="true">◆</span>
-            <a href="tel:+233597573842" className="text-[#f3c64b] underline-offset-2 hover:underline">Call 059 757 3842</a>
+            <a href="tel:+233595348667" className="text-[#f3c64b] underline-offset-2 hover:underline">Call 059 534 8667</a>
           </p>
         </Container>
       </div>
@@ -133,7 +133,7 @@ export default async function ClassicPage() {
                   <Link href={`/classic/p/${g.id}`} className={`${shopButtonGold} self-center sm:self-start`}>
                     Or order and pay online
                   </Link>
-                  <p className="text-center text-[11px] text-[#f5e6b8]/70 sm:text-left">Delivered anywhere in Ghana. Call or WhatsApp 059 757 3842.</p>
+                  <p className="text-center text-[11px] text-[#f5e6b8]/70 sm:text-left">Delivered anywhere in Ghana. Call or WhatsApp 059 534 8667.</p>
                 </div>
               </div>
             ))}
