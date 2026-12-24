@@ -1,10 +1,10 @@
 // ARUKAH TECH page settings: contact number and services.
-// The owner chose to show 059 757 3842 on /tech (Dec 2026), the same number as ARUKAH CLASSIC.
+// ZIVARUKAH VENTURES business line (MTN merchant, WhatsApp + calls), from 24 Dec 2026. Same number as ARUKAH CLASSIC.
 
 export const TECH_NAME = "ARUKAH TECH";
-export const TECH_PHONE_DISPLAY = "059 757 3842";
-export const TECH_PHONE_TEL = "tel:+233597573842";
-const TECH_WHATSAPP = "https://wa.me/233597573842";
+export const TECH_PHONE_DISPLAY = "059 534 8667";
+export const TECH_PHONE_TEL = "tel:+233595348667";
+const TECH_WHATSAPP = "https://wa.me/233595348667";
 
 /** A WhatsApp chat with ARUKAH TECH, with the message already started. */
 export function techWhatsApp(text: string) {

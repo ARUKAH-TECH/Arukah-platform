@@ -45,7 +45,7 @@ const TECH_FAQ = [
 export const revalidate = 60;
 
 const DESCRIPTION =
-  "ARUKAH TECH builds websites, online shops, apps and management systems for churches, schools and businesses in Ghana. Ask for a price on WhatsApp or call 059 757 3842.";
+  "ARUKAH TECH builds websites, online shops, apps and management systems for churches, schools and businesses in Ghana. Ask for a price on WhatsApp or call 059 534 8667.";
 
 export const metadata: Metadata = {
   title: { absolute: "Websites, Apps & Management Systems in Ghana | ARUKAH TECH" },

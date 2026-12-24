@@ -74,9 +74,9 @@ export interface ShopPhoto {
 }
 
 // ARUKAH CLASSIC shop contact (owner asked for it on the shop, 17 Dec 2026).
-export const CLASSIC_PHONE_DISPLAY = "059 757 3842";
-export const CLASSIC_PHONE_TEL = "tel:+233597573842";
-export const CLASSIC_WHATSAPP = "https://wa.me/233597573842";
+export const CLASSIC_PHONE_DISPLAY = "059 534 8667";
+export const CLASSIC_PHONE_TEL = "tel:+233595348667";
+export const CLASSIC_WHATSAPP = "https://wa.me/233595348667";
 
 /** Opens a WhatsApp chat with the ARUKAH CLASSIC number, message started. */
 export function classicWhatsApp(text: string) {
