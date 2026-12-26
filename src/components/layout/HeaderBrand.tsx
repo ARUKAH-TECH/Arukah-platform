@@ -48,7 +48,7 @@ function Tree() {
 
 function Lights() {
   return (
-    <svg viewBox="0 0 180 12" preserveAspectRatio="none" className="mt-0.5 h-3 w-full" aria-hidden="true">
+    <svg viewBox="0 0 180 15" preserveAspectRatio="none" className="mt-0.5 h-3.5 w-0 min-w-full overflow-visible" aria-hidden="true">
       <path d="M0 2 Q 22.5 9 45 2 T 90 2 T 135 2 T 180 2" fill="none" stroke="#14532d" strokeWidth="1" />
       {BULBS.map((c, i) => {
         const x = 10 + i * 20;
@@ -81,7 +81,7 @@ export function HeaderBrand() {
         @media (prefers-reduced-motion: reduce) { .zvb-bulb, .zvb-star { animation: none } }
       `}</style>
       {season === "christmas" && <Tree />}
-      <span className="flex flex-col leading-none">
+      <span className="inline-flex w-max flex-col leading-none">
         <span className="bg-gradient-to-r from-[#b91c1c] via-[#b8860b] to-[#15803d] bg-clip-text text-lg font-extrabold tracking-tight text-transparent dark:from-[#f87171] dark:via-[#f2b705] dark:to-[#4ade80]">
           ZIVARUKAH
         </span>
