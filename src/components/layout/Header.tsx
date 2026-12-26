@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { mainNav, businessNav } from "@/config/nav";
 import { brands } from "@/config/brands";
+import { HeaderBrand } from "@/components/layout/HeaderBrand";
 
 export function Header() {
   const logo = brands.arukah.logo;
@@ -17,7 +18,7 @@ export function Header() {
             height={36}
             className="h-9 w-9 object-contain"
           />
-          <span className="text-lg font-bold tracking-tight">ZIVARUKAH</span>
+          <HeaderBrand />
         </Link>
 
         <div className="flex items-center gap-3 md:gap-6">
