@@ -2,12 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { mainNav, businessNav } from "@/config/nav";
-import { brands } from "@/config/brands";
+import { ZIVARUKAH_ICON } from "@/config/brands";
 import { CONTACT_DISPLAY, WHATSAPP_URL } from "@/config/forms";
 import { SocialLinks } from "@/components/ui/SocialLinks";
 
 export function Footer() {
-  const logo = brands.arukah.logo;
+  const logo = ZIVARUKAH_ICON;
   const year = new Date().getFullYear();
 
   return (

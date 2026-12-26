@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { mainNav, businessNav } from "@/config/nav";
-import { brands } from "@/config/brands";
+import { ZIVARUKAH_ICON } from "@/config/brands";
 import { HeaderBrand } from "@/components/layout/HeaderBrand";
 
 export function Header() {
-  const logo = brands.arukah.logo;
+  const logo = ZIVARUKAH_ICON;
 
   return (
     <header className="sticky top-0 z-40 border-b border-black/10 bg-white/90 backdrop-blur dark:border-white/10 dark:bg-black/90">

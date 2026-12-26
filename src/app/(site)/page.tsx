@@ -7,7 +7,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { BusinessCard } from "@/components/ui/BusinessCard";
 import { Button } from "@/components/ui/Button";
 import { SocialLinks } from "@/components/ui/SocialLinks";
-import { brands } from "@/config/brands";
+import { brands, ZIVARUKAH_ICON } from "@/config/brands";
 import { ProjectsSection } from "@/features/projects/ProjectsSection";
 import { GallerySection } from "@/features/gallery/GallerySection";
 import { QuoteOfTheDay } from "@/features/quote/QuoteOfTheDay";
@@ -162,8 +162,8 @@ export default async function Home() {
               href="/literacy"
               logo={{ src: "/branding/ziva-literacy/logo.webp", width: 128, height: 128 }}
             />
-            <BusinessCard brand="books" name="ZIVARUKAH BOOKS" description={t.text("booksCard")} href="/books" logo={brands.arukah.logo} />
-            <BusinessCard brand="books" name="Online programmes" description="Classes, trainings and ministry programmes on Zoom and Google Meet. Register for your code." href="/programmes" logo={brands.arukah.logo} />
+            <BusinessCard brand="books" name="ZIVARUKAH BOOKS" description={t.text("booksCard")} href="/books" logo={ZIVARUKAH_ICON} />
+            <BusinessCard brand="books" name="Online programmes" description="Classes, trainings and ministry programmes on Zoom and Google Meet. Register for your code." href="/programmes" logo={ZIVARUKAH_ICON} />
           </div>
         </Container>
       </section>

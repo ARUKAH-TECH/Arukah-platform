@@ -1,13 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { brands } from "@/config/brands";
+import { ZIVARUKAH_ICON } from "@/config/brands";
 import { AdminNav } from "@/features/admin/AdminNav";
 import { signOut } from "@/features/admin/actions";
 
 
 // Rendered only by pages that have already passed requireAdmin().
 export function AdminShell({ email, children }: { email: string; children: React.ReactNode }) {
-  const logo = brands.arukah.logo;
+  const logo = ZIVARUKAH_ICON;
   return (
     <>
       <header className="sticky top-0 z-40 border-b-[3px] border-[var(--admin-gold)] bg-gradient-to-r from-[var(--admin-navy)] to-[var(--admin-blue)] text-white shadow-sm">
