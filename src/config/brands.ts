@@ -42,3 +42,6 @@ export const brands: Record<BrandId, Brand> = {
     },
   },
 };
+
+/** The Z and shopping bag from the ZIVARUKAH VENTURES logo (owner, 26 Dec 2026), for small spaces: header, footer, admin. */
+export const ZIVARUKAH_ICON = { src: "/branding/arukah/zivarukah-emblem.png", width: 512, height: 512 };
