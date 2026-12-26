@@ -90,7 +90,7 @@ export function SignInForm() {
       </button>
       <p className="text-center text-xs text-[#5a6b82]">
         Forgot your code?{" "}
-        <a href="https://wa.me/ShepherdJusticeSarpongOduro?text=Hello%20ZIVA%2C%20I%20need%20my%20Students%20Portal%20code." target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0b4f9c] underline">
+        <a href="https://wa.me/233595348667?text=Hello%20ZIVA%2C%20I%20need%20my%20Students%20Portal%20code." target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0b4f9c] underline">
           Ask on WhatsApp
         </a>
       </p>

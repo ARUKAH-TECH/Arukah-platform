@@ -235,7 +235,7 @@ export const socialPage: PageDef = {
             "https://www.facebook.com/sarpong.justice.7792",
             "https://www.youtube.com/@REPENTTV24",
             "https://www.tiktok.com/@shepherdjusticesarpong",
-            "https://wa.me/ShepherdJusticeSarpongOduro",
+            "https://wa.me/233595348667",
           ],
         },
         {
