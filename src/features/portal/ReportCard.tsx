@@ -114,7 +114,7 @@ export function ReportCard({ report, student, balance, materials = [] }: { repor
           <h1 style={{ ...serif, fontWeight: 700, color: NAVY, fontSize: 27, letterSpacing: 3, margin: "8px 0 0" }}>ZIVA ONLINE &amp; SPECIAL CLASSES</h1>
           <p style={{ ...serif, fontSize: 11.5, letterSpacing: 2.5, color: "#4a4033", margin: "2px 0" }}>A BRANCH OF ZIVARUKAH VENTURES</p>
           <Ribbon />
-          <p style={{ fontSize: 11, color: "#5b5145", marginTop: 3 }}>Ashanti Region, Ghana · zivarukah.com · WhatsApp @ShepherdJusticeSarpongOduro</p>
+          <p style={{ fontSize: 11, color: "#5b5145", marginTop: 3 }}>Ashanti Region, Ghana · zivarukah.com · WhatsApp 059 534 8667</p>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, margin: "10px 0 8px" }}>

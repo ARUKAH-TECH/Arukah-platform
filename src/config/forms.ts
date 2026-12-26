@@ -7,12 +7,15 @@
 // 20261023200000_forms_off.sql).
 export const ONLINE_FORMS_ENABLED = false;
 
-// Contact is by WhatsApp username only — the founder's personal phone number
-// is deliberately not published anywhere on the site (Oct 2026).
-export const WHATSAPP_USERNAME = "ShepherdJusticeSarpongOduro";
-export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_USERNAME}`;
+// Contact is the ZIVARUKAH VENTURES business line (MTN merchant, WhatsApp
+// Business + calls) from 26 Dec 2026. The founder's personal number is still
+// never published. WhatsApp username @Zivarukahventures is reserved but not
+// usable yet, so links go to the number.
+export const BUSINESS_PHONE_DISPLAY = "059 534 8667";
+export const BUSINESS_PHONE_TEL = "tel:+233595348667";
+export const WHATSAPP_URL = "https://wa.me/233595348667";
 /** How the contact is written on pages, PDFs and photo stamps. */
-export const CONTACT_DISPLAY = `WhatsApp @${WHATSAPP_USERNAME}`;
+export const CONTACT_DISPLAY = `WhatsApp ${BUSINESS_PHONE_DISPLAY}`;
 export const FORMS_OFF_MESSAGE = `Online forms are closed. Please message us on ${CONTACT_DISPLAY}.`;
 
 export function whatsappLink(text: string) {

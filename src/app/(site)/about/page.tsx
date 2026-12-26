@@ -148,7 +148,7 @@ export default async function AboutPage() {
                 <Link href="/contact" className="font-semibold underline">
                   Contact page
                 </Link>{" "}
-                · WhatsApp @ShepherdJusticeSarpongOduro
+                · WhatsApp 059 534 8667
               </dd>
             </div>
           </dl>

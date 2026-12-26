@@ -73,7 +73,7 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
         <p className="mt-3 text-sm">
           Built by <strong className="text-foreground/80">ARUKAH TECH</strong> ·{" "}
           <a
-            href="https://wa.me/ShepherdJusticeSarpongOduro"
+            href="https://wa.me/233595348667"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 font-semibold text-white"

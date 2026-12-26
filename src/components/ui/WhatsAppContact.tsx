@@ -1,6 +1,6 @@
-import { WHATSAPP_USERNAME, whatsappLink } from "@/config/forms";
+import { BUSINESS_PHONE_DISPLAY, whatsappLink } from "@/config/forms";
 
-/** Used instead of a form: opens a WhatsApp chat (by username) with a ready message. */
+/** Used instead of a form: opens a WhatsApp chat with the business line and a ready message. */
 export function WhatsAppContact({
   message,
   label = "Message us on WhatsApp",
@@ -26,7 +26,7 @@ export function WhatsAppContact({
         </a>
       </div>
       <p className={`mt-3 text-sm ${muted}`}>
-        WhatsApp: <strong>@{WHATSAPP_USERNAME}</strong>
+        WhatsApp: <strong>{BUSINESS_PHONE_DISPLAY}</strong>
       </p>
       {note && <p className={`mt-4 text-sm leading-6 ${muted}`}>{note}</p>}
     </div>
