@@ -41,8 +41,8 @@ export function AcceptanceLetter({ school, url }: { school: QuizSchool; url: str
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
           <thead>
             <tr style={{ color: NAVY }}>
-              <th style={{ ...cell, width: 110 }}>Role</th>
-              <th style={cell}>Learner</th>
+              <th style={{ ...cell, width: 110 }}>Team</th>
+              <th style={cell}>Full name</th>
               <th style={{ ...cell, width: 90 }}>Class</th>
             </tr>
           </thead>

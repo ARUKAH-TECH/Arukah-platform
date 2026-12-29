@@ -81,7 +81,7 @@ export function RegisterForm({ link, towns }: { link: string; towns: string[] })
 
       <section className={card}>
         <h2 className="font-bold text-[#0b1f5c]">3. Your learners</h2>
-        <p className="text-sm text-black/70">Two learners do the design task and one does the computing task. All three answer the quiz questions.</p>
+        <p className="text-sm text-black/70">Three learners take part as a team in the questions and the practical tasks. The reserve steps in if one of them cannot come.</p>
         {QUIZ_ROLES.map((role, i) => (
           <fieldset key={role} className="grid grid-cols-[1fr_7rem] gap-2">
             <legend className="text-sm font-semibold">{role}</legend>

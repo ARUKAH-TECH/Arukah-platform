@@ -42,7 +42,7 @@ export async function registerSchool(form: FormData): Promise<RegisterResult> {
     if (l.name.length < 3) return { error: `Please type the learner's full name for "${l.role}".` };
     if (!["JHS 1", "JHS 2", "JHS 3"].includes(l.class_level)) return { error: `Please choose the class for "${l.role}".` };
   }
-  if (new Set(learners.map((l) => l.name.toLowerCase())).size < learners.length) return { error: "Each learner can have only one role. Please check the names." };
+  if (new Set(learners.map((l) => l.name.toLowerCase())).size < learners.length) return { error: "The same learner is entered twice. Please check the names." };
   if (form.get("consent") !== "yes") return { error: "Please confirm that each parent or guardian has given written consent." };
 
   // A simple brake against robots: far more than a real hour of registrations.
