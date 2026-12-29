@@ -59,7 +59,7 @@ export function AcceptanceLetter({ school, url }: { school: QuizSchool; url: str
         <p style={{ margin: "12px 0 0" }}>
           <b>Accompanying teacher:</b> {school.teacher_name}, {school.teacher_phone}
         </p>
-        <p style={{ margin: "10px 0 0" }}>We confirm that written consent has been obtained from the parent or guardian of each learner, including for photos and videos.</p>
+        <p style={{ margin: "10px 0 0" }}>We confirm that written consent has been obtained from the parent or guardian of each learner, including for event photos and videos, and for a photo medal if our team wins.</p>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 16 }}>
           <div>
             <p style={{ margin: "0 0 18px" }}>

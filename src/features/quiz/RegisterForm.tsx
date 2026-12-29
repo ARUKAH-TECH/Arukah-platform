@@ -98,7 +98,7 @@ export function RegisterForm({ link, towns }: { link: string; towns: string[] })
         ))}
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="consent" value="yes" required className="mt-0.5 h-5 w-5 shrink-0" />
-          <span>We have written consent from each learner&apos;s parent or guardian, including for photos and videos.</span>
+          <span>We have written consent from each learner&apos;s parent or guardian, including for event photos and videos, and for a photo medal if our team wins.</span>
         </label>
       </section>
 
