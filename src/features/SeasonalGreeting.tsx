@@ -40,7 +40,7 @@ export function SeasonalGreeting() {
   const [motion, setMotion] = useState(false);
 
   // No greeting in the examination room, in printouts of API routes, or on the result slip.
-  const blocked = /^\/zec\/exam\/|^\/api\/|^\/q\//.test(path);
+  const blocked = /^\/zec\/exam\/|^\/api\/|^\/q\/|^\/quiz\//.test(path);
 
   useEffect(() => {
     const s = seasonNow();

@@ -22,6 +22,7 @@ export const ADMIN_AREAS: AdminArea[] = [
       sections: [
         { title: "Open ZEC", description: "Codes, examinations, marking and results. Everything else is in the ZEC \"More\" menu.", href: "/admin/zec" },
         { title: "Teacher submissions", description: "Papers and marking schemes from teachers, waiting for your review.", href: "/admin/zec/submissions" },
+        { title: "Schools quiz", description: "Inter-schools quiz: private link, registered schools and signed acceptance letters.", href: "/admin/quiz" },
       ],
     },
     {
