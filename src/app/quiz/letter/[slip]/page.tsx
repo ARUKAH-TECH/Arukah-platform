@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getQuizSchoolBySlip } from "@/server/quiz";
 import { AcceptanceLetter } from "@/features/quiz/AcceptanceLetter";
 import { FitToWidth, PrintButton } from "@/features/portal/FitToWidth";
-import { QUIZ_PHONE, QUIZ_WHATSAPP, quizNumber } from "@/features/quiz/shared";
+import { kindOf, QUIZ_PHONE, QUIZ_WHATSAPP, quizNumber } from "@/features/quiz/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +11,12 @@ const PRINT_CSS = `@media print { @page { size: A4; margin: 0; } html, body { ma
 
 export default async function QuizLetterPage({ params }: PageProps<"/quiz/letter/[slip]">) {
   const { slip } = await params;
-  const school = await getQuizSchoolBySlip(slip);
-  if (!school) notFound();
+  const found = await getQuizSchoolBySlip(slip);
+  if (!found) notFound();
+  const { school, event } = found;
+  const head = kindOf(event.kind).head;
   const site = (process.env.SITE_URL || "https://zivarukah.com").replace(/\/+$/, "");
-  const number = quizNumber(school.seq);
+  const number = quizNumber(event.code, school.event_no);
   const message = `Hello, this is the signed acceptance letter of ${school.school_name}, ${school.town} (${number}).`;
 
   return (
@@ -28,7 +30,7 @@ export default async function QuizLetterPage({ params }: PageProps<"/quiz/letter
         {!school.letter_received_at && (
           <ol className="mt-2 list-decimal pl-6">
             <li>Print this letter, or save it as a PDF and print it elsewhere.</li>
-            <li>The headteacher signs and stamps it.</li>
+            <li>{head}: sign and stamp it.</li>
             <li>Send a clear photo on WhatsApp to {QUIZ_PHONE}, or give us the printed letter.</li>
           </ol>
         )}
@@ -45,7 +47,7 @@ export default async function QuizLetterPage({ params }: PageProps<"/quiz/letter
       </div>
       <div className="quiz-sheet">
         <FitToWidth width={794}>
-          <AcceptanceLetter school={school} url={`${site}/quiz/letter/${school.slip_token}`} />
+          <AcceptanceLetter school={school} event={event} url={`${site}/quiz/letter/${school.slip_token}`} />
         </FitToWidth>
       </div>
     </div>

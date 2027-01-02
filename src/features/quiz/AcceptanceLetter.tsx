@@ -1,13 +1,12 @@
 import type { CSSProperties } from "react";
 import { qrMatrix } from "@/features/quiz/qr";
-import { QUIZ_NAME, quizDate, quizNumber } from "@/features/quiz/shared";
-import type { QuizSchool } from "@/server/quiz";
+import { consentText, kindOf, quizDate, quizNumber } from "@/features/quiz/shared";
+import type { QuizEvent, QuizSchool } from "@/server/quiz";
 
 // The acceptance letter a head prints, signs and stamps. Always one A4 page (794 x 1123 px)
 // on the ZIVARUKAH VENTURES letterhead, black on white in light and dark mode.
 
 const NAVY = "#0b1f5c";
-const cell: CSSProperties = { border: "1px solid #333", padding: "5px 8px", textAlign: "left" };
 const line: CSSProperties = { borderBottom: "1px solid #333", display: "inline-block" };
 
 function Qr({ text }: { text: string }) {
@@ -21,7 +20,10 @@ function Qr({ text }: { text: string }) {
   );
 }
 
-export function AcceptanceLetter({ school, url }: { school: QuizSchool; url: string }) {
+export function AcceptanceLetter({ school, event, url }: { school: QuizSchool; event: QuizEvent; url: string }) {
+  const k = kindOf(event.kind);
+  // Bigger teams get tighter rows, so that the letter always stays on one page.
+  const cell: CSSProperties = { border: "1px solid #333", padding: school.learners.length > 5 ? "1px 8px" : "5px 8px", textAlign: "left" };
   return (
     <div style={{ position: "relative", width: 794, height: 1122, overflow: "hidden", background: "#fff", color: "#111", fontFamily: "Arial, Helvetica, sans-serif", fontSize: 14.5, lineHeight: 1.45 }}>
       {/* A plain image, not a CSS background: browsers leave backgrounds out when printing. */}
@@ -29,21 +31,21 @@ export function AcceptanceLetter({ school, url }: { school: QuizSchool; url: str
       <img src="/branding/arukah/zivarukah-letterhead.jpg" alt="ZIVARUKAH VENTURES letterhead" width={794} height={1122} style={{ position: "absolute", inset: 0, width: 794, height: 1122, maxWidth: "none" }} />
       <div style={{ position: "absolute", left: 78, right: 78, top: 330 }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <b>No: {quizNumber(school.seq)}</b>
+          <b>No: {quizNumber(event.code, school.event_no)}</b>
           <span>Registered online: {quizDate(school.created_at)}</span>
         </div>
-        <h1 style={{ margin: "10px 0 2px", textAlign: "center", fontSize: 20, fontWeight: 700, color: NAVY }}>SCHOOL ACCEPTANCE LETTER</h1>
-        <p style={{ margin: 0, textAlign: "center", fontWeight: 700 }}>{QUIZ_NAME}</p>
+        <h1 style={{ margin: "10px 0 2px", textAlign: "center", fontSize: 20, fontWeight: 700, color: NAVY }}>{k.org.toUpperCase()} ACCEPTANCE LETTER</h1>
+        <p style={{ margin: 0, textAlign: "center", fontWeight: 700 }}>{event.name}</p>
         <p style={{ margin: "12px 0" }}>
           <b>{school.school_name}</b>, {school.town}
-          {school.landmark ? ` (${school.landmark})` : ""}, accepts the invitation of ZIVARUKAH VENTURES to take part in this event. These learners will represent our school:
+          {school.landmark ? ` (${school.landmark})` : ""}, accepts the invitation of ZIVARUKAH VENTURES to take part in this event. These {k.people} will represent our {k.org.toLowerCase()}:
         </p>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
           <thead>
             <tr style={{ color: NAVY }}>
               <th style={{ ...cell, width: 110 }}>Team</th>
               <th style={cell}>Full name</th>
-              <th style={{ ...cell, width: 90 }}>Class</th>
+              <th style={{ ...cell, width: 150 }}>{k.org === "School" ? "Class" : "Age group"}</th>
             </tr>
           </thead>
           <tbody>
@@ -57,13 +59,13 @@ export function AcceptanceLetter({ school, url }: { school: QuizSchool; url: str
           </tbody>
         </table>
         <p style={{ margin: "12px 0 0" }}>
-          <b>Accompanying teacher:</b> {school.teacher_name}, {school.teacher_phone}
+          <b>{k.teacher}:</b> {school.teacher_name}, {school.teacher_phone}
         </p>
-        <p style={{ margin: "10px 0 0" }}>We confirm that written consent has been obtained from the parent or guardian of each learner, including for event photos and videos, and for a photo medal if our team wins.</p>
+        <p style={{ margin: "10px 0 0" }}>We confirm that we have {consentText(event)}</p>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 16 }}>
           <div>
             <p style={{ margin: "0 0 18px" }}>
-              <b>Headteacher:</b> {school.head_name}, {school.head_phone}
+              <b>{k.head}:</b> {school.head_name}, {school.head_phone}
             </p>
             <p style={{ margin: "0 0 18px" }}>
               Signature and stamp: <span style={{ ...line, width: 240 }} />

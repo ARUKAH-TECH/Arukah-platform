@@ -3,12 +3,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { registerSchool } from "@/features/quiz/actions";
-import { QUIZ_ROLES } from "@/features/quiz/shared";
+import { consentText, kindOf, rolesOf } from "@/features/quiz/shared";
 
 const box = "mt-1 w-full rounded-lg border border-black/25 bg-white px-3 py-2.5 text-base text-black";
 const card = "flex flex-col gap-3 rounded-2xl border border-black/10 bg-white p-4";
 
-export function RegisterForm({ link, towns }: { link: string; towns: string[] }) {
+type FormEvent = { kind: string; link: string; towns: string[]; groups: string[]; team_size: number; reserves: number; photo_medal: boolean };
+
+export function RegisterForm({ event }: { event: FormEvent }) {
+  const k = kindOf(event.kind);
+  const org = k.org.toLowerCase();
+  const groupWord = k.org === "School" ? "Class" : "Age group";
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,27 +35,31 @@ export function RegisterForm({ link, towns }: { link: string; towns: string[] })
         setBusy(false);
       }}
     >
-      <input type="hidden" name="link" value={link} />
+      <input type="hidden" name="link" value={event.link} />
       <div className="hidden" aria-hidden="true">
         <input name="website" tabIndex={-1} autoComplete="off" />
       </div>
 
       <section className={card}>
-        <h2 className="font-bold text-[#0b1f5c]">1. Your school</h2>
+        <h2 className="font-bold text-[#0b1f5c]">1. Your {org}</h2>
         <label className="text-sm font-semibold">
           Town
-          <select name="town" required defaultValue="" className={box}>
-            <option value="" disabled>
-              Choose your town
-            </option>
-            {towns.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
+          {event.towns.length ? (
+            <select name="town" required defaultValue="" className={box}>
+              <option value="" disabled>
+                Choose your town
+              </option>
+              {event.towns.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          ) : (
+            <input name="town" required minLength={2} maxLength={60} className={box} />
+          )}
         </label>
-        <p className="text-sm text-black/70">If your town is not on the list, this year&apos;s event does not cover it.</p>
+        {event.towns.length > 0 && <p className="text-sm text-black/70">If your town is not on the list, this event does not cover it.</p>}
         <label className="text-sm font-semibold">
-          Full name of school
+          Full name of {org}
           <input name="school_name" required minLength={3} maxLength={120} className={box} />
         </label>
         <label className="text-sm font-semibold">
@@ -60,45 +69,50 @@ export function RegisterForm({ link, towns }: { link: string; towns: string[] })
       </section>
 
       <section className={card}>
-        <h2 className="font-bold text-[#0b1f5c]">2. Headteacher and teacher</h2>
+        <h2 className="font-bold text-[#0b1f5c]">2. Leaders</h2>
         <label className="text-sm font-semibold">
-          Headteacher&apos;s full name
+          {k.head}: full name
           <input name="head_name" required minLength={3} maxLength={100} className={box} />
         </label>
         <label className="text-sm font-semibold">
-          Headteacher&apos;s phone
+          {k.head}: phone
           <input name="head_phone" type="tel" required maxLength={20} className={box} />
         </label>
         <label className="text-sm font-semibold">
-          Accompanying teacher&apos;s full name
+          {k.teacher}: full name
           <input name="teacher_name" required minLength={3} maxLength={100} className={box} />
         </label>
         <label className="text-sm font-semibold">
-          Accompanying teacher&apos;s phone
+          {k.teacher}: phone
           <input name="teacher_phone" type="tel" required maxLength={20} className={box} />
         </label>
       </section>
 
       <section className={card}>
-        <h2 className="font-bold text-[#0b1f5c]">3. Your learners</h2>
-        <p className="text-sm text-black/70">Three learners take part as a team in the questions and the practical tasks. The reserve steps in if one of them cannot come.</p>
-        {QUIZ_ROLES.map((role, i) => (
-          <fieldset key={role} className="grid grid-cols-[1fr_7rem] gap-2">
+        <h2 className="font-bold text-[#0b1f5c]">3. Your team</h2>
+        <p className="text-sm text-black/70">
+          {event.team_size === 1 ? `One ${k.person.toLowerCase()} takes part.` : `${event.team_size} ${k.people} take part as a team.`}
+          {event.reserves > 0 && " A reserve steps in if someone cannot come."}
+        </p>
+        {rolesOf(event).map((role, i) => (
+          <fieldset key={role} className={`grid gap-2 ${event.groups.length ? "grid-cols-[1fr_8rem]" : ""}`}>
             <legend className="text-sm font-semibold">{role}</legend>
             <input name={`learner_${i}`} required minLength={3} maxLength={100} placeholder="Full name" aria-label={`${role}: full name`} className={box} />
-            <select name={`class_${i}`} required defaultValue="" aria-label={`${role}: class`} className={box}>
-              <option value="" disabled>
-                Class
-              </option>
-              <option>JHS 1</option>
-              <option>JHS 2</option>
-              <option>JHS 3</option>
-            </select>
+            {event.groups.length > 0 && (
+              <select name={`class_${i}`} required defaultValue="" aria-label={`${role}: ${groupWord.toLowerCase()}`} className={box}>
+                <option value="" disabled>
+                  {groupWord}
+                </option>
+                {event.groups.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
+            )}
           </fieldset>
         ))}
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="consent" value="yes" required className="mt-0.5 h-5 w-5 shrink-0" />
-          <span>We have written consent from each learner&apos;s parent or guardian, including for event photos and videos, and for a photo medal if our team wins.</span>
+          <span>We have {consentText(event)}</span>
         </label>
       </section>
 
@@ -109,7 +123,7 @@ export function RegisterForm({ link, towns }: { link: string; towns: string[] })
         </p>
       )}
       <button disabled={busy} className="rounded-full bg-[#0b1f5c] px-6 py-3.5 font-bold text-white disabled:opacity-60">
-        {busy ? "Registering…" : "Register our school"}
+        {busy ? "Registering…" : `Register our ${org}`}
       </button>
     </form>
   );
