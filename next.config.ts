@@ -29,11 +29,12 @@ const nextConfig: NextConfig = {
   // Bible text is read from disk only while building; the live site fetches it
   // from its own static files. Never copy it into server functions (Vercel
   // stores every function of every deployment: "Function Storage").
-  // The ZIVA logo is drawn into ZEC result slips and reports.
+  // The ZEC logo is drawn into ZEC result slips and reports.
   outputFileTracingIncludes: {
-    "/zec/results/[id]/slip": ["./public/branding/ziva/ziva-logo.jpg"],
-    "/zec/results/[id]/paper": ["./public/branding/ziva/ziva-logo.jpg"],
-    "/api/zec/export": ["./public/branding/ziva/ziva-logo.jpg"],
+    "/zec/results/[id]/slip": ["./public/branding/zec/zec-logo.png"],
+    "/zec/results/[id]/paper": ["./public/branding/zec/zec-logo.png"],
+    "/api/zec/export": ["./public/branding/zec/zec-logo.png"],
+    "/api/zec/certificate": ["./public/branding/zec/zec-logo.png"],
   },
   outputFileTracingExcludes: {
     "/**": ["./public/bible-versions/**/*"],

@@ -5,7 +5,7 @@ import { GhanaClock } from "@/features/zec/GhanaClock";
 import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { brands } from "@/config/brands";
+import { zecIcon } from "@/config/brands";
 import { ZecAppSetup } from "@/features/zec/ZecApp";
 
 export const metadata: Metadata = {
@@ -34,7 +34,7 @@ export const viewport: Viewport = { themeColor: "#0b3d91" };
 
 // ZEC has its own bare frame: no website header, footer or chat bubble.
 export default function ZecLayout({ children }: LayoutProps<"/zec">) {
-  const logo = brands.ziva.logo;
+  const logo = zecIcon;
   return (
     <div className="relative flex min-h-full flex-1 flex-col bg-[#f4f7fc] text-foreground dark:bg-zinc-950">
       <ZecWatermark />
@@ -43,7 +43,7 @@ export default function ZecLayout({ children }: LayoutProps<"/zec">) {
         <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3">
           <Link href="/zec" className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white">
-              <Image src={logo.src} alt="ZIVA logo" width={38} height={(38 * logo.height) / logo.width} />
+              <Image src={logo.src} alt="ZEC logo" width={38} height={(38 * logo.height) / logo.width} />
             </span>
             <span className="leading-tight">
               <span className="block text-base font-bold tracking-tight">ZIVA EXAMINATION CONSULT</span>

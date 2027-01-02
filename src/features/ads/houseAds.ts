@@ -51,7 +51,7 @@ export const getHouseAds = cache(async (): Promise<HouseAd[]> => {
       text: "B7 to B9 learners write exams online and get marked results. Teachers can contribute papers.",
       cta: "Open ZEC",
       href: "/zec",
-      image: { url: "/branding/ziva/ziva-logo.jpg", width: 272, height: 278, fit: "contain" },
+      image: { url: "/branding/zec/zec-icon.png", width: 256, height: 256, fit: "contain" },
       emoji: "📝",
       theme: "from-[#0b3d91] to-[#f2b705]",
     },

@@ -45,3 +45,7 @@ export const brands: Record<BrandId, Brand> = {
 
 /** The Z and shopping bag from the ZIVARUKAH VENTURES logo (owner, 26 Dec 2026), for small spaces: header, footer, admin. */
 export const ZIVARUKAH_ICON = { src: "/branding/arukah/zivarukah-emblem.png", width: 512, height: 512 };
+
+/** ZIVA EXAMINATION CONSULT has its own logo (owner, 2 Jan 2027). The icon is for small sizes, where the full logo cannot be read. */
+export const zecLogo = { src: "/branding/zec/zec-logo.png", width: 600, height: 600 };
+export const zecIcon = { src: "/branding/zec/zec-icon.png", width: 256, height: 256 };

@@ -7,7 +7,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { BusinessCard } from "@/components/ui/BusinessCard";
 import { Button } from "@/components/ui/Button";
 import { SocialLinks } from "@/components/ui/SocialLinks";
-import { brands, ZIVARUKAH_ICON } from "@/config/brands";
+import { brands, zecLogo, ZIVARUKAH_ICON } from "@/config/brands";
 import { ProjectsSection } from "@/features/projects/ProjectsSection";
 import { GallerySection } from "@/features/gallery/GallerySection";
 import { QuoteOfTheDay } from "@/features/quote/QuoteOfTheDay";
@@ -149,7 +149,7 @@ export default async function Home() {
               name="ZIVA Examination Consult (ZEC)"
               description="BECE mock examinations, past questions and practice for JHS learners (B7 to B9). Learners register free; teachers can apply to contribute papers."
               href="/zec/join"
-              logo={brands.ziva.logo}
+              logo={zecLogo}
               badge="New"
             />
             <BusinessCard brand="tech" name="ARUKAH TECH" description={t.text("techCard")} href="/tech" logo={brands.tech.logo} />

@@ -91,7 +91,7 @@ export const newCertNo = (period: string) => `ZEC-C-${period.slice(2, 4)}Q${peri
 export async function certificatePdf(c: { cert_no: string; name_on_cert: string; ziva_id: string; school: string; class_name: string; period: string; level: string; issued_at: string; stats: Record<string, number | null> }) {
   let logo: Uint8Array | null = null;
   try {
-    logo = await readFile(join(process.cwd(), "public/branding/ziva/ziva-logo.jpg"));
+    logo = await readFile(join(process.cwd(), "public/branding/zec/zec-logo.png"));
   } catch {
     logo = null;
   }
@@ -107,7 +107,7 @@ export async function certificatePdf(c: { cert_no: string; name_on_cert: string;
     issued: new Date(c.issued_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" }),
     statsLine: `${st.examsSet ? `Examinations written: ${st.examsWritten} of ${st.examsSet}` : "Practice-based award"}  |  Weeks with practice: ${st.weeks} of ${st.totalWeeks}`,
     director: DIRECTOR,
-    logoJpg: logo,
+    logoPng: logo,
   });
   return Buffer.from(pdf);
 }

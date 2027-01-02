@@ -14,7 +14,7 @@ export type CertData = {
   issued: string;
   statsLine: string;
   director: string;
-  logoJpg?: Uint8Array | null;
+  logoPng?: Uint8Array | null;
 };
 
 const NAVY = rgb(0.04, 0.16, 0.42);
@@ -104,9 +104,9 @@ export async function drawCertificate(d: CertData): Promise<Uint8Array> {
   p.drawText("ZEC", { x: W / 2 - 205, y: 150, size: 230, font: sansB, color: NAVY, opacity: 0.04 });
 
   // Header.
-  if (d.logoJpg) {
+  if (d.logoPng) {
     try {
-      const logo = await doc.embedJpg(d.logoJpg);
+      const logo = await doc.embedPng(d.logoPng);
       const lw = 78;
       p.drawImage(logo, { x: 62, y: H - 62 - lw * (logo.height / logo.width) + 8, width: lw, height: lw * (logo.height / logo.width) });
     } catch {

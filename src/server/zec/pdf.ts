@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 
-// Simple branded PDFs for ZEC: a header with the ZIVA logo, key/value lines
+// Simple branded PDFs for ZEC: a header with the ZEC logo, key/value lines
 // and tables that continue onto new pages.
 
 const NAVY = rgb(0.043, 0.239, 0.569);
@@ -17,9 +17,9 @@ export async function brandedPdf(opts: { title: string; subtitle?: string; facts
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  let logo: Awaited<ReturnType<PDFDocument["embedJpg"]>> | null = null;
+  let logo: Awaited<ReturnType<PDFDocument["embedPng"]>> | null = null;
   try {
-    logo = await doc.embedJpg(await readFile(join(process.cwd(), "public/branding/ziva/ziva-logo.jpg")));
+    logo = await doc.embedPng(await readFile(join(process.cwd(), "public/branding/zec/zec-logo.png")));
   } catch {
     logo = null;
   }

@@ -17,9 +17,9 @@ export async function questionPaperPdf(opts: { title: string; subtitle: string; 
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  let logo: Awaited<ReturnType<PDFDocument["embedJpg"]>> | null = null;
+  let logo: Awaited<ReturnType<PDFDocument["embedPng"]>> | null = null;
   try {
-    logo = await doc.embedJpg(await readFile(join(process.cwd(), "public/branding/ziva/ziva-logo.jpg")));
+    logo = await doc.embedPng(await readFile(join(process.cwd(), "public/branding/zec/zec-logo.png")));
   } catch {
     logo = null;
   }
